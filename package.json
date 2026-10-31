@@ -1,0 +1,29 @@
+{
+  "name": "codearch",
+  "version": "1.0.0",
+  "description": "Understand an unfamiliar JS/TS repository: dependency graphs, layers, feature tracing and AI explanations.",
+  "main": "src/analyze.js",
+  "scripts": {
+    "start": "node bin/codearch.js",
+    "test": "node --liftoff-only test/run.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "MIT",
+  "type": "commonjs",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.3.0",
+    "cytoscape": "^3.34.4",
+    "cytoscape-dagre": "^4.0.1",
+    "dagre": "^0.8.5",
+    "tree-sitter-wasms": "^0.1.13",
+    "typescript": "^5.9.3",
+    "web-tree-sitter": "^0.25.10"
+  },
+  "bin": {
+    "codearch": "bin/codearch.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

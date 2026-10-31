@@ -1,0 +1,8 @@
+{
+  "name": "fixture",
+  "main": "dist/index.js",
+  "imports": {
+    "#util/*": "./src/util/*.ts",
+    "#types": "./types/missing.d.ts"
+  }
+}
