@@ -95,6 +95,7 @@ function summarizeAll(graph) {
   const maxLayer = graph.stats.layers - 1;
   triageAll(graph);
   conceptsAll(graph, inCycle(graph));
+  try { graph.ideas = require('./ideas').findIdeas(graph); } catch (e) { graph.ideas = []; graph.ideasError = String(e.message); }
   for (const f of Object.values(graph.files)) {
     const s = summarizeFile(f, maxLayer);
     f.role = s.role;

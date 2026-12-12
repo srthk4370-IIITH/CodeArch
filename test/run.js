@@ -2,6 +2,7 @@
 const path = require('path');
 const assert = require('assert');
 const { analyze } = require('../src/analyze');
+process.env.CODEARCH_OLLAMA_MANAGE = 'off'; // tests never start or stop the real Ollama
 
 (async () => {
 const g = await analyze(path.join(__dirname, 'fixture'));
@@ -70,6 +71,7 @@ require('./langs')(check)
   .then(() => require('./algorithms').noRepeat(check))
   .then(() => require('./advanced')(check))
   .then(() => require('./areas')(check))
+  .then(() => require('./ideas')(check))
   .then(() => require('./cloud-prompts')(check))
   .then(() => require('./local-links')(check))
   .then(() => require('./kb')(check))
@@ -81,6 +83,8 @@ require('./langs')(check)
   .then(() => require('./local').ollama(check))
   .then(() => require('./ai')(check))
   .then(() => require('./anthropic')(check))
+  .then(() => require('./ollama')(check))
+  .then(() => require('./store')(check))
   .then(() => require('./server')(check))
   .then(() => console.log(`${passed} passed${process.exitCode ? ', some failed' : ''}`))
   .catch((e) => { console.error(e); process.exitCode = 1; });

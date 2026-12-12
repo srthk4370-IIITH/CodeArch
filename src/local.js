@@ -232,6 +232,13 @@ You get the parts inside it with their summaries.
 Write one or two plain sentences, at most 40 words, on what this section is for and how its parts work together. Do not start with "This section". No markdown.
 Example: Everything the browser shows: pages render data from the API client, and shared components keep forms and tables consistent.`;
 
+const IDEA_SYSTEM = `You name and explain one idea of a program: a group of functions that together implement one thing.
+You get the functions with their summaries, and the words they share.
+Reply with exactly two lines. Line 1: a name of two to four plain lowercase words. Line 2: one sentence, at most 28 words, on what it does and how the pieces work together. No markdown.
+Example:
+worker pool
+Starts a fixed set of threads that take jobs from a shared queue and report results back.`;
+
 // Concepts: the local model names the ideas a function uses in its own words (small models judge a
 // list badly: they say yes or no to everything), then each name is matched to the stored catalog and
 // kept only when the code carries that idea's own words: two of them, or one when the catalog
@@ -416,6 +423,24 @@ function areaPrompt(graph, area) {
   return { system: AREA_SYSTEM, user };
 }
 
+const NL = String.fromCharCode(10);
+function ideaPrompt(graph, idea) {
+  const lines = (idea.study || idea.functions).slice(0, 12).map((id) => {
+    const p = id.slice(0, id.indexOf('#')), fn = graph.files[p]?.functions.find((x) => x.name === id.slice(id.indexOf('#') + 1));
+    return fn ? `- ${fn.name} (${path.basename(p)}): ${fn.llm || fn.summary || 'no summary'}`.slice(0, 200) : null;
+  }).filter(Boolean);
+  if (!lines.length) return null;
+  return { system: IDEA_SYSTEM, user: `Shared words: ${(idea.words || []).join(', ')}${NL}Functions:${NL}${lines.join(NL)}${NL}` };
+}
+// Two lines: name, then the sentence. Anything else is dropped.
+function parseIdea(text) {
+  const parts = String(text || '').replace(/<think>[\s\S]*?<\/think>/g, '').split(/\r?\n/).map((x) => x.replace(/^[\s"'`*#\-\d.)]+|["'`*\s]+$/g, '').trim()).filter(Boolean);
+  if (parts.length < 2) return null;
+  const name = parts[0].toLowerCase().replace(/^(name|idea)\s*:\s*/, '').replace(/[^a-z0-9 -]/g, '').trim();
+  const what = tidy(parts.slice(1).join(' '), 1);
+  return name && name.split(' ').length <= 5 && what ? { name, what } : null;
+}
+
 // The local pass is a queue: what the learner looks at goes first (focus), then everything else in
 // callee-first order, on its own, on a GPU or a CPU (CODEARCH_LOCAL_BACKGROUND=off reads only what is
 // opened). Hard functions get a draft after the middle band, one liners come last.
@@ -592,6 +617,21 @@ function startJob({ root, graph, cacheDir, target, onUpdate = () => {}, onProgre
       onUpdate('call', key, text);
       return;
     }
+    if (kind === 'idea') {
+      const idea = (graph.ideas || []).find((x) => x.id === key);
+      if (!idea) return;
+      const had = graph.ideaNotes?.[key];
+      if (had) { onUpdate('idea', key, had); return; }
+      const p = ideaPrompt(graph, idea);
+      if (!p) return;
+      let r = null;
+      try { r = parseIdea(await ask(hash('idea1', target.model, p.user), p.system, p.user, 120)); }
+      catch (e) { if (signal?.aborted) return; notes.delete(nid); return; }
+      if (!r) return;
+      (graph.ideaNotes ||= {})[key] = r;
+      onUpdate('idea', key, r);
+      return;
+    }
     const area = kind === 'area' ? (graph.areas || []).find((a) => String(a.id) === key) : null;
     // Already on the graph (restored from an earlier session): send it again, no model call.
     const had = kind === 'link' ? graph.linkNotes?.[key] : kind === 'mlink' ? graph.moduleLinkNotes?.[key] : area?.llm;
@@ -607,7 +647,7 @@ function startJob({ root, graph, cacheDir, target, onUpdate = () => {}, onProgre
     else area.llm = text;
     onUpdate(kind, key, text);
   };
-  const isNote = (id) => /^(link|mlink|area|conc|check|lib|call):./.test(id);
+  const isNote = (id) => /^(link|mlink|area|conc|check|lib|call|idea):./.test(id);
 
   // Focus: the asked function, after up to three of its own unread callees (it reads better then).
   // Ids prefixed link:, mlink: or area: ask for that explanation.
@@ -671,6 +711,8 @@ function startJob({ root, graph, cacheDir, target, onUpdate = () => {}, onProgre
       for (const f of Object.values(graph.files)) { if (signal?.aborted) break; await fileIfReady(f); }
       // Then how the parts depend on each other, and what each outer section does.
       for (const m of graph.modules || []) for (const d of m.deps || []) { if (signal?.aborted) break; await explain(`mlink:${m.id}>${d.to}`); }
+      // The ideas the code is made of: their names and one line each show on the Ideas tab.
+      for (const x of graph.ideas || []) { if (signal?.aborted) break; await explain(`idea:${x.id}`); }
       // Every file link, the ones most of the code goes through first: the map explains each arrow.
       for (const e of (graph.edges || []).filter((x) => !x.typeOnly && x.from !== x.to).sort((x, y) => (graph.files[y.to]?.dependents?.length || 0) - (graph.files[x.to]?.dependents?.length || 0))) {
         if (signal?.aborted) break;
@@ -711,4 +753,4 @@ async function summarizeRepo(opts) {
   await job.done.catch((e) => { if (!opts.signal?.aborted) throw e; });
 }
 
-module.exports = { callPrompt, splitCall, CALL_SYSTEM, canThink, howPrompt, HOW_SYSTEM, HOW_SCHEMA, checkTargets, checkAnswer, libPrompt, concPrompt, parseConc, concTargets, CONC_SYSTEM, compact, FN_SYSTEM, FN_SCHEMA, fnPrompt, linkPrompt, mlinkPrompt, areaPrompt, restates, tidy, excerpt, parseAnswer, invented, detect, summarizeRepo, startJob, pickModel, chat, config, placement, stripComments, LADDER, LIGHT };
+module.exports = { callPrompt, splitCall, CALL_SYSTEM, canThink, howPrompt, HOW_SYSTEM, HOW_SCHEMA, checkTargets, checkAnswer, libPrompt, concPrompt, parseConc, concTargets, CONC_SYSTEM, compact, FN_SYSTEM, FN_SCHEMA, fnPrompt, linkPrompt, mlinkPrompt, areaPrompt, ideaPrompt, parseIdea, restates, tidy, excerpt, parseAnswer, invented, detect, summarizeRepo, startJob, pickModel, chat, config, placement, stripComments, LADDER, LIGHT };

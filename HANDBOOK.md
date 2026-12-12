@@ -491,3 +491,14 @@ Plan (agreed with the user through questions): restructure the UI so it never ov
 - Fixes: contribute page crashed on a removed element; legend used a value before it was set; first-run setup no longer blocks the app.
 - Tests: background link sweep, call prompt content, call note on focus and its persistence. 323 pass. Checked in Chrome on m26-cp-iot-broke-us with qwen3:1.7b on the GPU (95 tokens/s): every space, home, settings, models panel, Parts, a section, Calls, the call card, light and dark.
 - Next: user review of the map and shell; then the feature round (from the same questions: goal first flows, more cascade on links, map labels from the local model by default).
+
+## 2026-12-13 Overnight: map rethink, ideas, Ollama lifecycle, .codearch, website groundwork, UI upgrade
+Plan (agreed with the user, work alone overnight on branch overnight-map-ideas, commit per milestone, no push):
+1. Map: All files and All functions redrawn as a ring (sections around a circle, lines bundled through the middle, quiet until hover, direction shown, entry, foundations, risk and read state kept). New Links view: one file in the middle, what uses it left, what it uses right, names on lines, model reason on hover, panel list grouped by section with every function use; opened from map, code and search.
+2. Ideas: new tab in Understand. Ideas found from call clusters, shared name words, docs and co-change; named from code words, rewritten by the local model; each with what it does, where it starts, flow, concepts, files and functions on the map, study path (10 shown, full list kept). Present moves into a Share menu.
+3. Ollama: started when installed and not running; on exit the model is unloaded and Ollama stopped only when CodeArch started it.
+4. .codearch/ folder in the opened repository holding everything worth keeping, in plain documented JSON.
+5. Website groundwork (ongoing): analysis, storage and a local model in the browser; small and bigger model compared.
+6. UI upgrade inspired by tryfarsight.space: boot sequence with real progress, animated landing, glass panels over a living canvas, dynamic map, detail pass.
+7. Feature list for the next round.
+Work split: Opus orchestrates and reviews; Sonnet agents build the ring map, Links view, Ideas, Ollama and .codearch; Haiku researches browser feasibility.

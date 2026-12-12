@@ -14,6 +14,8 @@ const gpu = require('./gpu');
 const zlib = require('zlib');
 const { fingerprint } = require('./fingerprint');
 const { Applied } = require('./applied');
+const ollama = require('./ollama');
+const store = require('./store');
 
 const WEB = path.join(__dirname, '..', 'web');
 const NM = path.join(__dirname, '..', 'node_modules');
@@ -68,12 +70,12 @@ const setupInfo = () => ({
   done: process.env.CODEARCH_SETUP_DONE === '1' || providers.hasKey('anthropic') || providers.hasKey('openai'),
   provider: providers.current(), model: providers.modelLabel(),
   has: { anthropic: providers.hasKey('anthropic'), openai: providers.hasKey('openai'), github: !!github.token() },
-  local: { url: local.config().url, model: local.config().model, off: local.config().off, background: process.env.CODEARCH_LOCAL_BACKGROUND !== 'off', device: process.env.CODEARCH_LOCAL_DEVICE === 'cpu' ? 'cpu' : 'auto', gpuBusy: process.env.CODEARCH_GPU_BUSY || 'cpu', ladder: local.LADDER },
+  local: { serving: ollama.state().serving || 'down', startedByUs: ollama.state().startedByUs, url: local.config().url, model: local.config().model, off: local.config().off, background: process.env.CODEARCH_LOCAL_BACKGROUND !== 'off', device: process.env.CODEARCH_LOCAL_DEVICE === 'cpu' ? 'cpu' : 'auto', gpuBusy: process.env.CODEARCH_GPU_BUSY || 'cpu', ladder: local.LADDER },
 });
 
 function startServer({ root: initialRoot = null, port }) {
   // One repo at a time. Without one the UI shows the home screen; opening another replaces this state.
-  let root = null, rootAbs = null, cacheDir = null, knowledgeFile = null, graphFile = null, hasRemote = false, worker = null;
+  let root = null, rootAbs = null, cacheDir = null, dataDir = null, knowledgeFile = null, graphFile = null, hasRemote = false, worker = null;
   let state = { phase: 'home', graph: null, error: null, knowledgeBuilding: false };
   let openId = 0; // only the latest open request may take effect
 
@@ -81,11 +83,13 @@ function startServer({ root: initialRoot = null, port }) {
   async function startLocal(s) {
     s.local?.abort.abort();
     const L = s.local = { status: 'checking', model: null, reason: null, error: null, done: 0, total: 0, seq: 0, updates: [], abort: new AbortController() };
-    const dir = root, cache = cacheDir;
+    const dir = root, cache = dataDir;
+    { const c = local.config(); await ollama.ensure(c.url, { enabled: !c.off }); }
     const target = await local.detect();
     if (s !== state || L !== s.local) return;
     if (!target.ok) { L.status = 'off'; L.reason = target.reason; return; }
     if (target.kind === 'ollama') {
+      ollama.use(target.url, target.model);
       if (process.env.CODEARCH_LOCAL_DEVICE === 'cpu') target.cpu = true;
       else if ((await gpuGate(L, target)) === 'skip' || L !== s.local) return;
     }
@@ -141,13 +145,13 @@ function startServer({ root: initialRoot = null, port }) {
 
   // Summaries written in earlier sessions go back onto the graph for unchanged functions.
   function restore(s, dir) {
-    s.applied = new Applied(path.join(repo.cacheDirFor(dir), 'applied.json'), dir);
+    s.applied = new Applied(path.join(store.dirFor(dir), 'applied.json'), dir);
     try { s.restored = s.applied.apply(s.graph); } catch { s.restored = 0; }
     // What changed since the last visit (files, functions, libraries, commits).
-    try { s.graph.changes = require('./visits').track(repo.cacheDirFor(dir), s.graph, dir); } catch { s.graph.changes = null; }
+    try { s.graph.changes = require('./visits').track(store.dirFor(dir), s.graph, dir); } catch { s.graph.changes = null; }
     // A concept scan the cloud model made earlier for this same code comes back for free.
-    require('./cloud').scanConcepts({ graph: s.graph, cacheDir: repo.cacheDirFor(dir), onlyCached: true }).then((r) => { if (r) applyScan(s.graph, r); }).catch(() => {});
-    require('./cloud').describeLibs({ graph: s.graph, cacheDir: repo.cacheDirFor(dir), onlyCached: true }).then((r) => { if (r) applyLibs(s.graph, r); }).catch(() => {});
+    require('./cloud').scanConcepts({ graph: s.graph, cacheDir: store.dirFor(dir), onlyCached: true }).then((r) => { if (r) applyScan(s.graph, r); }).catch(() => {});
+    require('./cloud').describeLibs({ graph: s.graph, cacheDir: store.dirFor(dir), onlyCached: true }).then((r) => { if (r) applyLibs(s.graph, r); }).catch(() => {});
     // Libraries the AI described in other repositories.
     try { const mem = JSON.parse(fs.readFileSync(path.join(repo.HOME, 'libraries.json'), 'utf8')); for (const l of s.graph.deps?.libs || []) if (!l.what && mem[l.id]?.what) l.ai = { what: mem[l.id].what }; } catch {}
   }
@@ -187,7 +191,7 @@ function startServer({ root: initialRoot = null, port }) {
   function loadRepo(dir) {
     worker?.terminate();
     state.local?.abort.abort();
-    root = dir; rootAbs = path.resolve(dir); cacheDir = repo.cacheDirFor(dir);
+    root = dir; rootAbs = path.resolve(dir); cacheDir = repo.cacheDirFor(dir); dataDir = store.dirFor(dir);
     knowledgeFile = path.join(cacheDir, 'knowledge.md'); graphFile = path.join(cacheDir, 'graph.json');
     hasRemote = !!github.remoteOf(dir); // runs git: once, not on every status poll
     const s = state = { phase: 'starting', graph: null, error: null, knowledgeBuilding: false };
@@ -275,7 +279,7 @@ function startServer({ root: initialRoot = null, port }) {
           if (!providers.PROVIDERS[b.kind]) return json(res, 400, { error: 'Unknown provider' });
           return json(res, 200, await providers.verify(b.kind, key));
         }
-        if (p === '/api/setup/local') return json(res, 200, await local.detect());
+        if (p === '/api/setup/local') { const c = local.config(); await ollama.ensure(c.url, { enabled: !c.off }); return json(res, 200, { ...(await local.detect()), serving: ollama.state().serving, startedByUs: ollama.state().startedByUs }); }
         if (p === '/api/setup/save') {
           const u = { CODEARCH_SETUP_DONE: '1' };
           if (providers.PROVIDERS[b.provider]) u.CODEARCH_PROVIDER = b.provider;
@@ -301,6 +305,14 @@ function startServer({ root: initialRoot = null, port }) {
           return json(res, 200, setupInfo());
         }
         return json(res, 404, { error: 'not found' });
+      }
+      if (p === '/api/progress') {
+        if (!root) return json(res, 503, { error: 'no repository open' });
+        if (req.method === 'POST') {
+          if (!isJson(req)) return json(res, 415, { error: 'JSON only' });
+          try { return json(res, 200, store.writeProgress(root, await body(req))); } catch (e) { return json(res, 400, { error: e.message }); }
+        }
+        return json(res, 200, store.readProgress(root));
       }
       if (p === '/api/recent') return json(res, 200, repo.recent());
       if (p === '/api/recent/forget' && req.method === 'POST') {
@@ -370,7 +382,7 @@ function startServer({ root: initialRoot = null, port }) {
       }
       if (p === '/api/changes/seen' && req.method === 'POST') {
         if (!isJson(req)) return json(res, 415, { error: 'JSON only' });
-        if (state.graph) { require('./visits').markSeen(cacheDir); state.graph.changes = null; }
+        if (state.graph) { require('./visits').markSeen(dataDir); state.graph.changes = null; }
         return json(res, 200, { ok: true });
       }
       // What an AI button would cost before it is pressed: tokens, or nothing when a saved answer fits.
@@ -378,8 +390,8 @@ function startServer({ root: initialRoot = null, port }) {
         if (!state.graph) return json(res, 503, { error: 'analysis not ready' });
         const kind = url.searchParams.get('kind'), cloud = require('./cloud');
         try {
-          if (kind === 'fn') return json(res, 200, (await cloud.estimateOne({ root, graph: state.graph, cacheDir, id: url.searchParams.get('id') || '' })) || { tokens: 0 });
-          if (kind === 'libs') return json(res, 200, cloud.estimateLibs({ graph: state.graph, cacheDir }));
+          if (kind === 'fn') return json(res, 200, (await cloud.estimateOne({ root, graph: state.graph, cacheDir: dataDir, id: url.searchParams.get('id') || '' })) || { tokens: 0 });
+          if (kind === 'libs') return json(res, 200, cloud.estimateLibs({ graph: state.graph, cacheDir: dataDir }));
         } catch (e) { return json(res, 200, { tokens: null }); }
         return json(res, 400, { error: 'unknown kind' });
       }
@@ -392,7 +404,7 @@ function startServer({ root: initialRoot = null, port }) {
         const L = s.local || (s.local = { status: 'off', updates: [], seq: 0, abort: new AbortController() });
         const got = [];
         try {
-          await ai.explainOne({ root, graph: s.graph, cacheDir, id: String(id || ''), onUpdate: (kind, fid, v) => { const u = { seq: ++L.seq, kind, id: fid, ...v }; L.updates.push(u); got.push(u); s.applied?.record(s.graph, u); } });
+          await ai.explainOne({ root, graph: s.graph, cacheDir: dataDir, id: String(id || ''), onUpdate: (kind, fid, v) => { const u = { seq: ++L.seq, kind, id: fid, ...v }; L.updates.push(u); got.push(u); s.applied?.record(s.graph, u); } });
           ai.invalidate(s.graph);
           return json(res, 200, { updates: got });
         } catch (e) { return json(res, 500, { error: providers.friendlyError(e) }); }
@@ -425,7 +437,7 @@ function startServer({ root: initialRoot = null, port }) {
         if (!ai.available()) return json(res, 400, { error: 'Set up AI in Settings first.' });
         if (!state.graph) return json(res, 503, { error: 'analysis not ready' });
         try {
-          const r = await require('./cloud').scanConcepts({ graph: state.graph, cacheDir });
+          const r = await require('./cloud').scanConcepts({ graph: state.graph, cacheDir: dataDir });
           const { entries, fresh } = applyScan(state.graph, r);
           return json(res, 200, { entries, fresh, cached: !!r.cached, model: r.model, count: r.concepts.length });
         } catch (e) { return json(res, 500, { error: providers.friendlyError(e) }); }
@@ -450,7 +462,7 @@ function startServer({ root: initialRoot = null, port }) {
         if (!ai.available()) return json(res, 400, { error: 'Set up AI in Settings first.' });
         if (!state.graph) return json(res, 503, { error: 'analysis not ready' });
         try {
-          const r = await require('./cloud').describeLibs({ graph: state.graph, cacheDir, homeDir: repo.HOME });
+          const r = await require('./cloud').describeLibs({ graph: state.graph, cacheDir: dataDir, homeDir: repo.HOME });
           const entries = applyLibs(state.graph, r);
           return json(res, 200, { libs: Object.fromEntries((state.graph.deps?.libs || []).filter((l) => l.ai).map((l) => [l.id, { ai: l.ai, aiConcepts: l.aiConcepts || [] }])), entries, cached: !!r.cached, model: r.model });
         } catch (e) { return json(res, 500, { error: providers.friendlyError(e) }); }
@@ -474,7 +486,7 @@ function startServer({ root: initialRoot = null, port }) {
         const send = sse(res);
         try {
           const L = s.local || (s.local = { status: 'off', updates: [], seq: 0, abort: new AbortController() });
-          await ai.buildKnowledge({ root, graph: state.graph, outFile: knowledgeFile, cacheDir, force: !!force, includeEasy: L.status !== 'done',
+          await ai.buildKnowledge({ root, graph: state.graph, outFile: knowledgeFile, cacheDir, dataDir, force: !!force, includeEasy: L.status !== 'done',
             onSummary: (kind, id, v) => { const u = { seq: ++L.seq, kind, id, ...v }; L.updates.push(u); s.applied?.record(s.graph, u); }, onText: (t) => send('text', t), onTool: (n, i) => send('tool', { name: n, input: i }), onProgress: (p) => send('progress', p) });
           send('done', {});
         } catch (e) { send('error', providers.friendlyError(e)); }
@@ -488,7 +500,7 @@ function startServer({ root: initialRoot = null, port }) {
         const { question, focus, history = [], fresh = false } = await body(req);
         const send = sse(res);
         // A first question asked again about the same place gets its saved answer: no tokens spent.
-        const answersFile = path.join(cacheDir, 'answers.json');
+        const answersFile = path.join(dataDir, 'answers.json');
         let answers = {};
         try { answers = JSON.parse(fs.readFileSync(answersFile, 'utf8')); } catch {}
         const key = !history.length ? require('crypto').createHash('sha1').update(JSON.stringify([String(question || '').trim().toLowerCase().replace(/\s+/g, ' '), focus?.file || '', focus?.fn || '', providers.modelLabel(), readKnowledge().length])).digest('hex').slice(0, 20) : null;
@@ -531,7 +543,7 @@ function startServer({ root: initialRoot = null, port }) {
         res.writeHead(200, { 'Content-Type': 'text/javascript', 'Cache-Control': 'max-age=86400' });
         return fs.createReadStream(VENDOR[p.slice(8)]).on('error', () => res.end()).pipe(res);
       }
-      const file = path.join(WEB, p === '/' ? 'index.html' : path.normalize(p).replace(/^([\\/])+/, ''));
+      const file = path.join(WEB, p === '/' ? 'index.html' : path.normalize(p).replace(/^([\\/])+/, '') + (p.endsWith('/') ? 'index.html' : ''));
       if (file.startsWith(WEB + path.sep) && fs.existsSync(file) && fs.statSync(file).isFile()) {
         const type = TYPES[path.extname(file)] || 'application/octet-stream';
         if (/text|javascript|json|svg/.test(type) && gzipOk(res)) {
@@ -549,6 +561,8 @@ function startServer({ root: initialRoot = null, port }) {
   });
   return new Promise((ok, fail) => {
     server.on('error', fail);
+    server.on('close', () => { ollama.shutdown(); });
+    ollama.install();
     server.listen(port, '127.0.0.1', () => ok({ server, url: `http://127.0.0.1:${server.address().port}` }));
   });
 }

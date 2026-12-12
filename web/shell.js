@@ -90,7 +90,7 @@ async function openSettings(first = false) {
     const p = P[W.provider], saved = W.provider !== 'none' && info.has[W.provider];
     const d = W.detect, lc = W.local;
     const installed = d?.models || [];
-    const localLine = !d || d.pending ? '<span class="spin"></span>Looking for a local model' : d.ok ? `<span class="m-dot on"></span>${esc(d.model)} found at ${esc(d.url)}` : `<span class="m-dot off"></span>${esc(d.reason || 'Not found')}${d.url ? ` at ${esc(d.url)}` : ''}`;
+    const localLine = !d || d.pending ? '<span class="spin"></span>Looking for a local model' : d.ok ? `<span class="m-dot on"></span>${esc(d.model)} found at ${esc(d.url)}${d.serving === 'ours' ? ' <span class="muted">(started by CodeArch)</span>' : ''}` : `<span class="m-dot off"></span>${esc(d.serving === 'missing' ? 'Ollama is not installed' : d.reason || 'Not found')}${d.url ? ` at ${esc(d.url)}` : ''}`;
     card.innerHTML = `<div class="sh-h"><div><div class="eyebrow"><i></i>Settings</div><h2>Models and keys</h2></div><button class="icon-btn" data-a="close" title="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
       <section class="sh-sec"><div class="sh-t"><b>Cloud AI</b><span>Writes full explanations and answers questions. Maps, search and the local model work without it.</span></div>
         <div class="seg wide">${['anthropic', 'openai', 'none'].map((k) => `<button data-p="${k}" class="${W.provider === k ? 'on' : ''}">${P[k].name}${k !== 'none' && info.has[k] ? ' <i class="m-dot on"></i>' : ''}</button>`).join('')}</div>

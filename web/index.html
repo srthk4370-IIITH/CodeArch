@@ -66,6 +66,7 @@
     <div id="subnav" class="hidden"></div>
     <div id="views">
       <div id="overview" class="view on scroll"></div>
+      <div id="ideas" class="view scroll"></div>
       <div id="breakdown" class="view scroll"></div>
 
       <div id="map" class="view">
@@ -76,12 +77,14 @@
           <div class="seg" id="graphMode">
             <button data-mode="modules" title="The program in parts. Click to step inside one">Parts</button>
             <button data-mode="calls" title="One function: who calls it and what it calls">Calls</button>
+            <button data-mode="links" title="One file: what it uses and what uses it">Links</button>
             <button data-mode="flow" title="What runs, in order, from where the program starts">Flow</button>
             <button data-mode="files" title="Every file at once">All files</button>
             <button data-mode="allfns" title="Every function at once">All functions</button>
           </div>
         </div>
         <div id="cy"></div>
+        <div id="ring" class="hidden"></div>
         <div id="flow" class="scroll hidden"></div>
         <div class="map-key closed" id="mapKey">
           <div class="mk-h"><span id="graphNote"></span><button class="mk-tog" id="keyTog" title="What the colours and lines mean">Key</button></div>
@@ -179,5 +182,8 @@
 <script defer src="/changes.js"></script>
 <script defer src="/palette.js"></script>
 <script defer src="/shell.js"></script>
+<script defer src="/ideas.js"></script>
+<script defer src="/ring.js"></script>
+<script defer src="/links.js"></script>
 </body>
 </html>

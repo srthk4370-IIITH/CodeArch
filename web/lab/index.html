@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CodeArch lab</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="lab.css">
+</head>
+<body>
+<main>
+  <header class="top">
+    <div>
+      <h1>CodeArch lab</h1>
+      <p class="lede">Can CodeArch run in a browser with nothing to install? Three checks, each with numbers.</p>
+    </div>
+    <div class="actions">
+      <button id="copyAll">Copy results as JSON</button>
+    </div>
+  </header>
+
+  <section class="card" id="s1">
+    <div class="head"><span class="dot" id="d1"></span><h2>1. Model in the browser</h2><span class="sub mono" id="sub1"></span></div>
+    <div class="kv" id="gpuInfo"></div>
+    <div class="models" id="models"></div>
+    <div class="ollama" id="ollama"></div>
+    <div class="row">
+      <button id="runSmall">Run small</button>
+      <button id="runBig">Run big</button>
+      <button id="runOllama">Run Ollama</button>
+      <button id="runAll" class="primary">Run all</button>
+      <button id="stop" hidden>Stop</button>
+    </div>
+    <div class="bar" id="bar" hidden><div id="barFill"></div></div>
+    <div class="mono dim" id="progText"></div>
+    <div class="tablewrap"><table id="res"></table></div>
+    <div id="answers"></div>
+    <div class="dim small" id="saved"></div>
+    <div class="dim small" id="cacheInfo"></div>
+  </section>
+
+  <section class="card" id="s2">
+    <div class="head"><span class="dot" id="d2"></span><h2>2. Folder access</h2><span class="sub mono" id="sub2"></span></div>
+    <div class="row">
+      <button id="pick" class="primary">Open a folder</button>
+      <button id="reopen" hidden></button>
+      <label class="btn" id="fallbackLabel" hidden>Pick a folder (read only)<input type="file" id="fallback" webkitdirectory multiple hidden></label>
+    </div>
+    <div class="note" id="fsNote"></div>
+    <div class="stats" id="walkStats"></div>
+    <div class="exts" id="exts"></div>
+    <div class="note" id="writeNote"></div>
+    <div class="kv" id="storageInfo"></div>
+  </section>
+
+  <section class="card" id="s3">
+    <div class="head"><span class="dot" id="d3"></span><h2>3. Parsing in the browser</h2><span class="sub mono" id="sub3"></span></div>
+    <div class="row"><button id="parse">Parse the folder</button></div>
+    <div class="note" id="parseNote">Open a folder first.</div>
+    <div class="stats" id="parseStats"></div>
+    <div class="tablewrap"><table id="langs"></table></div>
+  </section>
+</main>
+<script type="module" src="lab.js"></script>
+</body>
+</html>

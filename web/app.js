@@ -42,6 +42,34 @@ function paintLoading(phase, detail = null) {
   const count = (j) => (j === i && detail?.total ? ` <span class="muted">${detail.done} of ${detail.total}</span>` : '');
   $('#loadSteps').innerHTML = STEPS.map(([, label], j) => `<li class="${j < i || phase === 'ready' ? 'done' : j === i ? 'now' : ''}">${label}${count(j)}</li>`).join('');
 }
+// Progress (chapters, studied, lessons, checks, notes) is kept in <repo>/.codearch/progress.json by the
+// server; localStorage stays as a fast copy. On load both are merged; each change is sent back.
+const PROGRESS_KEYS = () => ({ studied: studiedKey(), chapters: chapKey(), lessons: lessonKey(), checks: `ca-check:${S.G.root}`, notes: `ca-notes:${S.G.root}` });
+async function hydrateProgress() {
+  try {
+    const srv = await (await fetch('/api/progress')).json();
+    if (srv.error) return;
+    const keys = PROGRESS_KEYS(); let differs = false;
+    for (const [f, k] of Object.entries(keys)) {
+      let local; try { local = JSON.parse(localStorage.getItem(k) || 'null'); } catch { local = null; }
+      const remote = srv[f];
+      let merged;
+      if (f === 'notes') { merged = { ...(remote || {}) }; for (const [id, n] of Object.entries(local || {})) if (!merged[id] || String(n.at || '') > String(merged[id].at || '')) merged[id] = n; }
+      else merged = [...new Set([...(remote || []), ...(Array.isArray(local) ? local : [])])];
+      if (JSON.stringify(merged) !== JSON.stringify(remote)) differs = true;
+      try { localStorage.setItem(k, JSON.stringify(merged)); } catch {}
+    }
+    S._studied = S._chap = S._lessons = S._notes2 = undefined;
+    if (differs) for (const f of Object.keys(keys)) pushProgress(f);
+  } catch {}
+}
+const _pushTimers = {};
+function pushProgress(field) {
+  clearTimeout(_pushTimers[field]);
+  _pushTimers[field] = setTimeout(() => {
+    try { const v = JSON.parse(localStorage.getItem(PROGRESS_KEYS()[field]) || 'null'); if (v) fetch('/api/progress', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ [field]: v }) }).catch(() => {}); } catch {}
+  }, 400);
+}
 async function boot() {
   const setup = await (await fetch('/api/setup')).json();
   S.firstRun = !setup.done;
@@ -58,6 +86,7 @@ async function boot() {
     await new Promise((r) => setTimeout(r, 300));
   }
   S.G = await (await fetch('/api/graph')).json();
+  await hydrateProgress();
   S.knowledge = (await (await fetch('/api/knowledge')).json()).text || '';
   for (const e of S.G.fnEdges) { if (!S.callersOf.has(e.to)) S.callersOf.set(e.to, []); S.callersOf.get(e.to).push(e.from); }
   for (const p of Object.keys(S.G.files)) { const d = p.split('/'); const depth = S.G.stats.logic <= 60 ? d.length - 1 : 1; for (let i = 1; i <= depth; i++) S.open.add(d.slice(0, i).join('/')); }
@@ -138,6 +167,7 @@ function toggleStudied(id) {
   const set = studied();
   set.has(id) ? set.delete(id) : set.add(id);
   try { localStorage.setItem(studiedKey(), JSON.stringify([...set])); } catch {}
+  pushProgress('studied');
 }
 const nextToStudy = (afterId = null) => { const list = studyList(), done = studied(); const i = afterId ? list.findIndex((x) => x.id === afterId) : -1; return list.slice(i + 1).find((x) => !done.has(x.id)) || list.find((x) => !done.has(x.id) && x.id !== afterId) || null; };
 async function pollLocal() {
@@ -166,6 +196,7 @@ function applyUpdates(list) {
     if (u.kind === 'mod' && S.G.modules[+u.id]) { S.G.modules[+u.id].llm = u.text; touched = touched || S.modSel === +u.id; }
     if (u.kind === 'area') { const a = (S.G.areas || []).find((x) => x.id === +u.id); if (a) a.llm = u.text; }
     if (u.kind === 'area' && S.areaSel === +u.id) touched = true;
+    if (u.kind === 'idea' && u.name) { (S.G.ideaNotes ||= {})[u.id] = { name: u.name, what: u.what }; if (S.view === 'ideas' && typeof renderIdeas === 'function') renderIdeas(true); }
     if (u.kind === 'link') { (S.G.linkNotes ||= {})[u.id] = u.text; if (S.linkSel === u.id) touched = true; }
     if (u.kind === 'mlink') (S.G.moduleLinkNotes ||= {})[u.id] = u.text;
     if (u.kind === 'conc') { for (const [id, c] of Object.entries(u.entries || {})) S.G.concepts[id] = { ...(S.G.concepts[id] || {}), ...c }; const f = S.G.files[u.id]; if (f) { f.llmConcepts = u.items; for (const x of u.items || []) if (!(f.concepts || []).includes(x.id)) (f.concepts ||= []).push(x.id); } S.conceptsChanged = true; }
@@ -290,8 +321,8 @@ $('#homeBtn').addEventListener('click', () => { location.href = '/?home=1'; });
 
 /* ---------- spaces, pages & panes ---------- */
 // Four spaces in the top bar. Understand and Contribute hold several pages, shown as tabs under it.
-const VIEWS = ['overview', 'breakdown', 'map', 'code', 'lessons', 'stack', 'present', 'health', 'contribute'];
-const SPACES = { understand: ['overview', 'breakdown', 'stack', 'lessons', 'present'], map: ['map'], code: ['code'], contribute: ['contribute', 'health'] };
+const VIEWS = ['overview', 'ideas', 'breakdown', 'map', 'code', 'lessons', 'stack', 'present', 'health', 'contribute'];
+const SPACES = { understand: ['overview', 'ideas', 'breakdown', 'stack', 'lessons'], map: ['map'], code: ['code'], contribute: ['contribute', 'health'] };
 const spaceOf = (v) => Object.keys(SPACES).find((k) => SPACES[k].includes(v)) || 'understand';
 S.lastIn = {}; S.ctab = 'start';
 function go(view) {
@@ -306,6 +337,7 @@ function go(view) {
   if (view === 'code') renderCodeView();
   if (view === 'lessons') { renderLearn(); renderLesson(); focusConcepts(); }
   if (view === 'present') renderPresent();
+  if (view === 'ideas' && typeof renderIdeas === 'function') renderIdeas();
   if (view === 'stack' && typeof renderStack === 'function') renderStack();
   if (view === 'breakdown') renderBreakdown();
   if (view === 'health') renderInsights(S.healthOpen);
@@ -320,7 +352,7 @@ function renderSubnav() {
   const used = Object.values(S.G.concepts || {}).filter((c) => c.count || c.fileCount).length;
   const ch = chapterState();
   if (sp === 'understand') {
-    el.innerHTML = `<div class="sub-tabs">${tab('overview', 'Guide', S.view === 'overview', ch.total ? `${ch.done}/${ch.total}` : '')}${tab('breakdown', 'Breakdown', S.view === 'breakdown')}${tab('stack', 'Stack', S.view === 'stack')}${tab('lessons', 'Lessons', S.view === 'lessons', used || '')}${tab('present', 'Present', S.view === 'present')}</div>`;
+    el.innerHTML = `<div class="sub-tabs">${tab('overview', 'Guide', S.view === 'overview', ch.total ? `${ch.done}/${ch.total}` : '')}${tab('ideas', 'Ideas', S.view === 'ideas', (S.G.ideas || []).length || '')}${tab('breakdown', 'Breakdown', S.view === 'breakdown')}${tab('stack', 'Stack', S.view === 'stack')}${tab('lessons', 'Lessons', S.view === 'lessons', used || '')}${S.view === 'present' ? tab('present', 'Present', true) : ''}</div>${typeof shareMenu === 'function' ? shareMenu() : ''}`;
   } else {
     const F = S.G.findings, bad = F.cycles.length + F.broken.length;
     const good = (S.gh?.issues || []).filter((i) => i.good && !i.assigned).length;
@@ -571,6 +603,7 @@ function chaptersDone() {
 function setChapter(id, on) {
   const d = chaptersDone(); on ? d.add(id) : d.delete(id);
   try { localStorage.setItem(chapKey(), JSON.stringify([...d])); } catch {}
+  pushProgress('chapters');
 }
 function chapterState() {
   const list = guideChapters(), d = chaptersDone();
@@ -1129,7 +1162,7 @@ function renderGraph() {
   $$('#graphMode button').forEach((x) => x.classList.toggle('on', x.dataset.mode === (S.mode === 'files' && S.mapModule != null ? 'modules' : S.mode)));
   // Flow is a readable tree, not a graph: the canvas steps aside.
   const flow = S.mode === 'flow';
-  $('#flow').classList.toggle('hidden', !flow); $('#cy').classList.toggle('hidden', flow);
+  $('#flow').classList.toggle('hidden', !flow); $('#cy').classList.toggle('hidden', flow); $('#ring').classList.add('hidden');
   $$('.map-zoom, #legend, #splitBtn, #typesBtn').forEach((x) => x.classList.toggle('hidden', flow));
   if (flow) { $('#graphNote').textContent = 'What runs, in order, from an entry point'; renderCrumbs(); renderFlow(); return; }
   $('#splitBtn').classList.toggle('hidden', S.mode !== 'files');
@@ -1139,6 +1172,7 @@ function renderGraph() {
   $('#splitBtn').classList.toggle('on', !!S.split);
   $('#typesBtn').classList.toggle('hidden', !['files', 'layers'].includes(S.mode));
   $('.mk-opts').classList.toggle('hidden', !['files', 'allfns'].includes(S.mode));
+  if (window.rgWants && rgWants()) { $('#cy').classList.add('hidden'); $('#ring').classList.remove('hidden'); renderCrumbs(); rgDraw(); return; }
   const { els, layout, note } = graphElements.last = graphElements();
   $('#graphNote').textContent = note;
   renderCrumbs();
@@ -2061,7 +2095,7 @@ function renderConceptDetails(id, el = $('#details'), full = false) {
 // Lessons marked as learned, per repository, in this browser.
 const lessonKey = () => `ca-lessons:${S.G.root}`;
 function lessonsDone() { if (!S._lessons) { try { S._lessons = new Set(JSON.parse(localStorage.getItem(lessonKey()) || '[]')); } catch { S._lessons = new Set(); } } return S._lessons; }
-function toggleLesson(id) { const d = lessonsDone(); d.has(id) ? d.delete(id) : d.add(id); try { localStorage.setItem(lessonKey(), JSON.stringify([...d])); } catch {} }
+function toggleLesson(id) { const d = lessonsDone(); d.has(id) ? d.delete(id) : d.add(id); try { localStorage.setItem(lessonKey(), JSON.stringify([...d])); } catch {} pushProgress('lessons'); }
 // Ideas the AI named in its explanation or answers: those are the ones that matter most here.
 function aiMentions() {
   const text = [S.knowledge, ...(S.chat || []).filter((m) => m.role === 'assistant').map((m) => m.content)].join('\n').toLowerCase();

@@ -359,7 +359,7 @@ async function analyze(root, { onProgress = () => {}, cacheFile = null } = {}) {
   };
   out.skipped = scanned.filter((f) => f.kind !== 'logic').map((f) => ({ path: f.path, kind: f.kind }));
   out.tree = allPaths;
-  out.docs = collectDocs(root, allPaths).map(({ text, ...meta }) => meta); // text stays server side
+  out.docs = collectDocs(root, allPaths).map(({ text, ...meta }) => ({ ...meta, headings: [...text.matchAll(/^#{1,3}\s+(.+)$/gm)].map((m) => m[1].replace(/[`*_]/g, '').trim()).slice(0, 40) })); // text stays server side
   out.languages = Object.values(files).reduce((m, f) => { const l = f.lang || 'javascript'; m[l] = (m[l] || 0) + 1; return m; }, {});
   // Reading order: foundations first (reverse topological), ties broken by importance.
   // Modules: communities in the dependency + call graph (folders are only a prior).

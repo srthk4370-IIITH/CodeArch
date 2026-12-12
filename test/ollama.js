@@ -1,0 +1,66 @@
+// Ollama lifecycle against a fake Ollama and a fake spawn: probe, start, unload, never kill one we did not start.
+const http = require('http');
+const { EventEmitter } = require('events');
+const assert = require('assert');
+
+module.exports = async function ollamaLifecycle(check) {
+  const ol = require('../src/ollama');
+  const unloads = [];
+  const fakeServer = (port) => new Promise((ok) => {
+    const s = http.createServer((req, res) => {
+      let b = ''; req.on('data', (d) => { b += d; }); req.on('end', () => {
+        if (req.url === '/api/generate') unloads.push(JSON.parse(b));
+        res.setHeader('Content-Type', 'application/json'); res.end('{"version":"0"}');
+      });
+    }).listen(port, '127.0.0.1', () => ok(s));
+  });
+  const freePort = () => new Promise((ok) => { const s = http.createServer().listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => ok(p)); }); });
+  const real = { ...ol.impl };
+  const killed = [];
+  ol.impl.killSync = (c) => killed.push(c.pid);
+  const env0 = process.env.CODEARCH_OLLAMA_MANAGE; delete process.env.CODEARCH_OLLAMA_MANAGE;
+
+  // 1. Already running: reported as already, model unloaded on shutdown, process left alone.
+  let port = await freePort(); let srv = await fakeServer(port); let url = `http://127.0.0.1:${port}`;
+  ol.reset();
+  const a = await ol.ensure(url);
+  ol.use(url, 'qwen3:1.7b');
+  await ol.shutdown();
+  check('ollama: running one is reported as already', () => assert.strictEqual(a, 'already'));
+  check('ollama: model unloaded on shutdown', () => assert(unloads.some((u) => u.model === 'qwen3:1.7b' && u.keep_alive === 0)));
+  check('ollama: a running Ollama we did not start is never killed', () => assert.strictEqual(killed.length, 0));
+  srv.close();
+
+  // 2. Down and not installed.
+  port = await freePort(); url = `http://127.0.0.1:${port}`;
+  ol.reset(); ol.impl.find = () => null;
+  check('ollama: down and not installed is missing', async () => {});
+  assert.strictEqual(await ol.ensure(url), 'missing');
+  check('ollama: remote address is left alone', () => assert.strictEqual(ol.isLocal('http://example.com:11434'), false));
+
+  // 3. Down, installed: we start it, then stop it.
+  ol.reset(); let spawned = null, server2 = null;
+  ol.impl.find = () => 'fake-ollama';
+  ol.impl.spawn = (bin, args, opts) => {
+    spawned = { bin, args, opts };
+    const c = new EventEmitter(); c.pid = 4242;
+    setTimeout(async () => { server2 = await fakeServer(port); }, 100);
+    return c;
+  };
+  const b = await ol.ensure(url, { wait: 5000 });
+  check('ollama: started when down and installed', () => assert.strictEqual(b, 'ours'));
+  check('ollama: spawned with serve, hidden, same port', () => assert(spawned.args[0] === 'serve' && spawned.opts.windowsHide && spawned.opts.detached === false && spawned.opts.env.OLLAMA_HOST === `127.0.0.1:${port}`));
+  ol.use(url, 'm1');
+  await ol.shutdown();
+  check('ollama: our own process is stopped on shutdown', () => assert.deepStrictEqual(killed, [4242]));
+  server2?.close();
+
+  // 4. Installed but never comes up: no stray process, status down.
+  ol.reset(); killed.length = 0; port = await freePort(); url = `http://127.0.0.1:${port}`;
+  ol.impl.spawn = () => { const c = new EventEmitter(); c.pid = 77; return c; };
+  const c = await ol.ensure(url, { wait: 800 });
+  check('ollama: start failure is reported as down and cleaned up', () => assert(c === 'down' && killed.includes(77)));
+
+  Object.assign(ol.impl, real); ol.reset();
+  if (env0 !== undefined) process.env.CODEARCH_OLLAMA_MANAGE = env0;
+};

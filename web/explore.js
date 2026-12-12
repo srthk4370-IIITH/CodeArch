@@ -202,7 +202,7 @@ $('#activity').addEventListener('click', (e) => {
 /* ---------- notes and bookmarks, kept per repository in this browser ---------- */
 const notesKey = () => `ca-notes:${S.G.root}`;
 function notes() { if (!S._notes2) { try { S._notes2 = JSON.parse(localStorage.getItem(notesKey()) || '{}'); } catch { S._notes2 = {}; } } return S._notes2; }
-function saveNotes() { try { localStorage.setItem(notesKey(), JSON.stringify(notes())); } catch {} }
+function saveNotes() { try { localStorage.setItem(notesKey(), JSON.stringify(notes())); } catch {} pushProgress('notes'); }
 const noteBtn = (key) => `<button data-note-open="${esc(key)}" class="${notes()[key] ? 'on' : ''}">${notes()[key] ? 'Note ✓' : 'Note'}</button>`;
 function addNote(n) { notes()[n.key] = { ...n, text: n.text || '', at: new Date().toISOString() }; saveNotes(); openNote(n.key); }
 // A note opens in the details panel: what it is about, the quote, a text box.
@@ -272,6 +272,7 @@ $('#contribute').addEventListener('change', (e) => {
   const c = e.target.closest('[data-ck]'); if (!c) return;
   const d = checks(); c.checked ? d.add(c.dataset.ck) : d.delete(c.dataset.ck);
   try { localStorage.setItem(checkKey(), JSON.stringify([...d])); } catch {}
+  pushProgress('checks');
   renderContribute();
 });
 $('#contribute').addEventListener('click', (e) => { const n = e.target.closest('[data-note-open]'); if (n) { e.stopPropagation(); openNote(n.dataset.noteOpen); } }, true);

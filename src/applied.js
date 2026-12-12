@@ -24,6 +24,7 @@ function noteSig(graph, kind, key) {
     return A && B && (A.out || []).includes(m[2]) ? sig([A.end - A.line, A.complexity, (A.outUse || {})[m[2]] || [], B.params]) : null;
   }
   if (kind === 'area') { const ar = graph.areas?.find((a) => String(a.id) === key); return ar ? sig((ar.modules || []).map((id) => [...(mod(graph, id)?.files || [])].sort())) : null; }
+  if (kind === 'idea') { const x = (graph.ideas || []).find((i) => i.id === key); return x ? sig([...x.functions].sort().slice(0, 40)) : null; }
   return null;
 }
 const NOTE = { link: 'linkNotes', mlink: 'moduleLinkNotes', call: 'callNotes' };
@@ -49,6 +50,7 @@ class Applied {
     else if (u.kind === 'conc' && graph.files[u.id]) this.data['conc:' + u.id] = { items: u.items || [], h: fileHash(this.lines(u.id)) };
     else if (u.kind === 'check') this.data['check:' + u.id] = u.ok ? { ok: true, file: u.file, line: u.line, h: fileHash(this.lines(u.file)) } : { ok: false };
     else if (u.kind === 'lib') this.data['lib:' + u.id] = { llm: u.text || null };
+    else if (u.kind === 'idea' && u.name && u.what) { const h = noteSig(graph, 'idea', u.id); if (h) this.data['idea:' + u.id] = { name: u.name, what: u.what, h }; else return; }
     else if (['link', 'mlink', 'area', 'call'].includes(u.kind) && u.text) { const h = noteSig(graph, u.kind, u.id); if (h) this.data[`${u.kind}:${u.id}`] = { llm: u.text, h }; else return; }
     this.save();
   }
@@ -74,6 +76,7 @@ class Applied {
       }
       if (key.startsWith('lib:')) { const l = (graph.deps?.libs || []).find((x) => x.id === key.slice(4)); if (l && !l.what) l.llm = v.llm; continue; }
       if (key.startsWith('file:')) { const f = graph.files[key.slice(5)]; if (f && v.llm) f.llm = v.llm; continue; }
+      if (key.startsWith('idea:')) { if (v.name && noteSig(graph, 'idea', key.slice(5)) === v.h) (graph.ideaNotes ||= {})[key.slice(5)] = { name: v.name, what: v.what }; continue; }
       const nk = key.match(/^(link|mlink|area|call):(.+)$/);
       if (nk) {
         if (!v.llm || noteSig(graph, nk[1], nk[2]) !== v.h) continue;

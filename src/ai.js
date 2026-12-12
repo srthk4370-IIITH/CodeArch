@@ -275,14 +275,14 @@ const localSection = (graph, m, reason = 'the AI budget was used up before this 
 
 // Explains each module (foundations first, cached per module), then writes the top sections.
 // budgetTokens caps the whole run; cached modules cost nothing on reruns.
-async function buildKnowledge({ root, graph, outFile, cacheDir, onText = () => {}, onTool, onProgress = () => {}, onSummary = () => {}, includeEasy = false, force = false, budgetTokens = Number(process.env.CODEARCH_BUDGET) || 600000 }) {
+async function buildKnowledge({ root, graph, outFile, cacheDir, dataDir, onText = () => {}, onTool, onProgress = () => {}, onSummary = () => {}, includeEasy = false, force = false, budgetTokens = Number(process.env.CODEARCH_BUDGET) || 600000 }) {
   const budget = { limit: budgetTokens, used: 0 };
   // Stage 1: the functions that need a strong reader, in small batches on a fast model. Module
   // explanations below then start from these summaries and only read code where they must.
   onProgress({ step: 'functions', i: 0, n: 0, name: 'functions' });
   // Upfront only the most important ones; the rest are explained when a learner opens them.
   const limit = Number(process.env.CODEARCH_UPFRONT) || Math.max(25, Math.round(Object.values(graph.files).reduce((n, f) => n + f.functions.length, 0) * 0.06));
-  const fnPass = await summarizeHard({ root, graph, cacheDir: cacheDir || path.dirname(outFile), budget, includeEasy, limit, onUpdate: onSummary,
+  const fnPass = await summarizeHard({ root, graph, cacheDir: dataDir || cacheDir || path.dirname(outFile), budget, includeEasy, limit, onUpdate: onSummary,
     onProgress: (i, n) => onProgress({ step: 'functions', i, n, name: 'functions' }) });
   if (fnPass.errors?.length) onProgress({ step: 'functions', i: fnPass.functions, n: fnPass.functions, name: 'functions', error: fnPass.errors.join('; ') });
   invalidate(graph);
