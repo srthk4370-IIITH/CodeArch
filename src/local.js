@@ -234,10 +234,9 @@ Example: Everything the browser shows: pages render data from the API client, an
 
 const IDEA_SYSTEM = `You name and explain one idea of a program: a group of functions that together implement one thing.
 You get the functions with their summaries, and the words they share.
-Reply with exactly two lines. Line 1: a name of two to four plain lowercase words. Line 2: one sentence, at most 28 words, on what it does and how the pieces work together. No markdown.
-Example:
-worker pool
-Starts a fixed set of threads that take jobs from a shared queue and report results back.`;
+Reply in JSON: name is two to four plain lowercase words, what is one sentence of at most 28 words on what it does and how the pieces work together.
+Example: {"name": "worker pool", "what": "Starts a fixed set of threads that take jobs from a shared queue and report results back."}`;
+const IDEA_SCHEMA = { type: 'object', properties: { name: { type: 'string' }, what: { type: 'string' } }, required: ['name', 'what'] };
 
 // Concepts: the local model names the ideas a function uses in its own words (small models judge a
 // list badly: they say yes or no to everything), then each name is matched to the stored catalog and
@@ -434,6 +433,12 @@ function ideaPrompt(graph, idea) {
 }
 // Two lines: name, then the sentence. Anything else is dropped.
 function parseIdea(text) {
+  // JSON first ({name, what}); two plain lines still accepted.
+  try {
+    const o = JSON.parse(String(text || '').replace(/<think>[\s\S]*?<\/think>/g, '').replace(/^[^{]*/, '').replace(/[^}]*$/, ''));
+    const name = String(o.name || '').toLowerCase().replace(/[_]/g, ' ').replace(/[^a-z0-9 -]/g, '').trim(), what = tidy(String(o.what || ''), 1);
+    if (name && name.split(' ').length <= 5 && what) return { name, what };
+  } catch {}
   const parts = String(text || '').replace(/<think>[\s\S]*?<\/think>/g, '').split(/\r?\n/).map((x) => x.replace(/^[\s"'`*#\-\d.)]+|["'`*\s]+$/g, '').trim()).filter(Boolean);
   if (parts.length < 2) return null;
   const name = parts[0].toLowerCase().replace(/^(name|idea)\s*:\s*/, '').replace(/[^a-z0-9 -]/g, '').trim();
@@ -625,7 +630,7 @@ function startJob({ root, graph, cacheDir, target, onUpdate = () => {}, onProgre
       const p = ideaPrompt(graph, idea);
       if (!p) return;
       let r = null;
-      try { r = parseIdea(await ask(hash('idea1', target.model, p.user), p.system, p.user, 120)); }
+      try { r = parseIdea(await ask(hash('idea2', target.model, p.user), p.system, p.user, 160, IDEA_SCHEMA)); }
       catch (e) { if (signal?.aborted) return; notes.delete(nid); return; }
       if (!r) return;
       (graph.ideaNotes ||= {})[key] = r;

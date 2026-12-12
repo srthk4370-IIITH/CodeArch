@@ -60,7 +60,7 @@
       st.R = Math.max(W * 0.68, 560); st.light = hzLight();
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0); build();
     }
-    const top = () => st.H * (dim ? 0.6 : 0.4);
+    const top = () => st.H * (dim ? 0.6 : 0.4) + (dim ? 0 : 34);
 
     function frame(now, still) {
       const t = (now - st.t0) / 1000, W = st.W, H = st.H, light = st.light, R = st.R;

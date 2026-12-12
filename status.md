@@ -1,6 +1,6 @@
 # Status
 
-**State:** UI restructured into four spaces in a floating top bar (Understand: Guide, Breakdown, Stack, Lessons, Present; Map; Code; Contribute: Start here, Issues, Your change, Health), a new home page, and a settings sheet for cloud keys, the local model and GitHub. A models pill shows what is being read and how much; the map steps into parts, has a Calls view centred on one function, and marks what the models have read and which links are still unexplained. The local model explains every file link in the background and each call on demand; hovering a call in the code shows what it does and why it is called there. 323 automated checks pass; every space checked in Chrome on a real repository with qwen3:1.7b.
+**State:** Branch overnight-map-ideas. Four spaces in a glass top bar (Understand: Guide, Ideas, Breakdown, Stack, Lessons, Share menu with Present; Map: Parts, Calls, Links, Flow, All files, All functions; Code; Contribute). Landing with a dot horizon and metallic wordmark; boot screen with real progress. All files and All functions are a ring (sections as bands, bundled lines, hover traces); Links shows every link of one file with a grouped list. Ideas finds what the code is made of and the local model names each one. Ollama is started when needed and stopped on exit only if CodeArch started it. Per-repo memory lives in <repo>/.codearch. Background reading pauses when the laptop is short of memory or busy. Install: scripts/pack.js builds a package (official Node + app), scripts/install.ps1 / install.sh install it; nothing published yet. /lab/ measures the browser-only path (WebGPU models, folder access, parsing). 346 automated checks pass.
 
 ## Run
 ```
@@ -8,7 +8,9 @@ python onboarding/onboard.py                       # setup window: machine, loca
 node bin/codearch.js                               # home screen: recent repos, open by URL or path
 node bin/codearch.js <github-url | owner/repo | path> [--port 4317] [--no-open]
 node bin/codearch.js <path> --json graph.json      # headless export
-npm test                                           # 320 checks
+npm test                                           # 346 checks
+node scripts/pack.js                               # dist/codearch-<os>-<arch>.zip|tar.gz
+.\scripts\install.ps1 -Zip dist\codearch-win-x64.zip  # install a local build (Windows)
 npm run test:ai [repo] [--fake] [--full]           # every AI feature end to end, tokens per step
 npm run bench:local [repo] [models]                # compare local models on real functions
 ```
