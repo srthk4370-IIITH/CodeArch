@@ -347,7 +347,7 @@ function startServer({ root: initialRoot = null, port }) {
         const L = state.local;
         if (!L) return json(res, 200, { status: state.graph ? 'checking' : 'waiting', updates: [] });
         const since = +url.searchParams.get('since') || 0;
-        return json(res, 200, { gpu: L.gpu || null, note: L.note || null, status: L.status, model: L.model, device: L.device || null, speed: L.speed || null, background: L.background ?? null, reason: L.reason, error: L.error, done: L.done, total: L.total, url: local.config().url, now: [...(L.target?.now || [])], queued: L.target?.queued || 0, updates: L.updates.filter((u) => u.seq > since) });
+        return json(res, 200, { gpu: L.gpu || null, note: L.note || null, status: L.status, model: L.model, device: L.device || null, speed: L.speed || null, background: L.background ?? null, reason: L.reason, error: L.error, done: L.done, total: L.total, url: local.config().url, now: [...(L.target?.now || [])], queued: L.target?.queued || 0, paused: L.target?.paused || null, updates: L.updates.filter((u) => u.seq > since) });
       }
       if (p === '/api/local/device' && req.method === 'POST') {
         if (!isJson(req)) return json(res, 415, { error: 'JSON only' });

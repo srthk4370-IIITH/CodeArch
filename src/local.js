@@ -678,6 +678,15 @@ function startJob({ root, graph, cacheDir, target, onUpdate = () => {}, onProgre
     return null;
   };
 
+  // Background work waits while the machine is short of memory or busy; asked-for work goes first.
+  const ease = async () => {
+    let why;
+    while (!signal?.aborted && !urgent.length && (why = machineBusy(target.device === 'CPU'))) {
+      target.paused = why;
+      await new Promise((r) => { const t = setTimeout(r, 5000); wake = () => { clearTimeout(t); r(); }; signal?.addEventListener('abort', r, { once: true }); });
+    }
+    target.paused = null;
+  };
   const done$ = (async () => {
     // Load the model once, see where it landed, and use the lighter model on a CPU if it is installed.
     // The first load can be slow (a cold disk, a busy machine): one more try before giving up.
@@ -699,6 +708,7 @@ function startJob({ root, graph, cacheDir, target, onUpdate = () => {}, onProgre
     const worker = async () => {
       while (!signal?.aborted) {
         if (target.hold) await target.hold; // waiting for the person to choose what to do about a busy GPU
+        await ease();
         const id = pick();
         if (id) { await run(id); continue; }
         if (background && next >= sweep.length) return; // swept everything
@@ -710,21 +720,22 @@ function startJob({ root, graph, cacheDir, target, onUpdate = () => {}, onProgre
       // Files made only of trivial functions (or none) never trigger above: close them out.
       for (const f of Object.values(graph.files)) { if (signal?.aborted) break; await fileIfReady(f); }
       // Then how the parts depend on each other, and what each outer section does.
-      for (const m of graph.modules || []) for (const d of m.deps || []) { if (signal?.aborted) break; await explain(`mlink:${m.id}>${d.to}`); }
+      for (const m of graph.modules || []) for (const d of m.deps || []) { if (signal?.aborted) break; await ease(); await explain(`mlink:${m.id}>${d.to}`); }
       // The ideas the code is made of: their names and one line each show on the Ideas tab.
-      for (const x of graph.ideas || []) { if (signal?.aborted) break; await explain(`idea:${x.id}`); }
+      for (const x of graph.ideas || []) { if (signal?.aborted) break; await ease(); await explain(`idea:${x.id}`); }
       // Every file link, the ones most of the code goes through first: the map explains each arrow.
       for (const e of (graph.edges || []).filter((x) => !x.typeOnly && x.from !== x.to).sort((x, y) => (graph.files[y.to]?.dependents?.length || 0) - (graph.files[x.to]?.dependents?.length || 0))) {
         if (signal?.aborted) break;
         let u; while (!signal?.aborted && (u = pick())) await run(u);
+        await ease();
         await explain(`link:${e.from}>${e.to}`);
       }
-      for (const a of graph.areas || []) { if (signal?.aborted) break; await explain(`area:${a.id}`); }
+      for (const a of graph.areas || []) { if (signal?.aborted) break; await ease(); await explain(`area:${a.id}`); }
       // Which catalog ideas each file really uses, most depended on files first.
-      for (const f of Object.values(graph.files).filter((x) => concTargets(x).length).sort((a, b) => (b.dependents?.length || 0) - (a.dependents?.length || 0))) { if (signal?.aborted) break; await explain(`conc:${f.path}`); }
+      for (const f of Object.values(graph.files).filter((x) => concTargets(x).length).sort((a, b) => (b.dependents?.length || 0) - (a.dependents?.length || 0))) { if (signal?.aborted) break; await ease(); await explain(`conc:${f.path}`); }
       // Ideas the catalog's words suggest: checked against those lines. Then libraries nothing describes.
-      for (const p of (graph.possible || []).slice(0, 10)) { if (signal?.aborted) break; await explain(`check:${p.id}`); }
-      for (const l of (graph.deps?.libs || []).filter((x) => !x.std && !x.what && x.fileCount).slice(0, 25)) { if (signal?.aborted) break; await explain(`lib:${l.id}`); }
+      for (const p of (graph.possible || []).slice(0, 10)) { if (signal?.aborted) break; await ease(); await explain(`check:${p.id}`); }
+      for (const l of (graph.deps?.libs || []).filter((x) => !x.std && !x.what && x.fileCount).slice(0, 25)) { if (signal?.aborted) break; await ease(); await explain(`lib:${l.id}`); }
       // The one liners, with anything asked meanwhile served first.
       for (const id of tail) { if (signal?.aborted) break; let u; while (!signal?.aborted && (u = pick())) await run(u); if (!state.has(id)) await run(id); }
       // Second read of the hard functions, now that everything around them has a line.
@@ -753,4 +764,24 @@ async function summarizeRepo(opts) {
   await job.done.catch((e) => { if (!opts.signal?.aborted) throw e; });
 }
 
-module.exports = { callPrompt, splitCall, CALL_SYSTEM, canThink, howPrompt, HOW_SYSTEM, HOW_SCHEMA, checkTargets, checkAnswer, libPrompt, concPrompt, parseConc, concTargets, CONC_SYSTEM, compact, FN_SYSTEM, FN_SCHEMA, fnPrompt, linkPrompt, mlinkPrompt, areaPrompt, ideaPrompt, parseIdea, restates, tidy, excerpt, parseAnswer, invented, detect, summarizeRepo, startJob, pickModel, chat, config, placement, stripComments, LADDER, LIGHT };
+// The machine comes first: background reading waits while memory is nearly full or the
+// processor is pegged by something else, and picks up again once there is room.
+// What a person asks for (hover, open, Explain) is never held back.
+const os = require('os');
+let cpuPrev = null, cpuBusyNow = false, cpuAt = 0;
+function machineBusy(onCpu) {
+  const free = os.freemem() / os.totalmem();
+  const low = process.env.CODEARCH_EASE === 'off' ? false : free < (machineBusy.held ? 0.12 : 0.08);
+  const now = Date.now();
+  if (now - cpuAt > 2000) {
+    const t = os.cpus().reduce((a, c) => { const x = c.times; a.idle += x.idle; a.all += x.user + x.nice + x.sys + x.idle + x.irq; return a; }, { idle: 0, all: 0 });
+    if (cpuPrev) { const all = t.all - cpuPrev.all, idle = t.idle - cpuPrev.idle; cpuBusyNow = all > 0 && 1 - idle / all > (machineBusy.held ? 0.8 : 0.9); }
+    cpuPrev = t; cpuAt = now;
+  }
+  // On a CPU the model itself fills the processor: only memory counts there.
+  const busy = process.env.CODEARCH_EASE !== 'off' && (low || (!onCpu && cpuBusyNow));
+  machineBusy.held = busy;
+  return busy ? (low ? 'memory' : 'cpu') : null;
+}
+
+module.exports = { machineBusy, callPrompt, splitCall, CALL_SYSTEM, canThink, howPrompt, HOW_SYSTEM, HOW_SCHEMA, checkTargets, checkAnswer, libPrompt, concPrompt, parseConc, concTargets, CONC_SYSTEM, compact, FN_SYSTEM, FN_SCHEMA, fnPrompt, linkPrompt, mlinkPrompt, areaPrompt, ideaPrompt, parseIdea, restates, tidy, excerpt, parseAnswer, invented, detect, summarizeRepo, startJob, pickModel, chat, config, placement, stripComments, LADDER, LIGHT };

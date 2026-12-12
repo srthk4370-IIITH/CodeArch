@@ -41,6 +41,7 @@ function paintLoading(phase, detail = null) {
   // Parsing is the long step on a big repository: it shows how far it got.
   const count = (j) => (j === i && detail?.total ? ` <span class="muted">${detail.done} of ${detail.total}</span>` : '');
   $('#loadSteps').innerHTML = STEPS.map(([, label], j) => `<li class="${j < i || phase === 'ready' ? 'done' : j === i ? 'now' : ''}">${label}${count(j)}</li>`).join('');
+  window.btPaint?.(phase, detail);
 }
 // Progress (chapters, studied, lessons, checks, notes) is kept in <repo>/.codearch/progress.json by the
 // server; localStorage stays as a fast copy. On load both are merged; each change is sent back.
@@ -96,7 +97,7 @@ async function boot() {
   renderStatus(); renderTree(); renderOverview(); renderDetails(); setupChat(); renderNav(); go(S.view || 'overview');
   loadLearned().then(() => { if (S.view === 'lessons') renderLearn(); });
   fetch('/api/kb').then((r) => r.json()).then((k) => { S.kb = k; }).catch(() => {});
-  $('#loading').remove();
+  if (window.btDone) await window.btDone(); else $('#loading').remove();
   if (S.firstRun) openSettings(true);
   pollLocal();
   applyHash();
@@ -286,7 +287,7 @@ async function showHome(error) {
   document.body.classList.add('at-home');
   const err = $('#homeError');
   err.textContent = error || ''; err.classList.toggle('hidden', !error);
-  const recent = await (await fetch('/api/recent')).json();
+  const recent = (await (await fetch('/api/recent')).json()).filter((r) => !/[\\/](temp|tmp)[\\/]/i.test(r.root || ''));
   // Each recent repository as a card: where it lives, when it was opened, how far the guide got.
   const progress = (r) => { try { const d = JSON.parse(localStorage.getItem(`ca-chapters:${r.name}`) || '[]'); return d.length; } catch { return 0; } };
   const host = (r) => (r.url ? r.url.replace(/^https?:\/\/(www\.)?/, '') : r.root.replace(/\\/g, '/').split('/').slice(-3, -1).join('/'));
@@ -814,7 +815,7 @@ function renderDetails() {
   if (!S.sel) {
     const ext = Object.entries(G.externals).sort((a, b) => b[1].length - a[1].length).slice(0, 12);
     d.innerHTML = `<div class="d-kicker">Repository</div><div class="d-title">${esc(G.root)}</div>
-      <div class="d-sub">${plural(G.stats.logic, 'source file')}, ${plural(G.modules.length, 'module')}, ${plural(G.stats.layers, 'layer')}. ${Object.entries(G.stats.skipped).map(([k, v]) => `${v} ${k}`).join(', ')} set aside.</div>
+      <div class="d-sub">${plural(G.stats.logic, 'source file')}, ${plural(G.modules.length, 'module')}, ${plural(G.stats.layers, 'layer')}.${(() => { const sk = Object.entries(G.stats.skipped || {}).filter(([, v]) => v); return sk.length ? ` ${sk.map(([k, v]) => plural(v, `${k} file`)).join(', ')} set aside.` : ''; })()}</div>
       <div class="d-sec">Most depended on</div><div class="d-list">${G.findings.hubs.slice(0, 6).map((x) => fileLink(x.file, `${x.impact}`)).join('')}</div>
       ${ext.length ? `<div class="d-sec">Packages</div><div class="chips">${ext.map(([k, v]) => `<span class="pill">${esc(k)} <span class="muted">${v.length}</span></span>`).join('')}</div>` : ''}`;
     return;
@@ -1158,6 +1159,23 @@ function graphElements() {
   return { els, layout: { name: 'dagre', rankDir: 'LR', nodeSep: 10, rankSep: 70 }, note: `Calls in and out of ${base(focus)} · pick another file to move` };
 }
 
+// Entrance: nodes that were already on screen glide to their new place, new ones rise and fade in (8ms apart, 400ms cap).
+function cyEnter(cy, prev) {
+  if (S.view !== 'map' || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const nodes = cy.nodes().not(':parent'); if (nodes.length > 450) return;
+  const edges = cy.edges(), eo = edges.map((e) => Number(e.style('opacity')));
+  edges.style('opacity', 0);
+  let i = 0;
+  nodes.forEach((n) => {
+    const to = { ...n.position() }, o = prev && prev[n.id()];
+    if (o) { n.position(o); n.animate({ position: to }, { duration: 420, easing: 'ease-out-cubic' }); return; }
+    const d = Math.min(400, i++ * 8), a = Number(n.style('opacity'));
+    n.style('opacity', 0); n.position({ x: to.x, y: to.y + 10 });
+    n.delay(d).animate({ position: to, style: { opacity: a } }, { duration: 420, easing: 'ease-out-cubic', complete: () => n.removeStyle('opacity') });
+  });
+  edges.forEach((e, k) => e.delay(260).animate({ style: { opacity: eo[k] } }, { duration: 360, easing: 'ease-out', complete: () => e.removeStyle('opacity') }));
+}
+
 function renderGraph() {
   $$('#graphMode button').forEach((x) => x.classList.toggle('on', x.dataset.mode === (S.mode === 'files' && S.mapModule != null ? 'modules' : S.mode)));
   // Flow is a readable tree, not a graph: the canvas steps aside.
@@ -1177,6 +1195,7 @@ function renderGraph() {
   $('#graphNote').textContent = note;
   renderCrumbs();
   const text = css('--text'), text2 = css('--text2'), accent = css('--accent'), ai = css('--ai'), bad = css('--bad'), warn = css('--warn');
+  const prevPos = S.cy && S.cy.nodes ? Object.fromEntries(S.cy.nodes().not(':parent').map((n) => [n.id(), { ...n.position() }])) : null;
   S.cy?.destroy();
   S.cy = cytoscape({
     container: $('#cy'), elements: els, minZoom: 0.05, maxZoom: 3, wheelSensitivity: 0.25,
@@ -1233,9 +1252,11 @@ function renderGraph() {
       { selector: 'edge.cin', style: { 'line-color': ai, 'target-arrow-color': ai, opacity: 0.75 } },
       { selector: 'edge.cout', style: { 'line-color': accent, 'target-arrow-color': accent, opacity: 0.75 } },
       { selector: 'node.hit', style: { 'background-color': mix(warn.startsWith('#') ? warn : '#f3b04a', 0.3), 'border-width': 3, 'border-color': warn, 'z-index': 10 } },
+      { selector: 'node.hov', style: { 'underlay-color': accent, 'underlay-opacity': 0.18, 'underlay-padding': 6, 'underlay-shape': 'round-rectangle' } },
     ],
     layout: { animate: false, fit: true, padding: 40, ...layout },
   });
+  cyEnter(S.cy, prevPos);
   if (S.cy.zoom() > 1.2) { S.cy.zoom(1.2); S.cy.center(); }
   S.cyFit = S.view !== 'map'; // drawn while hidden: fit it when the map is shown
   // Calls: the details beside the map follow the function in the middle.
@@ -1294,6 +1315,9 @@ function renderGraph() {
     showTip(ev.clientX, ev.clientY, `${base(ed.from)} → ${base(ed.to)}`, note ? `${note}\n${what}` : what, `${ed.cycle ? 'Part of a dependency cycle · ' : ''}${note ? 'Explained by the local model' : 'Not explained yet'}`);
   });
   S.cy.on('mouseout', 'node, edge', hideTip);
+  S.cy.on('mouseover', 'node', (e) => e.target.addClass('hov'));
+  S.cy.on('mouseout', 'node', (e) => e.target.removeClass('hov'));
+  { const mp = $('#map'); let raf = 0; const sync = () => { raf = 0; const p = S.cy.pan(); mp.style.setProperty('--px', p.x * 0.3 + 'px'); mp.style.setProperty('--py', p.y * 0.3 + 'px'); }; S.cy.on('pan', () => { if (!raf) raf = requestAnimationFrame(sync); }); sync(); }
   S.cy.on('tap', 'edge', (e) => { const ed = S.G.edges.find((x) => x.from === e.target.source().id() && x.to === e.target.target().id()); if (ed) showLink(ed); });
   renderLegend();
   highlightGraph();

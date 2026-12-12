@@ -2,7 +2,8 @@
 const path = require('path');
 const assert = require('assert');
 const { analyze } = require('../src/analyze');
-process.env.CODEARCH_OLLAMA_MANAGE = 'off'; // tests never start or stop the real Ollama
+process.env.CODEARCH_OLLAMA_MANAGE = 'off';
+process.env.CODEARCH_EASE = 'off'; // tests never wait on how busy the machine is
 
 (async () => {
 const g = await analyze(path.join(__dirname, 'fixture'));

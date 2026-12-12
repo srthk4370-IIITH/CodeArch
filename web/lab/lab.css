@@ -5,6 +5,7 @@
   --mono: "Geist Mono", "JetBrains Mono", ui-monospace, Consolas, monospace;
 }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 html, body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.55 var(--sans); -webkit-font-smoothing: antialiased; }
 body { min-height: 100vh; background:
   radial-gradient(900px 500px at 12% -10%, rgba(94,92,230,.16), transparent 60%),

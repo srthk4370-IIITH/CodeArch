@@ -3,7 +3,17 @@
 const fs = require('fs');
 const path = require('path');
 
-const envFile = () => process.env.CODEARCH_ENV_FILE || path.join(__dirname, '..', '.env');
+// A checkout (this folder has .git or already a .env) keeps settings beside the code. An install from npm
+// or the installer keeps them in ~/.codearch/.env, so they survive updates and npx cache clears.
+const os = require('os');
+const home = path.join(__dirname, '..');
+const envFile = () => {
+  if (process.env.CODEARCH_ENV_FILE) return process.env.CODEARCH_ENV_FILE;
+  if (fs.existsSync(path.join(home, '.env')) || fs.existsSync(path.join(home, '.git'))) return path.join(home, '.env');
+  const dir = path.join(os.homedir(), '.codearch');
+  try { fs.mkdirSync(dir, { recursive: true }); } catch {}
+  return path.join(dir, '.env');
+};
 
 // override: the setup window changed .env while the app was running; its values replace the loaded ones.
 function loadEnv({ override = false } = {}) {

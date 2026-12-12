@@ -14,6 +14,7 @@ function coverage() {
 function localState() {
   const L = S.local || {};
   const cv = S.G ? coverage() : null, pct = cv?.n ? Math.floor((100 * cv.r) / cv.n) : L.total ? Math.round((100 * L.done) / L.total) : 0;
+  if (L.status === 'running' && L.paused) return { cls: 'warn', text: L.paused === 'memory' ? 'Paused, memory full' : 'Paused, laptop busy' };
   if (L.status === 'running' && L.background === false) return { cls: 'on', text: 'Reads what you open' };
   if (L.status === 'running') return { cls: 'busy', text: pct >= 100 ? 'Reading links' : `Reading ${pct}%` };
   if (L.status === 'checking') return { cls: 'busy', text: 'Starting' };

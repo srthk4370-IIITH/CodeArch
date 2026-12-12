@@ -56,3 +56,5 @@ Add an API key, run `npm run test:ai` (then `--full`), and send the output; then
 - Home: GitHub link or path, folder picker, recent repos with remove.
 - Busy GPU: app asks (Run on CPU, Skip, Use GPU anyway, remember); setup has the same choice. CODEARCH_GPU_BUSY, CODEARCH_LOCAL_DEVICE=cpu.
 - Guide page (7 steps), areas and sections, link notes from the local model, OpenAI reasoning fix, new cloud and local prompts. 288 checks.
+
+Browser lab: /lab/ is a standalone page measuring in-browser models (WebGPU), folder access with .codearch writes, and in-browser parsing. Vendored libraries live in web/vendor/web-llm and web/vendor/tree-sitter.
