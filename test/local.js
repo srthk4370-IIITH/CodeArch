@@ -63,7 +63,7 @@ module.exports = async function localTests(check) {
     check('local: hard functions get a second read with how it works', () => assert(/^Second read/.test(c.llm) && /order of the steps/.test(c.howLocal) && prompts.some((x) => /^Its file: .*\nFunction: count\n/.test(x))));
   }
   check('local: every function is marked read', () => assert(Object.values(graph.files).every((f) => f.functions.every((fn) => fn.read))));
-  check('local: answers asked as JSON with a schema', () => assert(bodies.filter((b) => b.response_format && !/check whether code really uses|name the well known techniques|one hard function/.test(b.messages[0].content)).every((b) => b.response_format.json_schema.schema.required.includes('difficulty'))));
+  check('local: answers asked as JSON with a schema', () => assert(bodies.filter((b) => b.response_format && !/check whether code really uses|name the well known techniques|one hard function|name and explain one idea/.test(b.messages[0].content)).every((b) => b.response_format.json_schema.schema.required.includes('difficulty'))));
   check('local: invented names escalate to hard and are not shown', () => { const f = G('src/greet.ts', 'neverCalled'); assert(!f.llm || f.tier === 'trivial'); });
   check('local: files then modules summarized', () => assert(updates.some((u) => u[0] === 'file') && updates.some((u) => u[0] === 'mod') && at('mod', '0') > at('file', 'src/greet.ts')));
   const asked = prompts.length;

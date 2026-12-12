@@ -151,7 +151,7 @@ function findIdeas(graph, { max = null } = {}) {
     const weight = ordered.reduce((s, n) => s + Math.max(0.5, importance(n)), 0);
     return {
       words: top, name: name.join(' ') || path.basename(files[0]).replace(/\.[^.]+$/, ''),
-      functions: ordered.map((n) => ids[n]), study: [...order.filter((n) => indeg[n] <= hub), ...order.filter((n) => indeg[n] > hub)].map((n) => ids[n]), // helpers everyone calls go last start: ids[start], flow: flow.map((n) => ids[n]),
+      functions: ordered.map((n) => ids[n]), study: [...order.filter((n) => indeg[n] <= hub), ...order.filter((n) => indeg[n] > hub)].map((n) => ids[n]), start: ids[start], flow: flow.map((n) => ids[n]), // study: helpers everyone calls go last
       files, related, concepts, sections, cohesion: Math.round(cohesion * 100) / 100,
       score: Math.round(weight * (0.5 + cohesion) * 10) / 10,
     };
