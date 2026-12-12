@@ -3,7 +3,10 @@ const { parentPort, workerData } = require('worker_threads');
 const { analyze } = require('./analyze');
 const { summarizeAll } = require('./summarize');
 
-analyze(workerData.root, { onProgress: (phase) => parentPort.postMessage({ phase }) }).then((graph) => {
+analyze(workerData.root, { cacheFile: workerData.cacheFile || null, onProgress: (phase, detail) => parentPort.postMessage({ phase, detail: detail || null }) }).then((graph) => {
   summarizeAll(graph);
   parentPort.postMessage({ graph });
+}, (e) => {
+  // A readable message in the UI instead of an unhandled rejection crashing the thread.
+  parentPort.postMessage({ error: String(e?.stack || e) });
 });

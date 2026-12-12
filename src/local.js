@@ -1,0 +1,714 @@
+// Local model summaries: a small model on this machine reads every function's code and says what
+// it does, so understanding a repo costs no API tokens and the cloud model later starts from these
+// summaries instead of source.
+//
+// Order matters. Functions are summarized bottom-up over the call graph (callees before callers),
+// so each prompt carries short summaries of the functions it calls instead of their code. Then each
+// file from its functions, then each module from its files. Results are cached by prompt and model.
+// Links (why file A uses file B), module links and areas are explained from those summaries.
+//
+// Works with any OpenAI compatible local server: Ollama (default, port 11434), LM Studio,
+// llama.cpp's llama-server. CODEARCH_LOCAL_URL and CODEARCH_LOCAL_MODEL override; CODEARCH_LOCAL=0 turns it off.
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+const { tarjan } = require('./analyze');
+const { describe } = require('./behavior');
+const { settle } = require('./triage');
+
+const DEFAULT_URL = 'http://127.0.0.1:11434';
+const config = () => ({ url: (process.env.CODEARCH_LOCAL_URL || DEFAULT_URL).replace(/\/+$/, ''), model: process.env.CODEARCH_LOCAL_MODEL || '', off: process.env.CODEARCH_LOCAL === '0' });
+
+// Picked by benchmark (scripts/bench-results.md): quality first on a GPU, the small model on a CPU.
+// Whichever is installed is used; sizes are Ollama Q4 downloads.
+const LADDER = [
+  { id: 'qwen3:1.7b', size: '1.4 GB', note: 'best: reasons on hard functions, wants a GPU' },
+  { id: 'qwen3.5:0.8b', size: '1.3 GB', note: 'middle: close to best, lighter' },
+  { id: 'qwen3:0.6b', size: '0.5 GB', note: 'small: fast on a CPU' },
+];
+const LIGHT = 'qwen3:0.6b';
+// Benchmarked to call nearly every function hard: their difficulty vote is ignored, the static tier stays.
+const NO_TIER = /qwen3:0\.6b/i;
+const sizeOf = (name) => { const m = String(name).match(/(\d+(?:\.\d+)?)\s*b\b/i); return m ? +m[1] : null; };
+function pickModel(ids) {
+  const usable = ids.filter((id) => !/embed|minilm|bge-|arctic|rerank|whisper|clip|tts/i.test(id));
+  const norm = (id) => id.replace(/:latest$/, '');
+  for (const l of LADDER) { const hit = usable.find((id) => norm(id) === l.id || norm(id).startsWith(l.id + '-')); if (hit) return hit; }
+  // Anything else: code trained and small first; big models make a full pass slow.
+  const score = (id) => { const s = sizeOf(id); return (/coder|code/i.test(id) ? 0 : 10) + (s == null ? 5 : s < 0.4 ? 6 : s <= 4 ? s : 4 + s); };
+  return usable.sort((a, b) => score(a) - score(b))[0] || null;
+}
+
+// Ollama gets its native API: thinking off, a small context window (the default on new models can
+// be huge and eat memory) and a GPU check. Other servers get the OpenAI compatible API.
+async function detect() {
+  const c = config();
+  if (c.off) return { ok: false, reason: 'off' };
+  const get = async (p) => { const r = await fetch(c.url + p, { signal: AbortSignal.timeout(2000) }); if (!r.ok) throw new Error(String(r.status)); return r.json(); };
+  let ids, kind = 'openai';
+  try { await get('/api/version'); ids = ((await get('/api/tags')).models || []).map((m) => m.name); kind = 'ollama'; }
+  catch {
+    try { ids = ((await get('/v1/models')).data || []).map((m) => m.id); }
+    catch { return { ok: false, url: c.url, reason: 'no local model server running' }; }
+  }
+  if (!ids.length) return { ok: false, url: c.url, kind, reason: 'no models installed' };
+  const want = c.model && ids.find((id) => id === c.model || id === c.model + ':latest');
+  // The chosen model is gone (removed, or never pulled): use an installed one rather than none.
+  const model = want || pickModel(ids);
+  if (!model) return { ok: false, url: c.url, kind, models: ids, reason: c.model ? `model ${c.model} not installed` : 'no suitable model' };
+  return { ok: true, url: c.url, kind, model, models: ids, ...(c.model && !want ? { note: `${c.model} is not installed, using ${model}` } : {}) };
+}
+
+// Where Ollama placed the model after loading it: all on the GPU, split, or CPU only.
+async function placement(target) {
+  if (target.kind !== 'ollama') return null;
+  try {
+    const ps = await (await fetch(`${target.url}/api/ps`, { signal: AbortSignal.timeout(2000) })).json();
+    const m = (ps.models || []).find((x) => x.name === target.model || x.model === target.model);
+    if (!m || !m.size) return null;
+    const share = (m.size_vram || 0) / m.size;
+    return share > 0.95 ? 'GPU' : share > 0.05 ? 'GPU and CPU' : 'CPU';
+  } catch { return null; }
+}
+
+const clean = (t) => String(t || '').replace(/<think>[\s\S]*?<\/think>/g, '').replace(/^["'`\s]+|["'`\s]+$/g, '')
+  .replace(/^(this|the) (function|method|file|module|code|part|section|area)\s+/i, '').replace(/\s+/g, ' ').trim()
+  .replace(/^\w/, (c) => c.toUpperCase());
+
+// json: a JSON schema the answer must follow (constrained decoding where the server supports it);
+// the raw JSON text is returned then. think: let a model that can reason do so first (the second read
+// of hard functions); its reasoning gets its own token room and is never part of the answer.
+const THINK_ROOM = 1024;
+const unthink = (t) => String(t || '').replace(/<think>[\s\S]*?<\/think>/g, '').replace(/^[\s\S]*<\/think>/, '').trim();
+async function chat(target, system, user, { maxTokens = 120, signal, json = null, think = false, ctx = 0 } = {}) {
+  const { url, model, kind } = target;
+  const messages = [{ role: 'system', content: system }, { role: 'user', content: user }];
+  const sig = signal ? AbortSignal.any([signal, AbortSignal.timeout(180000)]) : AbortSignal.timeout(180000);
+  const post = (p, body) => fetch(url + p, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: sig });
+  if (kind === 'ollama') {
+    const r = await post('/api/chat', { model, messages, stream: false, think: !!think, keep_alive: '15m', ...(json ? { format: json } : {}), options: { temperature: think ? 0.6 : 0, num_predict: maxTokens + (think ? THINK_ROOM : 0), num_ctx: ctx || (think ? 8192 : 4096), ...(target.cpu ? { num_gpu: 0 } : {}) } });
+    if (!r.ok) throw new Error(`local model answered ${r.status}`);
+    const d = await r.json();
+    if (d.eval_count && d.eval_duration) target.speed = Math.round(d.eval_count / (d.eval_duration / 1e9));
+    return json ? unthink(d.message?.content) : clean(unthink(d.message?.content));
+  }
+  // OpenAI compatible: both common ways of turning thinking off; servers ignore what they do not know.
+  const r = await post('/v1/chat/completions', { model, messages, temperature: think ? 0.6 : 0, max_tokens: maxTokens + (think ? THINK_ROOM : 0), stream: false, reasoning_effort: think ? 'low' : 'none', chat_template_kwargs: { enable_thinking: !!think },
+    ...(json ? { response_format: { type: 'json_schema', json_schema: { name: 'answer', schema: json } } } : {}) });
+  if (!r.ok) throw new Error(`local model answered ${r.status}`);
+  const text = unthink((await r.json()).choices?.[0]?.message?.content);
+  return json ? text : clean(text);
+}
+
+// Whether the model can reason before answering: Ollama says so in its capabilities; other servers
+// are not asked (they get the plain answer). CODEARCH_LOCAL_THINK=off turns reasoning off.
+async function canThink(target) {
+  if (process.env.CODEARCH_LOCAL_THINK === 'off') return false;
+  if (target.thinks != null && target.thinksFor === target.model) return target.thinks;
+  let ok = false;
+  if (target.kind === 'ollama') {
+    try { const r = await fetch(`${target.url}/api/show`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ model: target.model }), signal: AbortSignal.timeout(5000) }); ok = ((await r.json()).capabilities || []).includes('thinking'); } catch {}
+  } else ok = process.env.CODEARCH_LOCAL_THINK === 'on';
+  target.thinks = ok; target.thinksFor = target.model;
+  return ok;
+}
+
+// Static analysis already states the exact facts (effects, returns, changes, errors). The small model
+// is asked only what it cannot: what the function is for, and whether it is hard to follow. A 1.5b
+// model copies the shape of an example far better than it follows rules, so one worked example
+// sets the length and the angle (the job in the program, not a tour of the syntax).
+const FN_SYSTEM = `You explain one function to a developer new to this codebase. Reply in JSON.
+"purpose": one sentence, 8 to 20 words: the job this function does for the program. Say what it is for, not how the syntax works. Do not start with "Takes" or "Returns", do not repeat the function name. Plain words, no backticks.
+"difficulty": "hard" if it needs more than one careful read (subtle logic, many cases, order that matters), else "easy".
+
+Example input:
+Function: retryFetch
+File: src/net.js
+Called by: loadUser, loadFeed
+Facts: talks to the network. It waits on async work.
+Code:
+async function retryFetch(url, n) {
+  for (let i = 0; i < n; i++) { try { return await fetch(url); } catch { await sleep(2 ** i * 100); } }
+  throw new Error('offline');
+}
+Example answer: {"purpose":"Keeps user and feed data loading through brief network drops by retrying with growing waits.","difficulty":"easy"}`;
+const FN_SCHEMA = { type: 'object', properties: { purpose: { type: 'string' }, difficulty: { type: 'string', enum: ['easy', 'hard'] } }, required: ['purpose', 'difficulty'] };
+
+// Second read of a hard function, once the whole repository has a line: who calls it (with what they
+// do), what it calls and its file are all known now, so the model can say how it works, not just what.
+const HOW_SYSTEM = `You explain one hard function to a developer new to this codebase. Reply in JSON.
+"purpose": one sentence, 8 to 20 words: the job it does for the program. Do not repeat the function name.
+"how": 2 or 3 short sentences, at most 40 words: the key steps in order and the part a reader could get wrong. Use only names from the code or the notes. Plain words, no backticks.`;
+const HOW_SCHEMA = { type: 'object', properties: { purpose: { type: 'string' }, how: { type: 'string' } }, required: ['purpose', 'how'] };
+function howPrompt({ id, f, fn, fns, callers = [], lines, maxLines = 90, lang }) {
+  const base = fnPrompt({ id, f, fn, fns, callers: [], lines, maxLines, lang });
+  const by = [...new Set(callers)].slice(0, 4).map((c) => { const t = fns.get(c); return `- ${c.split('#')[1]}: ${firstSentence(t?.fn.llm || 'no summary', 18)}`; });
+  const file = firstSentence(f.llm || f.header || '', 22);
+  const user = `${file ? `Its file: ${file}\n` : ''}${by.length ? `Called by:\n${by.join('\n')}\n` : ''}${base.user}`;
+  return { system: HOW_SYSTEM, user, code: base.code, callees: base.callees };
+}
+
+const firstSentence = (t, words = 25) => { const s = String(t || '').replace(/\s+/g, ' ').trim().split(/(?<=[a-z)'"`][.?!])\s/)[0]; const w = s.split(' '); return w.length > words ? w.slice(0, words).join(' ') + '...' : s; };
+// One function's prompt: name, file (with the author's one line note on the file when there is one),
+// who calls it, static facts, what its callees do, then the code without comments.
+function fnPrompt({ id, f, fn, fns, callers = [], lines, maxLines = 45, lang }) {
+  const callees = [...new Set(fn.out)].filter((c) => c !== id && fns.has(c));
+  const code = excerpt(lines, fn.line, fn.end || fn.line, lang, maxLines);
+  const short = (c) => c.split('#')[1];
+  const calls = callees.slice(0, 6).map((c) => { const t = fns.get(c); return `- ${short(c)} (${path.basename(c.split('#')[0])}): ${firstSentence(t.fn.llm || describe(t.fn.behavior || {}, t.fn) || 'no summary', 22)}`; });
+  const by = [...new Set(callers.map(short))].slice(0, 5);
+  // The file's note helps only when the file is about this one function; otherwise the model copies it.
+  const about = f.functions.filter((x) => x.tier !== 'trivial').length <= 2 ? firstSentence(f.header || f.llm || '', 20) : '';
+  const facts = describe(fn.behavior || {}, fn);
+  const user = `Function: ${fn.name}\nFile: ${f.path}\n${about ? `The whole file: ${about}\n` : ''}${by.length ? `Called by: ${by.join(', ')}\n` : ''}${facts ? `Facts: ${facts}\n` : ''}${calls.length ? `Calls:\n${calls.join('\n')}\n` : ''}Code:\n${code}`;
+  return { system: FN_SYSTEM, user, code, callees, calls };
+}
+
+const GENERIC = /^(it )?(handles?|processes?|manages?|performs?|does|executes?|runs?|implements?|provides?|is used for)( the| some| all)? (data|logic|stuff|things|operations?|tasks?|functionality|work|processing|input|code)\.?$/i;
+// Syntax tours ("takes a string and returns..."), not purposes.
+const SYNTAX = /^(takes|accepts|receives|defines|declares|is a (function|method))\b|\b(as (input|an? argument|a parameter)|parameters? \w+ and returns)\b/i;
+const STOP = new Set('a an the and or of to in on for from with by it its is are be as at this that into their them then than when if each every all any given'.split(' '));
+const words = (t) => String(t).toLowerCase().split(/[^a-z0-9]+/).filter((w) => w && !STOP.has(w));
+const nameWords = (n) => words(String(n || '').split('.').pop().replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/_/g, ' '));
+const near = (a, b) => (a.length < 5 || b.length < 5 ? a === b || a === b + 's' || b === a + 's' : a.slice(0, 5) === b.slice(0, 5));
+// Only restates the name ("Parses the answer." for parseAnswer): fewer than three words beyond it.
+function restates(purpose, name) {
+  const nw = nameWords(name);
+  if (!nw.length) return false;
+  return words(purpose).filter((w) => !nw.some((n) => near(w, n))).length < 3;
+}
+// Lenient read of a JSON answer: small models sometimes wrap it in text or code fences, or run out
+// of tokens mid sentence (then the first whole sentence is kept).
+function parseAnswer(raw, name = '') {
+  let o = null;
+  try { o = JSON.parse(raw); } catch { const m = String(raw).match(/\{[\s\S]*\}/); if (m) try { o = JSON.parse(m[0]); } catch {} }
+  if (!o) {
+    const m = String(raw).match(/"purpose"\s*:\s*"((?:\\.|[^"\\])*)/);
+    const cut = m && m[1].match(/^.*?[a-z)][.!](?=\s|$)/);
+    if (cut) o = { purpose: cut[0].replace(/\\(.)/g, '$1'), difficulty: /hard/.test(String(raw).slice(m.index + m[0].length)) ? 'hard' : 'easy' };
+  }
+  if (!o || typeof o !== 'object') return null;
+  let purpose = clean(String(o.purpose || '')).replace(/`/g, '');
+  // Long winded answers: the first sentence carries the purpose, the rest is a code tour.
+  const first = purpose.split(/(?<=[a-z0-9)'"][.!])\s/)[0];
+  if (first.split(/\s+/).length >= 5) purpose = first;
+  purpose = whole(purpose, 60);
+  // An answer that would fit any function says nothing: keep the static facts instead.
+  if (!purpose || purpose.split(/\s+/).length < 4 || GENERIC.test(purpose) || SYNTAX.test(purpose) || restates(purpose, name)) return null;
+  return { purpose, difficulty: /hard/i.test(String(o.difficulty)) ? 'hard' : 'easy' };
+}
+
+// Hallucination guard: every code-like name in the answer must exist in the code it was shown or
+// among the functions it calls. A miss means the model invented something.
+function invented(text, code, callees = []) {
+  const known = new Set([...(String(code).match(/[A-Za-z_$][\w$]*/g) || []), ...callees.map((c) => c.split('#').pop().split('.').pop())]);
+  const names = [...String(text).matchAll(/`([^`]+)`|\b([a-z]+[A-Z][\w$]*|[a-z]+_[a-z_]+)\b|\b([A-Za-z_$][\w$]*)\(\)/g)]
+    .map((m) => (m[1] || m[2] || m[3] || '').replace(/\(\)$/, '').split('.').pop());
+  return names.filter((n) => n && !known.has(n));
+}
+
+const FILE_SYSTEM = `You explain what one source file is responsible for, for a developer new to the codebase.
+You get the file's place in the program and what its functions do.
+Write one or two plain sentences, at most 45 words: its job in the program, then how it does it. Say what it is for, not how the syntax works. Do not start with "This file". No markdown.
+Example: Keeps the user's session alive across page loads. It stores the login token, refreshes it before expiry and signs the user out when refresh fails.`;
+const MODULE_SYSTEM = `You explain what one part of a program does, for a developer new to the codebase.
+You get the files in it with their summaries.
+Write one plain sentence, at most 35 words, on what this part is for in the program. Do not start with "This module". No markdown.
+Example: Turns raw payment events into ledger entries and keeps account balances consistent when events arrive twice or out of order.`;
+// Links: what A gets from B, in the learner's words, not "A imports B".
+const LINK_SYSTEM = `You explain why file A uses file B, for a developer new to the codebase.
+Write one plain sentence, at most 25 words, starting with "Uses it to": what A needs from B. Do not describe A itself. No markdown, no file names.
+Example: Uses it to check the user's login token before any page data is loaded.`;
+const MLINK_SYSTEM = `You explain why one part of a program depends on another, for a developer new to the codebase.
+You get both parts' summaries and the file links between them.
+Write one plain sentence, at most 25 words, starting with "Relies on it to": what the first part needs from the second. Do not describe the first part itself. No markdown.
+Example: Relies on it to load and validate settings before any request is served.`;
+const CALL_SYSTEM = `You explain why one function calls another at a specific place, for a developer new to the codebase.
+You get the caller, the callee and the lines where the call happens.
+Write one plain sentence, at most 22 words, starting with "Calls it to": what the caller needs from this call at that point. No markdown.
+Example: Calls it to turn the raw request body into settings before the job is queued.`;
+const AREA_SYSTEM = `You explain what one large section of a program does, for a developer new to the codebase.
+You get the parts inside it with their summaries.
+Write one or two plain sentences, at most 40 words, on what this section is for and how its parts work together. Do not start with "This section". No markdown.
+Example: Everything the browser shows: pages render data from the API client, and shared components keep forms and tables consistent.`;
+
+// Concepts: the local model names the ideas a function uses in its own words (small models judge a
+// list badly: they say yes or no to everything), then each name is matched to the stored catalog and
+// kept only when the code carries that idea's own words: two of them, or one when the catalog
+// already suggested the idea for this file. Names copied from nowhere in the code never pass.
+const CONC_SYSTEM = `You read one function and name the well known techniques it implements, using their standard textbook names. Only what the code really does, at most 3. An empty list when it is plain code.
+Example: a function that walks a graph with a queue and a set of visited nodes -> {"ideas": ["breadth-first search"]}
+Example: a function that reads a file and returns its lines -> {"ideas": []}`;
+const CONC_SCHEMA = { type: 'object', properties: { ideas: { type: 'array', items: { type: 'string' } } }, required: ['ideas'] };
+// The functions of a file worth asking about: the hard ones first, then the longest.
+function concTargets(f, max = 3) {
+  return f.functions.filter((fn) => fn.tier !== 'trivial' && (fn.end || fn.line) - fn.line >= 4)
+    .sort((a, b) => (b.tier === 'hard') - (a.tier === 'hard') || ((b.end - b.line) - (a.end - a.line))).slice(0, max);
+}
+function concPrompt(f, fn, lines, maxLines = 50) {
+  const body = stripComments(lines.slice(fn.line - 1, fn.end || fn.line), path.extname(f.path).slice(1)).slice(0, maxLines);
+  return { system: CONC_SYSTEM, user: `Function ${fn.name} in ${f.path}:\n${body.join('\n')}`, schema: CONC_SCHEMA, body };
+}
+// Names -> catalog ids, checked against the function's own text. Returns [{ id, line, name }].
+function parseConc(raw, f, fn, lines) {
+  const kb = require('./kb'), { CATALOG, canon, REDIRECT } = require('./concepts');
+  let o = null;
+  try { o = JSON.parse(raw); } catch { const m = String(raw).match(/\{[\s\S]*\}/); if (m) try { o = JSON.parse(m[0]); } catch {} }
+  const names = (Array.isArray(o?.ideas) ? o.ideas : []).map(String).slice(0, 4);
+  const sugg = new Set((f.kb?.cand || []).map(([id]) => canon(id)));
+  const span = lines.slice(fn.line - 1, fn.end || fn.line);
+  const flat = (t) => t.toLowerCase().replace(/[\s_-]/g, '');
+  const low = flat(span.join(' '));
+  const words = (id) => { const own = [id, ...Object.keys(REDIRECT).filter((k) => REDIRECT[k] === id)].map((k) => kb.concept(k)).filter(Boolean); return [...new Set(own.flatMap((c) => c.keywords))]; };
+  const out = [];
+  for (const n of names) {
+    const raw0 = kb.findConcept(n); if (!raw0) continue;
+    const id = canon(raw0); if (!CATALOG[id] || out.some((x) => x.id === id)) continue;
+    const ws = words(id).filter((w) => w.length >= 3 && low.includes(flat(w)));
+    // One of its words is enough, except for the idea in the prompt example (small models repeat it).
+    if (!ws.length || (id === 'traversal' && ws.length < 2 && !sugg.has(id))) continue;
+    const at = span.findIndex((l) => ws.some((w) => flat(l).includes(flat(w))));
+    out.push({ id, line: fn.line + Math.max(0, at), name: n, fn: fn.name });
+  }
+  return out;
+}
+
+// Static analysis and the local model together: the catalog's words point at an idea a file might
+// use ("possibly used"). A small model asked "does this use X?" says yes to everything, so it is not
+// told the idea: it names the techniques in the functions holding those words (the same question
+// as the per-file pass, so answers are shared), and the idea counts only when one of its names maps
+// back to it and the function carries its words. Data, comments and strings outside functions never count.
+function checkTargets(f, id, lines, max = 2) {
+  const kb = require('./kb');
+  const hits = kb.evidenceLines(lines, [id], 400).map((i) => i + 1);
+  const score = new Map();
+  for (const fn of f?.functions || []) {
+    if (fn.tier === 'trivial' || (fn.end || fn.line) - fn.line < 3) continue;
+    const n = hits.filter((h) => h >= fn.line && h <= (fn.end || fn.line)).length;
+    if (n) score.set(fn, n);
+  }
+  return [...score].sort((a, b) => b[1] - a[1] || ((a[0].end - a[0].line) - (b[0].end - b[0].line))).slice(0, max).map(([fn]) => fn);
+}
+function checkAnswer(raw, id, f, fn, lines) {
+  const { canon } = require('./concepts');
+  const hit = parseConc(raw, { ...f, kb: { cand: [[id, 9]] } }, fn, lines).find((x) => canon(x.id) === canon(id));
+  return hit ? { ok: true, line: hit.line } : { ok: false };
+}
+// A library the catalog does not know and whose own metadata is not installed: one sentence from
+// its name and how this repository uses it (marked as the local model's reading).
+const LIB_SYSTEM = `You tell a developer what a software library is for, in one plain sentence starting with a verb. Only what you know. If you do not know the library, reply with only: unknown.
+Example: library "zod" (npm), used names z, object, string -> Validates data against schemas declared in code.`;
+function libPrompt(l) {
+  return { system: LIB_SYSTEM, user: `Library: "${l.name}" (${l.eco})${l.names.length ? `, used names ${l.names.slice(0, 8).join(', ')}` : ''}${l.files.length ? `, imported in ${l.files.slice(0, 3).join(', ')}` : ''}` };
+}
+
+// One plain sentence or two, checked: long answers keep their first sentences, empty or generic ones are dropped.
+// Link answers often name the files anyway ("A uses B to..."); they are read next to the arrow, so "Uses it to".
+// Whole sentences only: an answer cut by the token limit loses its unfinished last sentence, and a
+// long answer keeps as many whole sentences as fit. Nothing ends mid word.
+function whole(t, maxWords) {
+  t = String(t || '').trim();
+  if (!/[.!?)"']$/.test(t)) {
+    const m = t.match(/^[\s\S]*[a-z0-9)'"][.!?](?=\s|$)/i);
+    if (m) t = m[0];
+    else { const c = t.match(/^[\s\S]*[,;:](?=\s)/); t = (c ? c[0].slice(0, -1) : t).trim() + '.'; }
+  }
+  if (t.split(/\s+/).length > maxWords) {
+    let out = '';
+    for (const x of t.split(/(?<=[a-z0-9)'"][.!?])\s+/)) { if ((out + ' ' + x).trim().split(/\s+/).length > maxWords) break; out = (out + ' ' + x).trim(); }
+    if (out) t = out;
+  }
+  return t;
+}
+function tidy(text, maxSentences = 1) {
+  let t = clean(text).replace(/\*\*|`/g, '').replace(/^#+\s*/, '')
+    .replace(/^(?:the )?(?:first (?:file|part)|A|[\w./-]+\.\w+)(?:,[^,]*,)? (uses|relies on) (?:the )?(?:second (?:file|part)|B|[\w./-]+\.\w+)(?:,[^,]*,)? (to|for)\b/i, (m, v, p) => `${v[0].toUpperCase()}${v.slice(1).toLowerCase()} it ${p}`);
+  const parts = t.split(/(?<=[a-z0-9)'"][.!?])\s+/);
+  t = whole(parts.slice(0, maxSentences).join(' '), 70);
+  const w = t.split(/\s+/);
+  if (w.length < 5 || GENERIC.test(t)) return '';
+  return t;
+}
+
+const hash = (...parts) => crypto.createHash('sha1').update(parts.join('\u0000')).digest('hex').slice(0, 16);
+// The model reads code, not the author's notes: comments and blank lines are dropped, which also
+// keeps prompts short on machines without a GPU.
+function stripComments(lines, lang) {
+  const hash = /^(py|pyi|rb|sh)$/.test(lang);
+  const out = []; let inBlock = false;
+  for (const l of lines) {
+    let t = l;
+    if (inBlock) { const e = t.indexOf('*/'); if (e < 0) continue; t = t.slice(e + 2); inBlock = false; }
+    t = t.replace(/\/\*.*?\*\//g, '');
+    const s = t.indexOf('/*'); if (s >= 0 && !/["'`]/.test(t.slice(0, s))) { t = t.slice(0, s); inBlock = true; }
+    if (/^\s*(\/\/|--)/.test(t) || (hash && /^\s*#/.test(t)) || !t.trim()) continue;
+    out.push(t.replace(/\s+$/, ''));
+  }
+  return out;
+}
+// Long string literals and very long lines (data, embedded text, minified bits) cost prompt tokens
+// without helping anyone understand the logic: they are shortened, the code shape stays.
+function compact(lines) {
+  return lines.map((l) => {
+    let t = l.replace(/(['"`])((?:\\.|(?!\1)[^\\]){60,}?)\1/g, (m, q, body) => `${q}${body.slice(0, 40)}...${q}`);
+    if (t.length > 150) t = t.slice(0, 147) + '...';
+    return t;
+  });
+}
+function excerpt(lines, start, end, lang, maxLines) {
+  const body = compact(stripComments(lines.slice(start - 1, end), lang));
+  if (body.length <= maxLines) return body.join('\n');
+  const head = Math.round(maxLines * 0.7), tail = maxLines - head;
+  return [...body.slice(0, head), `  ... ${body.length - maxLines} lines omitted ...`, ...body.slice(-tail)].join('\n');
+}
+
+// Prompts for links, module links and areas, from what is already on the graph. Each returns null
+// when the thing does not exist (a stale id from the UI).
+const fileNote = (f) => firstSentence(f?.llm || f?.header || f?.summary || '', 30);
+function linkPrompt(graph, key) {
+  const i = key.indexOf('>'), a = key.slice(0, i), b = key.slice(i + 1);
+  const A = graph.files[a], B = graph.files[b];
+  if (!A || !B || a === b) return null;
+  const e = (graph.edges || []).find((x) => x.from === a && x.to === b);
+  const sites = (graph.fnEdges || []).filter((x) => x.from.startsWith(a + '#') && x.to.startsWith(b + '#'));
+  if (!e && !sites.length) return null;
+  // What A takes from B (functions it calls first, then other imported names) and where in A.
+  const fnOf = (n) => B.functions.find((x) => x.name === n);
+  const taken = [...new Set([...sites.map((s) => s.to.split('#')[1]), ...(e?.uses || []).map((u) => u.to), ...(e?.names || [])])].filter((n) => n && n !== '*' && n !== 'default').slice(0, 5);
+  const where = [...new Set([...sites.map((s) => s.from.split('#')[1]), ...(e?.uses || []).map((u) => u.from)])].filter(Boolean).slice(0, 4);
+  const A1 = path.basename(a), B1 = path.basename(b);
+  const user = `A: ${A1}, ${fileNote(A)}\nB: ${B1}, ${fileNote(B)}\n${taken.length ? `A takes from B:\n${taken.map((n) => { const fn = fnOf(n); const s = fn ? firstSentence(fn.llm || fn.summary || '', 16) : ''; return `- ${n}${s ? `: ${s}` : ''}`; }).join('\n')}\n` : ''}${where.length ? `Used inside A by: ${where.join(', ')}\n` : ''}${e?.typeOnly ? 'Only types are imported.\n' : ''}`;
+  return { system: LINK_SYSTEM, user };
+}
+// One call site: why the caller calls the callee there. key is "callerId>calleeId" (ids are path#name).
+const splitCall = (key) => { const m = String(key).match(/^(.+?#[^>]+)>(.+#.+)$/); return m ? [m[1], m[2]] : [null, null]; };
+function callPrompt(graph, key, lines) {
+  const [a, b] = splitCall(key);
+  if (!a || !b || a === b) return null;
+  const fnOf = (id) => { const i = id.indexOf('#'); return graph.files[id.slice(0, i)]?.functions.find((x) => x.name === id.slice(i + 1)); };
+  const A = fnOf(a), B = fnOf(b);
+  if (!A || !B || !(A.out || []).includes(b)) return null;
+  const short = B.name.split('.').pop();
+  const body = (lines || []).slice(A.line - 1, A.end || A.line);
+  const at = body.map((l, i) => (new RegExp(`\\b${short.replace(/[$]/g, '\\$')}\\s*\\(`).test(l) ? i : -1)).filter((i) => i >= 0).slice(0, 2);
+  const sites = at.map((i) => body.slice(Math.max(0, i - 1), i + 2).map((l) => l.trim()).filter(Boolean).join('\n')).join('\n...\n');
+  const use = (A.outUse || {})[b];
+  const user = `Caller: ${A.name}, ${firstSentence(A.llm || A.summary || '', 22)}\nCallee: ${B.name}(${B.params || ''}), ${firstSentence(B.llm || B.summary || '', 22)}\n${use?.length ? `The caller ${use.join(', ')} the result.\n` : ''}${sites ? `Where:\n${compact(sites.split('\n')).join('\n')}\n` : ''}`;
+  return { system: CALL_SYSTEM, user };
+}
+const modNote = (m) => firstSentence(m?.llm || m?.summary || '', 30);
+function mlinkPrompt(graph, key) {
+  const [x, y] = key.split('>');
+  const A = graph.modules?.find((m) => String(m.id) === x), B = graph.modules?.find((m) => String(m.id) === y);
+  if (!A || !B || A === B) return null;
+  const inB = new Set(B.files);
+  const links = (graph.edges || []).filter((e) => A.files.includes(e.from) && inB.has(e.to)).slice(0, 5)
+    .map((e) => `- ${path.basename(e.from)} uses ${path.basename(e.to)}${e.names?.length && e.names[0] !== '*' ? ` (${e.names.slice(0, 4).join(', ')})` : ''}`);
+  const user = `First part: ${A.name}\nIt does: ${modNote(A)}\nSecond part: ${B.name}\nIt does: ${modNote(B)}\n${links.length ? `File links:\n${links.join('\n')}\n` : ''}`;
+  return { system: MLINK_SYSTEM, user };
+}
+function areaPrompt(graph, area) {
+  const mods = (area.modules || []).map((id) => graph.modules?.find((m) => m.id === id || String(m.id) === String(id))).filter(Boolean);
+  if (!mods.length) return null;
+  const nameOf = (id) => graph.areas.find((a) => String(a.id) === String(id))?.name;
+  const deps = (area.deps || []).map((d) => nameOf(d.to)).filter(Boolean).slice(0, 5);
+  const user = `Section: ${area.name || area.dir || area.id}${area.dir ? ` (${area.dir})` : ''}\nParts:\n${mods.slice(0, 12).map((m) => `- ${m.name}: ${modNote(m)}`).join('\n')}\n${deps.length ? `Relies on sections: ${deps.join(', ')}\n` : ''}`;
+  return { system: AREA_SYSTEM, user };
+}
+
+// The local pass is a queue: what the learner looks at goes first (focus), then everything else in
+// callee-first order, on its own, on a GPU or a CPU (CODEARCH_LOCAL_BACKGROUND=off reads only what is
+// opened). Hard functions get a draft after the middle band, one liners come last.
+function startJob({ root, graph, cacheDir, target, onUpdate = () => {}, onProgress = () => {}, signal, concurrency = null, background = null }) {
+  const cacheFile = path.join(cacheDir, 'local-summaries.json');
+  let cache = {};
+  try { cache = JSON.parse(fs.readFileSync(cacheFile, 'utf8')); } catch {}
+  let dirty = 0;
+  const save = () => { if (!dirty) return; try { fs.writeFileSync(cacheFile, JSON.stringify(cache)); dirty = 0; } catch {} };
+  const ask = async (key, system, user, maxTokens, json = null, think = false, ctx = 0) => {
+    if (cache[key]) return cache[key];
+    const t = await chat(target, system, user, { maxTokens, signal, json, think, ctx });
+    if (t) { cache[key] = t; if (++dirty >= 10) save(); }
+    return t;
+  };
+
+  const fns = new Map();
+  for (const f of Object.values(graph.files)) for (const fn of f.functions) fns.set(`${f.path}#${fn.name}`, { f, fn });
+  const adj = new Map([...fns.keys()].map((id) => [id, new Set()]));
+  const callersOf = new Map();
+  for (const e of graph.fnEdges) if (adj.has(e.from) && fns.has(e.to)) { adj.get(e.from).add(e.to); if (!callersOf.has(e.to)) callersOf.set(e.to, []); callersOf.get(e.to).push(e.from); }
+  const order = tarjan([...fns.keys()], adj).flat();
+  const calleeFirst = order.filter((id) => fns.get(id).fn.tier !== 'trivial');
+  // Middle band first (only the local model judges those), hard floor after. The one liners are read
+  // last, after the notes and concepts, so every function gets read, the ones that matter soonest.
+  const sweep = [...calleeFirst.filter((id) => !fns.get(id).fn.tierFloor), ...calleeFirst.filter((id) => fns.get(id).fn.tierFloor)];
+  const tail = order.filter((id) => fns.get(id).fn.tier === 'trivial');
+  let total = sweep.length + tail.length;
+  const state = new Map(); // id -> 'busy' | 'done'
+  let done = 0;
+  const tick = () => onProgress(done, total);
+
+  const sources = new Map();
+  const linesOf = (p) => { if (!sources.has(p)) { try { sources.set(p, fs.readFileSync(path.join(root, p), 'utf8').split('\n')); } catch { sources.set(p, []); } } return sources.get(p); };
+  const fileLang = (p) => path.extname(p).slice(1);
+  let fast = false, maxLines = 45, failures = 0;
+
+  const summarizeFn = async (id) => {
+    if (state.has(id) || signal?.aborted) return;
+    const { f, fn } = fns.get(id);
+    state.set(id, 'busy');
+    // Already read by the cloud model (this session or a saved one): its line stays, nothing to ask.
+    if (fn.llmBy === 'cloud') { state.set(id, 'done'); done++; tick(); onUpdate('fn', id, { read: fn.read || 'cloud' }); await fileIfReady(f); return; }
+    const { user, code, callees } = fnPrompt({ id, f, fn, fns, callers: callersOf.get(id) || [], lines: linesOf(f.path), maxLines, lang: fileLang(f.path) });
+    let ans = null;
+    try { ans = parseAnswer(await ask(hash('fn4', target.model, user), FN_SYSTEM, user, 160, FN_SCHEMA), fn.name); failures = 0; }
+    catch (e) { if (signal?.aborted) return; if (++failures >= 5) throw e; } // one bad answer should not stop the pass
+    if (signal?.aborted) return;
+    if (ans) {
+      if (invented(ans.purpose, code, callees).length) {
+        // Made something up: keep the static facts and mark it for the stronger model.
+        if (fn.tier !== 'trivial') { fn.tier = 'hard'; fn.tierBy = 'check'; fn.tierWhy = ['the local summary named things not in the code']; }
+      } else if (fn.llmBy !== 'cloud') { if (fn.tier !== 'trivial' && !NO_TIER.test(target.model)) settle(fn, ans.difficulty); fn.llm = ans.purpose; }
+    }
+    // Read, whatever came of it: the app counts what is left from this mark.
+    if (!fn.read) fn.read = 'local';
+    for (const x of f.functions) if (x.name === fn.name && !x.read) x.read = fn.read; // overloads share one id
+    onUpdate('fn', id, { text: fn.llmBy === 'cloud' ? null : fn.llm || null, tier: fn.tier, tierBy: fn.tierBy, tierWhy: fn.tierWhy, read: fn.read });
+    state.set(id, 'done'); done++; tick();
+    await fileIfReady(f);
+  };
+  // Second pass on one hard function: a better purpose (kept only when it passes the same checks) and
+  // how it works. A cloud answer that lands meanwhile is never replaced.
+  const deepen = async (id) => {
+    const { f, fn } = fns.get(id);
+    if (fn.llmBy === 'cloud' || fn.howLocal) return;
+    const p = howPrompt({ id, f, fn, fns, callers: callersOf.get(id) || [], lines: linesOf(f.path), maxLines: fast ? 120 : 70, lang: fileLang(f.path) });
+    // Few functions and the hardest ones: a model that can reason does so first. An answer lost to the
+    // reasoning (ran out of room, no JSON) is asked again without it.
+    const think = await canThink(target);
+    const parse = (raw) => { try { return JSON.parse(raw); } catch { const m = String(raw || '').match(/\{[\s\S]*\}/); if (m) try { return JSON.parse(m[0]); } catch {} } return null; };
+    let o = null;
+    try { o = parse(await ask(hash(think ? 'how2t' : 'how1', target.model, p.user), p.system, p.user, 200, HOW_SCHEMA, think)); } catch (e) { if (signal?.aborted) return; }
+    if (!o?.purpose && think && !signal?.aborted) { try { o = parse(await ask(hash('how1', target.model, p.user), p.system, p.user, 200, HOW_SCHEMA, false, 8192)); } catch { return; } }
+    if (!o || fn.llmBy === 'cloud') return;
+    const purpose = parseAnswer(JSON.stringify({ purpose: o.purpose, difficulty: 'hard' }), fn.name)?.purpose;
+    const how = tidy(String(o.how || '').replace(/`/g, ''), 3);
+    const good = (t) => t && !invented(t, p.code, p.callees).length;
+    const upd = {};
+    if (good(purpose)) { fn.llm = purpose; upd.text = purpose; }
+    if (good(how) && how.split(/\s+/).length >= 8) { fn.howLocal = how; upd.howLocal = how; }
+    if (Object.keys(upd).length) onUpdate('fn', id, upd);
+  };
+
+  // A file is summarized once its functions are; a module once its files are.
+  const fileDone = new Set();
+  const fileIfReady = async (f) => {
+    if (fileDone.has(f.path) || !f.functions.every((x) => x.tier === 'trivial' || state.get(`${f.path}#${x.name}`) === 'done')) return;
+    fileDone.add(f.path);
+    const items = f.functions.filter((fn) => fn.llm || fn.summary).slice(0, 25).map((fn) => `- ${fn.name}: ${firstSentence(fn.llm || fn.summary, 22)}`);
+    const st = Object.entries(f.state).filter(([, v]) => !v.cls && v.mutable).map(([k]) => k);
+    const list = (xs) => (xs.length ? xs.slice(0, 8).join(', ') + (xs.length > 8 ? ` and ${xs.length - 8} more` : '') : 'nothing in the repo');
+    const about = firstSentence(f.header || '', 25);
+    const user = `File: ${f.path}\n${about ? `Author's note: ${about}\n` : ''}Role: ${f.role}, layer ${f.layer} (0 = foundation)\nUses: ${list(f.deps)}\nUsed by: ${list(f.dependents)}\n${st.length ? `Shared state: ${st.join(', ')}\n` : ''}Functions:\n${items.join('\n') || '(none)'}`;
+    const text = tidy(await ask(hash('file3', target.model, user), FILE_SYSTEM, user, 180), 2);
+    if (text) { f.llm = text; onUpdate('file', f.path, text); }
+    const m = graph.modules?.[f.module];
+    if (m && m.files.every((p) => fileDone.has(p))) {
+      const mu = `Part: ${m.name}${m.dir ? ` (${m.dir})` : ''}\nFiles:\n${m.files.slice(0, 20).map((p) => `- ${p}: ${firstSentence(graph.files[p].llm || graph.files[p].summary, 25)}`).join('\n')}`;
+      const mt = tidy(await ask(hash('mod3', target.model, mu), MODULE_SYSTEM, mu, 140));
+      if (mt) { m.llm = mt; onUpdate('mod', String(m.id), mt); }
+    }
+  };
+
+  // Links, module links and areas: one sentence each from the summaries already on the graph.
+  const notes = new Set(); // 'link:a>b' | 'mlink:3>5' | 'area:2' already explained or tried
+  const explain = async (nid) => {
+    if (notes.has(nid) || signal?.aborted) return;
+    notes.add(nid);
+    const c = nid.indexOf(':'), kind = nid.slice(0, c), key = nid.slice(c + 1);
+    if (kind === 'conc') {
+      const f = graph.files[key];
+      if (!f || f.llmConcepts) return; // done, or restored from an earlier session
+      const { addFound } = require('./concepts');
+      const lines = linesOf(key), items = [];
+      for (const fn of concTargets(f, fast ? 4 : 2)) {
+        if (signal?.aborted) return;
+        const pr = concPrompt(f, fn, lines, fast ? 70 : 45);
+        let raw;
+        try { raw = await ask(hash('conc2', target.model, pr.user), pr.system, pr.user, 70, pr.schema); }
+        catch (e) { notes.delete(nid); return; }
+        for (const x of parseConc(raw, f, fn, lines)) if (!items.some((y) => y.id === x.id)) items.push(x);
+      }
+      f.llmConcepts = items;
+      onUpdate('conc', key, { items, entries: addFound(graph, key, items, 'local') });
+      return;
+    }
+    if (kind === 'check') {
+      const pe = (graph.possible || []).find((x) => x.id === key);
+      if (!pe || pe.checked) return;
+      const { addFound } = require('./concepts');
+      for (const file of pe.files.slice(0, 3)) for (const fn of checkTargets(graph.files[file], key, linesOf(file))) {
+        if (signal?.aborted) return;
+        const lines = linesOf(file), f = graph.files[file];
+        const pr = concPrompt(f, fn, lines, fast ? 70 : 45);
+        let raw;
+        try { raw = await ask(hash('conc2', target.model, pr.user), pr.system, pr.user, 70, pr.schema); }
+        catch (e) { notes.delete(nid); return; }
+        const r = checkAnswer(raw, key, f, fn, lines);
+        if (r.ok) {
+          pe.checked = { ok: true, file, line: r.line };
+          const items = [{ id: key, line: r.line, why: 'the local model checked the lines the catalog pointed at' }];
+          const f = graph.files[file]; if (f) f.llmConcepts = [...(f.llmConcepts || []), ...items];
+          onUpdate('check', key, { ok: true, file, line: r.line, entries: addFound(graph, file, items, 'local') });
+          return;
+        }
+      }
+      pe.checked = { ok: false };
+      onUpdate('check', key, { ok: false });
+      return;
+    }
+    if (kind === 'lib') {
+      const l = (graph.deps?.libs || []).find((x) => x.id === key);
+      if (!l || l.what || l.llm) return;
+      const p = libPrompt(l);
+      let text = '';
+      try { text = tidy(await ask(hash('lib1', target.model, p.user), p.system, p.user, 60), 1); }
+      catch (e) { if (signal?.aborted) return; notes.delete(nid); return; }
+      if (!text || /^unknown\b|i (do not|don't) know/i.test(text)) { l.llm = null; onUpdate('lib', key, null); return; }
+      l.llm = text;
+      onUpdate('lib', key, text);
+      return;
+    }
+    if (kind === 'call') {
+      if (graph.callNotes?.[key]) { onUpdate('call', key, graph.callNotes[key]); return; }
+      const [a] = splitCall(key);
+      const p = a && callPrompt(graph, key, linesOf(a.slice(0, a.indexOf('#'))));
+      if (!p) return;
+      let text = '';
+      try { text = tidy(await ask(hash('call1', target.model, p.user), p.system, p.user, 90), 1); }
+      catch (e) { if (signal?.aborted) return; notes.delete(nid); return; }
+      if (!text) return;
+      (graph.callNotes ||= {})[key] = text;
+      onUpdate('call', key, text);
+      return;
+    }
+    const area = kind === 'area' ? (graph.areas || []).find((a) => String(a.id) === key) : null;
+    // Already on the graph (restored from an earlier session): send it again, no model call.
+    const had = kind === 'link' ? graph.linkNotes?.[key] : kind === 'mlink' ? graph.moduleLinkNotes?.[key] : area?.llm;
+    if (had) { onUpdate(kind, key, had); return; }
+    const p = kind === 'link' ? linkPrompt(graph, key) : kind === 'mlink' ? mlinkPrompt(graph, key) : area ? areaPrompt(graph, area) : null;
+    if (!p) return;
+    let text = '';
+    try { text = tidy(await ask(hash(kind + '2', target.model, p.user), p.system, p.user, kind === 'area' ? 160 : 120), kind === 'area' ? 2 : 1); }
+    catch (e) { if (signal?.aborted) return; notes.delete(nid); return; }
+    if (!text) return;
+    if (kind === 'link') (graph.linkNotes ||= {})[key] = text;
+    else if (kind === 'mlink') (graph.moduleLinkNotes ||= {})[key] = text;
+    else area.llm = text;
+    onUpdate(kind, key, text);
+  };
+  const isNote = (id) => /^(link|mlink|area|conc|check|lib|call):./.test(id);
+
+  // Focus: the asked function, after up to three of its own unread callees (it reads better then).
+  // Ids prefixed link:, mlink: or area: ask for that explanation.
+  const urgent = [];
+  let wake = null, finished = false, late = null;
+  const focus = (ids) => {
+    const add = [];
+    for (const id of ids) {
+      if (isNote(id)) { if (!notes.has(id)) add.push(id); continue; }
+      if (!fns.has(id) || state.has(id)) continue;
+      for (const c of [...new Set(fns.get(id).fn.out)].filter((c) => fns.has(c) && !state.has(c) && fns.get(c).fn.tier !== 'trivial').slice(0, 3)) add.push(c);
+      add.push(id);
+    }
+    urgent.unshift(...add.filter((id, i) => add.indexOf(id) === i));
+    if (wake) { const w = wake; wake = null; w(); }
+    // The pass already ended (everything swept): serve what is asked one at a time.
+    if (finished && !late && !signal?.aborted) late = (async () => { try { let id; while ((id = pick()) && !signal?.aborted) await run(id); } catch {} finally { late = null; save(); } })();
+  };
+  // What the model is reading right now, and what waits (shown live in the app).
+  target.now = new Set();
+  const run = async (id) => { target.now.add(id); target.queued = urgent.length; try { return await (isNote(id) ? explain(id) : summarizeFn(id)); } finally { target.now.delete(id); } };
+  let next = 0;
+  const pick = () => {
+    while (urgent.length) { const id = urgent.shift(); if (isNote(id) ? !notes.has(id) : !state.has(id)) return id; }
+    if (finished) return null;
+    if (!background) return null;
+    while (next < sweep.length) { const id = sweep[next++]; if (!state.has(id)) return id; }
+    return null;
+  };
+
+  const done$ = (async () => {
+    // Load the model once, see where it landed, and use the lighter model on a CPU if it is installed.
+    // The first load can be slow (a cold disk, a busy machine): one more try before giving up.
+    try { await chat(target, 'Reply with OK.', 'OK', { maxTokens: 2, signal }); }
+    catch (e) { if (signal?.aborted) throw e; try { await chat(target, 'Reply with OK.', 'OK', { maxTokens: 2, signal }); } catch (e2) { if (/timeout|aborted/i.test(String(e2.message))) throw new Error(`${target.model} took too long to load. Try again once it has started`); throw e2; } }
+    target.device = await placement(target);
+    const light = (target.models || []).find((m) => m.replace(/:latest$/, '') === LIGHT);
+    if (target.device === 'CPU' && light && target.model !== light && !config().model) {
+      target.model = light;
+      await chat(target, 'Reply with OK.', 'OK', { maxTokens: 2, signal });
+      target.device = await placement(target);
+    }
+    fast = target.device === 'GPU' || (target.device == null && target.kind !== 'ollama');
+    maxLines = fast ? 90 : 30;
+    if (concurrency == null) concurrency = fast ? 2 : 1;
+    if (background == null) { const env = process.env.CODEARCH_LOCAL_BACKGROUND; background = env !== 'off'; } // reads the whole repository on its own, one request at a time on a CPU
+    target.background = background;
+    tick();
+    const worker = async () => {
+      while (!signal?.aborted) {
+        if (target.hold) await target.hold; // waiting for the person to choose what to do about a busy GPU
+        const id = pick();
+        if (id) { await run(id); continue; }
+        if (background && next >= sweep.length) return; // swept everything
+        await new Promise((r) => { wake = r; signal?.addEventListener('abort', r, { once: true }); });
+      }
+    };
+    await Promise.all(Array.from({ length: concurrency }, worker));
+    if (background && !signal?.aborted) {
+      // Files made only of trivial functions (or none) never trigger above: close them out.
+      for (const f of Object.values(graph.files)) { if (signal?.aborted) break; await fileIfReady(f); }
+      // Then how the parts depend on each other, and what each outer section does.
+      for (const m of graph.modules || []) for (const d of m.deps || []) { if (signal?.aborted) break; await explain(`mlink:${m.id}>${d.to}`); }
+      // Every file link, the ones most of the code goes through first: the map explains each arrow.
+      for (const e of (graph.edges || []).filter((x) => !x.typeOnly && x.from !== x.to).sort((x, y) => (graph.files[y.to]?.dependents?.length || 0) - (graph.files[x.to]?.dependents?.length || 0))) {
+        if (signal?.aborted) break;
+        let u; while (!signal?.aborted && (u = pick())) await run(u);
+        await explain(`link:${e.from}>${e.to}`);
+      }
+      for (const a of graph.areas || []) { if (signal?.aborted) break; await explain(`area:${a.id}`); }
+      // Which catalog ideas each file really uses, most depended on files first.
+      for (const f of Object.values(graph.files).filter((x) => concTargets(x).length).sort((a, b) => (b.dependents?.length || 0) - (a.dependents?.length || 0))) { if (signal?.aborted) break; await explain(`conc:${f.path}`); }
+      // Ideas the catalog's words suggest: checked against those lines. Then libraries nothing describes.
+      for (const p of (graph.possible || []).slice(0, 10)) { if (signal?.aborted) break; await explain(`check:${p.id}`); }
+      for (const l of (graph.deps?.libs || []).filter((x) => !x.std && !x.what && x.fileCount).slice(0, 25)) { if (signal?.aborted) break; await explain(`lib:${l.id}`); }
+      // The one liners, with anything asked meanwhile served first.
+      for (const id of tail) { if (signal?.aborted) break; let u; while (!signal?.aborted && (u = pick())) await run(u); if (!state.has(id)) await run(id); }
+      // Second read of the hard functions, now that everything around them has a line.
+      const second = [...fns.keys()].filter((id) => { const x = fns.get(id).fn; return x.tier === 'hard' && x.llmBy !== 'cloud' && !x.howLocal; });
+      total += second.length; tick();
+      for (const id of second) {
+        if (signal?.aborted) break;
+        let u; while (!signal?.aborted && (u = pick())) await run(u);
+        target.now.add(id);
+        try { await deepen(id); } finally { target.now.delete(id); }
+        done++; tick();
+      }
+      // Links asked for while the sweep ran.
+      let id; while (!signal?.aborted && (id = pick())) await run(id);
+    }
+    finished = true;
+    if (urgent.length) focus([]);
+    save();
+  })();
+  return { focus, done: done$, save };
+}
+
+// Whole sweep, waiting for the end: tests and the benchmark.
+async function summarizeRepo(opts) {
+  const job = startJob({ ...opts, background: true });
+  await job.done.catch((e) => { if (!opts.signal?.aborted) throw e; });
+}
+
+module.exports = { callPrompt, splitCall, CALL_SYSTEM, canThink, howPrompt, HOW_SYSTEM, HOW_SCHEMA, checkTargets, checkAnswer, libPrompt, concPrompt, parseConc, concTargets, CONC_SYSTEM, compact, FN_SYSTEM, FN_SCHEMA, fnPrompt, linkPrompt, mlinkPrompt, areaPrompt, restates, tidy, excerpt, parseAnswer, invented, detect, summarizeRepo, startJob, pickModel, chat, config, placement, stripComments, LADDER, LIGHT };

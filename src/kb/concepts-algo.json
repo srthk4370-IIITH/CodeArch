@@ -1,0 +1,7855 @@
+[
+ {
+  "id": "comparator-sort",
+  "name": "Comparison sorting",
+  "area": "Algorithms",
+  "what": "Ordering items by repeatedly comparing two at a time with a custom rule, the usual way built-in sort functions work.",
+  "aliases": [
+   "sort with comparator",
+   "custom sort"
+  ],
+  "keywords": [
+   "comparator",
+   "compare",
+   "sortby",
+   "cmp",
+   "orderby"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Comparison sort",
+    "url": "https://en.wikipedia.org/wiki/Comparison_sort"
+   },
+   {
+    "title": "Wikipedia: Sorting algorithm",
+    "url": "https://en.wikipedia.org/wiki/Sorting_algorithm"
+   }
+  ]
+ },
+ {
+  "id": "bubble-sort",
+  "name": "Bubble sort",
+  "area": "Algorithms",
+  "what": "Repeatedly swaps neighbouring items that are out of order until the list is sorted. Simple to learn but slow on big inputs.",
+  "aliases": [],
+  "keywords": [
+   "bubble",
+   "swapped",
+   "bubblesort"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Bubble sort",
+    "url": "https://en.wikipedia.org/wiki/Bubble_sort"
+   }
+  ]
+ },
+ {
+  "id": "selection-sort",
+  "name": "Selection sort",
+  "area": "Algorithms",
+  "what": "Repeatedly finds the smallest remaining item and moves it to the front. Easy to write, quadratic in time.",
+  "aliases": [],
+  "keywords": [
+   "selectionsort",
+   "minindex",
+   "selection"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Selection sort",
+    "url": "https://en.wikipedia.org/wiki/Selection_sort"
+   }
+  ]
+ },
+ {
+  "id": "insertion-sort",
+  "name": "Insertion sort",
+  "area": "Algorithms",
+  "what": "Builds a sorted list one item at a time by sliding each new item into place. Fast on small or nearly sorted data.",
+  "aliases": [],
+  "keywords": [
+   "insertionsort",
+   "insertion",
+   "shiftright"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Insertion sort",
+    "url": "https://en.wikipedia.org/wiki/Insertion_sort"
+   }
+  ]
+ },
+ {
+  "id": "merge-sort",
+  "name": "Merge sort",
+  "area": "Algorithms",
+  "what": "Splits a list in half, sorts each half, then merges them. Reliable n log n speed and stable ordering.",
+  "aliases": [
+   "mergesort"
+  ],
+  "keywords": [
+   "mergesort",
+   "merge",
+   "mergehalves",
+   "midpoint"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Merge sort",
+    "url": "https://en.wikipedia.org/wiki/Merge_sort"
+   }
+  ]
+ },
+ {
+  "id": "quick-sort",
+  "name": "Quicksort",
+  "area": "Algorithms",
+  "what": "Picks a pivot, moves smaller items left and larger right, then sorts each side. Very fast in practice.",
+  "aliases": [
+   "quicksort"
+  ],
+  "keywords": [
+   "quicksort",
+   "pivot",
+   "partition",
+   "lomuto",
+   "hoare"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Quicksort",
+    "url": "https://en.wikipedia.org/wiki/Quicksort"
+   }
+  ]
+ },
+ {
+  "id": "heap-sort",
+  "name": "Heapsort",
+  "area": "Algorithms",
+  "what": "Sorts by building a heap and repeatedly removing the largest item. Guaranteed n log n with no extra memory.",
+  "aliases": [
+   "heapsort"
+  ],
+  "keywords": [
+   "heapsort",
+   "heapify",
+   "siftdown",
+   "buildheap"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Heapsort",
+    "url": "https://en.wikipedia.org/wiki/Heapsort"
+   }
+  ]
+ },
+ {
+  "id": "counting-sort",
+  "name": "Counting sort",
+  "area": "Algorithms",
+  "what": "Sorts small whole numbers by counting how many times each value occurs, avoiding comparisons entirely.",
+  "aliases": [],
+  "keywords": [
+   "countingsort",
+   "counts",
+   "histogram",
+   "bucketcount"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Counting sort",
+    "url": "https://en.wikipedia.org/wiki/Counting_sort"
+   }
+  ]
+ },
+ {
+  "id": "radix-sort",
+  "name": "Radix sort",
+  "area": "Algorithms",
+  "what": "Sorts numbers or strings digit by digit using a stable sub-sort. Fast for fixed-length keys.",
+  "aliases": [
+   "lsd radix",
+   "msd radix"
+  ],
+  "keywords": [
+   "radixsort",
+   "radix",
+   "digitpass",
+   "msd",
+   "lsd"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Radix sort",
+    "url": "https://en.wikipedia.org/wiki/Radix_sort"
+   }
+  ]
+ },
+ {
+  "id": "bucket-sort",
+  "name": "Bucket sort",
+  "area": "Algorithms",
+  "what": "Spreads items into ranges called buckets, sorts each bucket, then joins them. Works well for evenly spread data.",
+  "aliases": [
+   "bin sort"
+  ],
+  "keywords": [
+   "bucketsort",
+   "buckets",
+   "bucketidx"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Bucket sort",
+    "url": "https://en.wikipedia.org/wiki/Bucket_sort"
+   }
+  ]
+ },
+ {
+  "id": "shell-sort",
+  "name": "Shell sort",
+  "area": "Algorithms",
+  "what": "An insertion sort that first compares items far apart, shrinking the gap each pass to speed things up.",
+  "aliases": [
+   "shellsort"
+  ],
+  "keywords": [
+   "shellsort",
+   "gapseq",
+   "gaps"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Shellsort",
+    "url": "https://en.wikipedia.org/wiki/Shellsort"
+   }
+  ]
+ },
+ {
+  "id": "timsort",
+  "name": "Timsort",
+  "area": "Algorithms",
+  "what": "A hybrid of merge and insertion sort that exploits already ordered runs. Used by Python, Java and JavaScript engines.",
+  "aliases": [
+   "tim sort"
+  ],
+  "keywords": [
+   "timsort",
+   "minrun",
+   "galloping",
+   "runs"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Timsort",
+    "url": "https://en.wikipedia.org/wiki/Timsort"
+   }
+  ]
+ },
+ {
+  "id": "introsort",
+  "name": "Introsort",
+  "area": "Algorithms",
+  "what": "Starts as quicksort, switches to heapsort if recursion gets too deep. Used by C++ std::sort.",
+  "aliases": [
+   "introspective sort"
+  ],
+  "keywords": [
+   "introsort",
+   "depthlimit",
+   "stdsort"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Introsort",
+    "url": "https://en.wikipedia.org/wiki/Introsort"
+   }
+  ]
+ },
+ {
+  "id": "external-sort",
+  "name": "External sort",
+  "area": "Algorithms",
+  "what": "Sorts data too big for memory by sorting chunks on disk and merging them. Used in databases and big data tools.",
+  "aliases": [
+   "external merge sort"
+  ],
+  "keywords": [
+   "externalsort",
+   "runfiles",
+   "kwaymerge",
+   "chunksort"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: External sorting",
+    "url": "https://en.wikipedia.org/wiki/External_sorting"
+   }
+  ]
+ },
+ {
+  "id": "quickselect",
+  "name": "Quickselect",
+  "area": "Algorithms",
+  "what": "Finds the k-th smallest item without fully sorting, by partitioning like quicksort. Useful for medians and top-k.",
+  "aliases": [
+   "kth smallest",
+   "selection algorithm"
+  ],
+  "keywords": [
+   "quickselect",
+   "kth",
+   "nthelement",
+   "median"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Quickselect",
+    "url": "https://en.wikipedia.org/wiki/Quickselect"
+   }
+  ]
+ },
+ {
+  "id": "topk",
+  "name": "Top-k selection",
+  "area": "Algorithms",
+  "what": "Keeps only the k best items from a stream, usually with a small heap, instead of sorting everything.",
+  "aliases": [
+   "top k",
+   "k largest"
+  ],
+  "keywords": [
+   "topk",
+   "ktop",
+   "nlargest",
+   "nsmallest"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Selection algorithm",
+    "url": "https://en.wikipedia.org/wiki/Selection_algorithm"
+   }
+  ]
+ },
+ {
+  "id": "linear-search",
+  "name": "Linear search",
+  "area": "Algorithms",
+  "what": "Checks each item in order until it finds a match. Works on any list, but slow for large ones.",
+  "aliases": [
+   "sequential search"
+  ],
+  "keywords": [
+   "linearsearch",
+   "indexof",
+   "scan"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Linear search",
+    "url": "https://en.wikipedia.org/wiki/Linear_search"
+   }
+  ]
+ },
+ {
+  "id": "binary-search",
+  "name": "Binary search",
+  "area": "Algorithms",
+  "what": "Finds a value in a sorted list by repeatedly halving the range. Very fast, needs sorted input.",
+  "aliases": [
+   "bisect",
+   "half-interval search"
+  ],
+  "keywords": [
+   "bisect",
+   "lowerbound",
+   "upperbound",
+   "mid",
+   "binsearch"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Binary search algorithm",
+    "url": "https://en.wikipedia.org/wiki/Binary_search_algorithm"
+   }
+  ]
+ },
+ {
+  "id": "interpolation-search",
+  "name": "Interpolation search",
+  "area": "Algorithms",
+  "what": "Guesses where a value should be in sorted data based on its size, like looking up a name in a phone book.",
+  "aliases": [],
+  "keywords": [
+   "interpolation",
+   "probe",
+   "estimatepos"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Interpolation search",
+    "url": "https://en.wikipedia.org/wiki/Interpolation_search"
+   }
+  ]
+ },
+ {
+  "id": "exponential-search",
+  "name": "Exponential search",
+  "area": "Algorithms",
+  "what": "Doubles a step size to find a range holding the target, then binary searches inside it. Good for unbounded lists.",
+  "aliases": [
+   "galloping search"
+  ],
+  "keywords": [
+   "exponential",
+   "galloping",
+   "doubling"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Exponential search",
+    "url": "https://en.wikipedia.org/wiki/Exponential_search"
+   }
+  ]
+ },
+ {
+  "id": "ternary-search",
+  "name": "Ternary search",
+  "area": "Algorithms",
+  "what": "Narrows down the peak of a function by splitting the range in three parts and discarding one.",
+  "aliases": [],
+  "keywords": [
+   "ternary",
+   "lo3",
+   "hi3",
+   "unimodal"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Ternary search",
+    "url": "https://en.wikipedia.org/wiki/Ternary_search"
+   }
+  ]
+ },
+ {
+  "id": "jump-search",
+  "name": "Jump search",
+  "area": "Algorithms",
+  "what": "Jumps ahead in fixed blocks over sorted data, then scans back inside one block.",
+  "aliases": [
+   "block search"
+  ],
+  "keywords": [
+   "jumpsearch",
+   "blocksize",
+   "sqrtstep"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Jump search",
+    "url": "https://en.wikipedia.org/wiki/Jump_search"
+   }
+  ]
+ },
+ {
+  "id": "recursion",
+  "name": "Recursion",
+  "area": "Algorithms",
+  "what": "A function that calls itself on a smaller version of the problem until it reaches a simple base case.",
+  "aliases": [
+   "recursive"
+  ],
+  "keywords": [
+   "recursive",
+   "basecase",
+   "recurse"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Recursion (computer science)",
+    "url": "https://en.wikipedia.org/wiki/Recursion_(computer_science)"
+   }
+  ]
+ },
+ {
+  "id": "traversal",
+  "name": "Tree and graph traversal",
+  "area": "Algorithms",
+  "what": "Visiting every node of a tree or graph in some systematic order so each is processed once.",
+  "aliases": [
+   "walk",
+   "visit all nodes"
+  ],
+  "keywords": [
+   "traverse",
+   "visit",
+   "walk",
+   "inorder",
+   "preorder",
+   "postorder"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Tree traversal",
+    "url": "https://en.wikipedia.org/wiki/Tree_traversal"
+   }
+  ]
+ },
+ {
+  "id": "bfs",
+  "name": "Breadth-first search",
+  "area": "Algorithms",
+  "what": "Explores a graph level by level using a queue. Finds the fewest-steps path in an unweighted graph.",
+  "aliases": [
+   "breadth first search"
+  ],
+  "keywords": [
+   "bfs",
+   "queue",
+   "frontier",
+   "visited",
+   "levelorder"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Breadth-first search",
+    "url": "https://en.wikipedia.org/wiki/Breadth-first_search"
+   }
+  ]
+ },
+ {
+  "id": "dfs",
+  "name": "Depth-first search",
+  "area": "Algorithms",
+  "what": "Explores a graph by going as deep as possible down one path before backing up. Uses a stack or recursion.",
+  "aliases": [
+   "depth first search"
+  ],
+  "keywords": [
+   "dfs",
+   "stack",
+   "visited",
+   "backtrack",
+   "preorder"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Depth-first search",
+    "url": "https://en.wikipedia.org/wiki/Depth-first_search"
+   }
+  ]
+ },
+ {
+  "id": "iterative-deepening",
+  "name": "Iterative deepening",
+  "area": "Algorithms",
+  "what": "Runs depth-limited search with growing limits, combining low memory of DFS with the completeness of BFS.",
+  "aliases": [
+   "iddfs",
+   "ida*"
+  ],
+  "keywords": [
+   "iddfs",
+   "depthlimit",
+   "deepening",
+   "maxdepth"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Iterative deepening depth-first search",
+    "url": "https://en.wikipedia.org/wiki/Iterative_deepening_depth-first_search"
+   }
+  ]
+ },
+ {
+  "id": "bidirectional-search",
+  "name": "Bidirectional search",
+  "area": "Algorithms",
+  "what": "Searches from both start and goal at once until the two searches meet, cutting work dramatically.",
+  "aliases": [],
+  "keywords": [
+   "bidirectional",
+   "meetinmiddle",
+   "forwardfrontier"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Bidirectional search",
+    "url": "https://en.wikipedia.org/wiki/Bidirectional_search"
+   }
+  ]
+ },
+ {
+  "id": "shortest-path",
+  "name": "Shortest path",
+  "area": "Algorithms",
+  "what": "Finding the cheapest route between nodes in a graph, such as for maps, routing and dependency costs.",
+  "aliases": [
+   "path finding",
+   "pathfinding"
+  ],
+  "keywords": [
+   "shortestpath",
+   "distance",
+   "dist",
+   "relax",
+   "pathfind"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Shortest path problem",
+    "url": "https://en.wikipedia.org/wiki/Shortest_path_problem"
+   }
+  ]
+ },
+ {
+  "id": "dijkstra",
+  "name": "Dijkstra's algorithm",
+  "area": "Algorithms",
+  "what": "Finds shortest paths from one start node in a graph with non-negative edge weights, using a priority queue.",
+  "aliases": [
+   "dijkstra"
+  ],
+  "keywords": [
+   "dijkstra",
+   "dist",
+   "relax",
+   "pq",
+   "settled"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Dijkstra's algorithm",
+    "url": "https://en.wikipedia.org/wiki/Dijkstra's_algorithm"
+   },
+   {
+    "title": "cp-algorithms: Dijkstra's algorithm",
+    "url": "https://cp-algorithms.com/graph/dijkstra.html"
+   }
+  ]
+ },
+ {
+  "id": "a-star",
+  "name": "A* search",
+  "area": "Algorithms",
+  "what": "A pathfinding algorithm that uses a guess of the remaining distance to reach the goal faster than Dijkstra.",
+  "aliases": [
+   "astar",
+   "a star"
+  ],
+  "keywords": [
+   "astar",
+   "heuristic",
+   "fscore",
+   "gscore",
+   "openset"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: A* search algorithm",
+    "url": "https://en.wikipedia.org/wiki/A*_search_algorithm"
+   }
+  ]
+ },
+ {
+  "id": "bellman-ford",
+  "name": "Bellman-Ford algorithm",
+  "area": "Algorithms",
+  "what": "Computes shortest paths even with negative edge weights, and can detect negative cycles, by relaxing all edges repeatedly.",
+  "aliases": [
+   "bellman ford"
+  ],
+  "keywords": [
+   "bellmanford",
+   "relaxedges",
+   "negativecycle"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Bellman–Ford algorithm",
+    "url": "https://en.wikipedia.org/wiki/Bellman%E2%80%93Ford_algorithm"
+   },
+   {
+    "title": "cp-algorithms: Bellman-Ford algorithm",
+    "url": "https://cp-algorithms.com/graph/bellman_ford.html"
+   }
+  ]
+ },
+ {
+  "id": "floyd-warshall",
+  "name": "Floyd-Warshall algorithm",
+  "area": "Algorithms",
+  "what": "Finds shortest paths between every pair of nodes using dynamic programming over intermediate nodes.",
+  "aliases": [
+   "all pairs shortest path",
+   "floyd warshall"
+  ],
+  "keywords": [
+   "floydwarshall",
+   "allpairs",
+   "via",
+   "dist"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Floyd–Warshall algorithm",
+    "url": "https://en.wikipedia.org/wiki/Floyd%E2%80%93Warshall_algorithm"
+   },
+   {
+    "title": "cp-algorithms: Floyd-Warshall algorithm",
+    "url": "https://cp-algorithms.com/graph/all-pair-shortest-path-floyd-warshall.html"
+   }
+  ]
+ },
+ {
+  "id": "johnson-algorithm",
+  "name": "Johnson's algorithm",
+  "area": "Algorithms",
+  "what": "All-pairs shortest paths for sparse graphs, combining Bellman-Ford reweighting with repeated Dijkstra runs.",
+  "aliases": [],
+  "keywords": [
+   "johnson",
+   "reweight",
+   "potential"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Johnson's algorithm",
+    "url": "https://en.wikipedia.org/wiki/Johnson's_algorithm"
+   }
+  ]
+ },
+ {
+  "id": "spfa",
+  "name": "SPFA",
+  "area": "Algorithms",
+  "what": "A queue-based variant of Bellman-Ford that only revisits nodes whose distance just improved.",
+  "aliases": [
+   "shortest path faster algorithm"
+  ],
+  "keywords": [
+   "spfa",
+   "inqueue",
+   "relaxqueue"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Shortest path faster algorithm",
+    "url": "https://en.wikipedia.org/wiki/Shortest_path_faster_algorithm"
+   }
+  ]
+ },
+ {
+  "id": "zero-one-bfs",
+  "name": "0-1 BFS",
+  "area": "Algorithms",
+  "what": "A shortest path trick for graphs whose edges cost only 0 or 1, using a deque instead of a heap.",
+  "aliases": [],
+  "keywords": [
+   "deque0",
+   "zeroone",
+   "pushfront"
+  ],
+  "links": [
+   {
+    "title": "cp-algorithms: 0-1 BFS",
+    "url": "https://cp-algorithms.com/graph/01_bfs.html"
+   }
+  ]
+ },
+ {
+  "id": "mst",
+  "name": "Minimum spanning tree",
+  "area": "Algorithms",
+  "what": "Picks the cheapest set of edges that connects every node of a graph without forming cycles.",
+  "aliases": [
+   "mst",
+   "spanning tree"
+  ],
+  "keywords": [
+   "mst",
+   "spanning",
+   "mincost",
+   "edgeweight"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Minimum spanning tree",
+    "url": "https://en.wikipedia.org/wiki/Minimum_spanning_tree"
+   }
+  ]
+ },
+ {
+  "id": "kruskal",
+  "name": "Kruskal's algorithm",
+  "area": "Algorithms",
+  "what": "Builds a minimum spanning tree by adding the cheapest edge that does not create a cycle, tracked with union-find.",
+  "aliases": [],
+  "keywords": [
+   "kruskal",
+   "sortededges",
+   "mstedges"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Kruskal's algorithm",
+    "url": "https://en.wikipedia.org/wiki/Kruskal's_algorithm"
+   },
+   {
+    "title": "cp-algorithms: Kruskal's algorithm",
+    "url": "https://cp-algorithms.com/graph/mst_kruskal.html"
+   }
+  ]
+ },
+ {
+  "id": "prim",
+  "name": "Prim's algorithm",
+  "area": "Algorithms",
+  "what": "Grows a minimum spanning tree from one node, always adding the cheapest edge leaving the tree.",
+  "aliases": [],
+  "keywords": [
+   "prim",
+   "mstset",
+   "minedge",
+   "keyarray"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Prim's algorithm",
+    "url": "https://en.wikipedia.org/wiki/Prim's_algorithm"
+   },
+   {
+    "title": "cp-algorithms: Prim's algorithm",
+    "url": "https://cp-algorithms.com/graph/mst_prim.html"
+   }
+  ]
+ },
+ {
+  "id": "boruvka",
+  "name": "Borůvka's algorithm",
+  "area": "Algorithms",
+  "what": "Builds a minimum spanning tree by having every component pick its cheapest outgoing edge in parallel rounds.",
+  "aliases": [
+   "boruvka"
+  ],
+  "keywords": [
+   "boruvka",
+   "cheapest",
+   "components"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Borůvka's algorithm",
+    "url": "https://en.wikipedia.org/wiki/Bor%C5%AFvka's_algorithm"
+   }
+  ]
+ },
+ {
+  "id": "topo-sort",
+  "name": "Topological sort",
+  "area": "Algorithms",
+  "what": "Orders tasks so every dependency comes before the things that need it. Used by build tools and package managers.",
+  "aliases": [
+   "topological sort",
+   "toposort",
+   "dependency order"
+  ],
+  "keywords": [
+   "toposort",
+   "indegree",
+   "kahn",
+   "dependencies",
+   "order"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Topological sorting",
+    "url": "https://en.wikipedia.org/wiki/Topological_sorting"
+   },
+   {
+    "title": "cp-algorithms: Topological sort",
+    "url": "https://cp-algorithms.com/graph/topological-sort.html"
+   }
+  ]
+ },
+ {
+  "id": "kahn-algorithm",
+  "name": "Kahn's algorithm",
+  "area": "Algorithms",
+  "what": "Topological ordering by repeatedly removing nodes that have no incoming edges left.",
+  "aliases": [],
+  "keywords": [
+   "kahn",
+   "indegree",
+   "zeroindegree"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Topological sorting",
+    "url": "https://en.wikipedia.org/wiki/Topological_sorting"
+   }
+  ]
+ },
+ {
+  "id": "scc",
+  "name": "Strongly connected components",
+  "area": "Algorithms",
+  "what": "Groups nodes of a directed graph into clusters where every node can reach every other. Helps find cycles.",
+  "aliases": [
+   "strongly connected",
+   "tarjan",
+   "kosaraju"
+  ],
+  "keywords": [
+   "scc",
+   "tarjan",
+   "lowlink",
+   "kosaraju",
+   "component"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Strongly connected component",
+    "url": "https://en.wikipedia.org/wiki/Strongly_connected_component"
+   }
+  ]
+ },
+ {
+  "id": "tarjan-scc",
+  "name": "Tarjan's SCC algorithm",
+  "area": "Algorithms",
+  "what": "Finds strongly connected components in one depth-first pass using low-link numbers and a stack.",
+  "aliases": [
+   "tarjan"
+  ],
+  "keywords": [
+   "tarjan",
+   "lowlink",
+   "onstack",
+   "index"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Tarjan's strongly connected components algorithm",
+    "url": "https://en.wikipedia.org/wiki/Tarjan's_strongly_connected_components_algorithm"
+   }
+  ]
+ },
+ {
+  "id": "kosaraju",
+  "name": "Kosaraju's algorithm",
+  "area": "Algorithms",
+  "what": "Finds strongly connected components with two depth-first passes, one on the graph and one on its reverse.",
+  "aliases": [],
+  "keywords": [
+   "kosaraju",
+   "transpose",
+   "reversegraph"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Kosaraju's algorithm",
+    "url": "https://en.wikipedia.org/wiki/Kosaraju's_algorithm"
+   }
+  ]
+ },
+ {
+  "id": "articulation-points",
+  "name": "Articulation points and bridges",
+  "area": "Algorithms",
+  "what": "Finds single nodes or edges whose removal would split a network, revealing weak points in a graph.",
+  "aliases": [
+   "cut vertex",
+   "bridges"
+  ],
+  "keywords": [
+   "articulation",
+   "bridge",
+   "cutvertex",
+   "lowlink"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Biconnected component",
+    "url": "https://en.wikipedia.org/wiki/Biconnected_component"
+   },
+   {
+    "title": "cp-algorithms: Articulation points and bridges",
+    "url": "https://cp-algorithms.com/graph/cutpoints.html"
+   }
+  ]
+ },
+ {
+  "id": "connected-components",
+  "name": "Connected components",
+  "area": "Algorithms",
+  "what": "Splitting a graph into separate islands of nodes that can reach each other.",
+  "aliases": [
+   "connected component"
+  ],
+  "keywords": [
+   "connectedcomponents",
+   "components",
+   "island",
+   "flood"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Component (graph theory)",
+    "url": "https://en.wikipedia.org/wiki/Component_(graph_theory)"
+   }
+  ]
+ },
+ {
+  "id": "cycle-detection",
+  "name": "Cycle detection",
+  "area": "Algorithms",
+  "what": "Checking whether a graph or linked structure loops back on itself, using colouring or fast and slow pointers.",
+  "aliases": [
+   "detect cycle",
+   "floyd cycle",
+   "tortoise and hare"
+  ],
+  "keywords": [
+   "cycle",
+   "hascycle",
+   "tortoise",
+   "hare",
+   "visiting"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Cycle detection",
+    "url": "https://en.wikipedia.org/wiki/Cycle_detection"
+   }
+  ]
+ },
+ {
+  "id": "max-flow",
+  "name": "Maximum flow",
+  "area": "Algorithms",
+  "what": "Computes how much can be pushed through a network of capacity-limited edges, as in pipes, traffic or scheduling.",
+  "aliases": [
+   "network flow",
+   "ford-fulkerson",
+   "edmonds-karp"
+  ],
+  "keywords": [
+   "maxflow",
+   "residual",
+   "capacity",
+   "augment",
+   "sink"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Maximum flow problem",
+    "url": "https://en.wikipedia.org/wiki/Maximum_flow_problem"
+   },
+   {
+    "title": "cp-algorithms: Maximum flow",
+    "url": "https://cp-algorithms.com/graph/edmonds_karp.html"
+   }
+  ]
+ },
+ {
+  "id": "dinic",
+  "name": "Dinic's algorithm",
+  "area": "Algorithms",
+  "what": "A faster max flow method that builds level graphs and sends blocking flows along them.",
+  "aliases": [
+   "dinitz"
+  ],
+  "keywords": [
+   "dinic",
+   "levelgraph",
+   "blockingflow"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Dinic's algorithm",
+    "url": "https://en.wikipedia.org/wiki/Dinic's_algorithm"
+   }
+  ]
+ },
+ {
+  "id": "min-cut",
+  "name": "Minimum cut",
+  "area": "Algorithms",
+  "what": "Finds the cheapest set of edges whose removal disconnects a network. Equal in value to the maximum flow.",
+  "aliases": [
+   "max-flow min-cut"
+  ],
+  "keywords": [
+   "mincut",
+   "cutedges",
+   "stcut"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Minimum cut",
+    "url": "https://en.wikipedia.org/wiki/Minimum_cut"
+   }
+  ]
+ },
+ {
+  "id": "bipartite-matching",
+  "name": "Bipartite matching",
+  "area": "Algorithms",
+  "what": "Pairs up items from two groups, like workers and jobs, so as many pairs as possible are made.",
+  "aliases": [
+   "hopcroft-karp",
+   "maximum matching"
+  ],
+  "keywords": [
+   "matching",
+   "bipartite",
+   "augmenting",
+   "hopcroftkarp"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Matching (graph theory)",
+    "url": "https://en.wikipedia.org/wiki/Matching_(graph_theory)"
+   },
+   {
+    "title": "Wikipedia: Hopcroft–Karp algorithm",
+    "url": "https://en.wikipedia.org/wiki/Hopcroft%E2%80%93Karp_algorithm"
+   }
+  ]
+ },
+ {
+  "id": "hungarian-algorithm",
+  "name": "Hungarian algorithm",
+  "area": "Algorithms",
+  "what": "Solves the assignment problem: matching workers to tasks at the lowest total cost.",
+  "aliases": [
+   "assignment problem",
+   "kuhn-munkres"
+  ],
+  "keywords": [
+   "hungarian",
+   "assignment",
+   "costmatrix",
+   "munkres"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Hungarian algorithm",
+    "url": "https://en.wikipedia.org/wiki/Hungarian_algorithm"
+   }
+  ]
+ },
+ {
+  "id": "graph-coloring",
+  "name": "Graph coloring",
+  "area": "Algorithms",
+  "what": "Assigns colours to nodes so no neighbours share one. Used for scheduling and register allocation.",
+  "aliases": [
+   "greedy coloring"
+  ],
+  "keywords": [
+   "graphcolor",
+   "coloring",
+   "chromatic"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Graph coloring",
+    "url": "https://en.wikipedia.org/wiki/Graph_coloring"
+   }
+  ]
+ },
+ {
+  "id": "bipartite-check",
+  "name": "Bipartite check",
+  "area": "Algorithms",
+  "what": "Tests whether a graph can be split into two groups with edges only between groups, by two-colouring it.",
+  "aliases": [
+   "two-colouring"
+  ],
+  "keywords": [
+   "bipartite",
+   "twocolor",
+   "isbipartite"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Bipartite graph",
+    "url": "https://en.wikipedia.org/wiki/Bipartite_graph"
+   }
+  ]
+ },
+ {
+  "id": "euler-path",
+  "name": "Eulerian path",
+  "area": "Algorithms",
+  "what": "A walk that uses every edge of a graph exactly once, like tracing a drawing without lifting the pen.",
+  "aliases": [
+   "eulerian circuit",
+   "hierholzer"
+  ],
+  "keywords": [
+   "euler",
+   "hierholzer",
+   "eulerian"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Eulerian path",
+    "url": "https://en.wikipedia.org/wiki/Eulerian_path"
+   }
+  ]
+ },
+ {
+  "id": "hamiltonian-path",
+  "name": "Hamiltonian path and TSP",
+  "area": "Algorithms",
+  "what": "Visiting every node once, as in the travelling salesman problem. Hard in general so heuristics are common.",
+  "aliases": [
+   "travelling salesman",
+   "tsp"
+  ],
+  "keywords": [
+   "tsp",
+   "hamiltonian",
+   "salesman",
+   "tour"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Travelling salesman problem",
+    "url": "https://en.wikipedia.org/wiki/Travelling_salesman_problem"
+   }
+  ]
+ },
+ {
+  "id": "lca",
+  "name": "Lowest common ancestor",
+  "area": "Algorithms",
+  "what": "Finds the closest shared ancestor of two nodes in a tree, for example the common parent of two commits.",
+  "aliases": [
+   "least common ancestor",
+   "lca"
+  ],
+  "keywords": [
+   "lca",
+   "ancestor",
+   "binarylifting",
+   "euler"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Lowest common ancestor",
+    "url": "https://en.wikipedia.org/wiki/Lowest_common_ancestor"
+   },
+   {
+    "title": "cp-algorithms: Lowest common ancestor",
+    "url": "https://cp-algorithms.com/graph/lca.html"
+   }
+  ]
+ },
+ {
+  "id": "longest-path",
+  "name": "Longest path",
+  "area": "Algorithms",
+  "what": "Finding the longest route in a graph, which in an acyclic graph reveals the critical path through dependencies.",
+  "aliases": [
+   "critical path"
+  ],
+  "keywords": [
+   "longestpath",
+   "critical",
+   "depth",
+   "slack"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Longest path problem",
+    "url": "https://en.wikipedia.org/wiki/Longest_path_problem"
+   }
+  ]
+ },
+ {
+  "id": "critical-path",
+  "name": "Critical path method",
+  "area": "Algorithms",
+  "what": "Finds the chain of dependent tasks that sets the minimum total project time.",
+  "aliases": [
+   "cpm"
+  ],
+  "keywords": [
+   "criticalpath",
+   "earliest",
+   "latest",
+   "slack"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Critical path method",
+    "url": "https://en.wikipedia.org/wiki/Critical_path_method"
+   }
+  ]
+ },
+ {
+  "id": "union-find",
+  "name": "Union-find",
+  "area": "Data structures",
+  "what": "Tracks which items belong to the same group, with fast merge and lookup. Used in Kruskal and connected components.",
+  "aliases": [
+   "disjoint set",
+   "dsu",
+   "disjoint-set union"
+  ],
+  "keywords": [
+   "union",
+   "find",
+   "parent",
+   "rank",
+   "dsu",
+   "root"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Disjoint-set data structure",
+    "url": "https://en.wikipedia.org/wiki/Disjoint-set_data_structure"
+   },
+   {
+    "title": "cp-algorithms: Union-find",
+    "url": "https://cp-algorithms.com/data_structures/disjoint_set_union.html"
+   }
+  ]
+ },
+ {
+  "id": "graph-representation",
+  "name": "Graph representations",
+  "area": "Data structures",
+  "what": "Ways of storing a graph in memory, mainly adjacency lists and adjacency matrices, each suited to different graph densities.",
+  "aliases": [
+   "adjacency list",
+   "adjacency matrix"
+  ],
+  "keywords": [
+   "adjacency",
+   "adjlist",
+   "neighbors",
+   "edges",
+   "adjmatrix"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Adjacency list",
+    "url": "https://en.wikipedia.org/wiki/Adjacency_list"
+   },
+   {
+    "title": "Wikipedia: Adjacency matrix",
+    "url": "https://en.wikipedia.org/wiki/Adjacency_matrix"
+   }
+  ]
+ },
+ {
+  "id": "sparse-matrix",
+  "name": "Sparse matrix",
+  "area": "Data structures",
+  "what": "Stores only the non-zero entries of a mostly empty matrix to save memory and time.",
+  "aliases": [
+   "csr",
+   "csc",
+   "coo"
+  ],
+  "keywords": [
+   "sparse",
+   "csr",
+   "csc",
+   "coo",
+   "indptr",
+   "nnz"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Sparse matrix",
+    "url": "https://en.wikipedia.org/wiki/Sparse_matrix"
+   }
+  ]
+ },
+ {
+  "id": "dag",
+  "name": "Directed acyclic graph",
+  "area": "Data structures",
+  "what": "A directed graph with no loops. Models dependencies, build pipelines, version histories and task workflows.",
+  "aliases": [
+   "dag",
+   "directed acyclic"
+  ],
+  "keywords": [
+   "dag",
+   "acyclic",
+   "dependency",
+   "edges"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Directed acyclic graph",
+    "url": "https://en.wikipedia.org/wiki/Directed_acyclic_graph"
+   }
+  ]
+ },
+ {
+  "id": "linked-list",
+  "name": "Linked list",
+  "area": "Data structures",
+  "what": "A chain of nodes where each points to the next. Cheap to insert or remove in the middle, slow to index.",
+  "aliases": [
+   "singly linked",
+   "doubly linked"
+  ],
+  "keywords": [
+   "next",
+   "prev",
+   "node",
+   "head",
+   "tail",
+   "linkedlist"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Linked list",
+    "url": "https://en.wikipedia.org/wiki/Linked_list"
+   }
+  ]
+ },
+ {
+  "id": "array",
+  "name": "Array",
+  "area": "Data structures",
+  "what": "A block of items stored side by side so any item can be reached instantly by its position.",
+  "aliases": [
+   "dynamic array",
+   "vector",
+   "arraylist"
+  ],
+  "keywords": [
+   "array",
+   "vector",
+   "capacity",
+   "resize",
+   "arraylist"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Array (data structure)",
+    "url": "https://en.wikipedia.org/wiki/Array_(data_structure)"
+   },
+   {
+    "title": "Wikipedia: Dynamic array",
+    "url": "https://en.wikipedia.org/wiki/Dynamic_array"
+   }
+  ]
+ },
+ {
+  "id": "stack",
+  "name": "Stack",
+  "area": "Data structures",
+  "what": "A last-in, first-out collection: you add and remove only at the top, like a pile of plates.",
+  "aliases": [
+   "lifo"
+  ],
+  "keywords": [
+   "stack",
+   "push",
+   "pop",
+   "peek",
+   "lifo"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Stack (abstract data type)",
+    "url": "https://en.wikipedia.org/wiki/Stack_(abstract_data_type)"
+   }
+  ]
+ },
+ {
+  "id": "queue",
+  "name": "Queue",
+  "area": "Data structures",
+  "what": "A first-in, first-out collection: items leave in the order they arrived, like a line at a shop.",
+  "aliases": [
+   "fifo"
+  ],
+  "keywords": [
+   "queue",
+   "enqueue",
+   "dequeue",
+   "fifo"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Queue (abstract data type)",
+    "url": "https://en.wikipedia.org/wiki/Queue_(abstract_data_type)"
+   }
+  ]
+ },
+ {
+  "id": "deque",
+  "name": "Deque",
+  "area": "Data structures",
+  "what": "A double-ended queue that allows adding and removing at both ends in constant time.",
+  "aliases": [
+   "double-ended queue"
+  ],
+  "keywords": [
+   "deque",
+   "pushfront",
+   "popback",
+   "appendleft",
+   "popleft"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Double-ended queue",
+    "url": "https://en.wikipedia.org/wiki/Double-ended_queue"
+   }
+  ]
+ },
+ {
+  "id": "ring-buffer",
+  "name": "Ring buffer",
+  "area": "Data structures",
+  "what": "A fixed-size queue that wraps around and overwrites the oldest item when full. Common in streaming and logging.",
+  "aliases": [
+   "circular buffer",
+   "circular queue"
+  ],
+  "keywords": [
+   "ringbuffer",
+   "circular",
+   "head",
+   "tail",
+   "wrap"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Circular buffer",
+    "url": "https://en.wikipedia.org/wiki/Circular_buffer"
+   }
+  ]
+ },
+ {
+  "id": "priority-queue",
+  "name": "Priority queue",
+  "area": "Data structures",
+  "what": "A queue where the most important item always comes out first, usually built on a heap.",
+  "aliases": [
+   "pq",
+   "priorityqueue"
+  ],
+  "keywords": [
+   "priorityqueue",
+   "pq",
+   "enqueue",
+   "priority",
+   "poll"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Priority queue",
+    "url": "https://en.wikipedia.org/wiki/Priority_queue"
+   }
+  ]
+ },
+ {
+  "id": "heap",
+  "name": "Heap",
+  "area": "Data structures",
+  "what": "A tree-shaped structure that always keeps the smallest or largest item at the top for quick access.",
+  "aliases": [
+   "binary heap",
+   "min-heap",
+   "max-heap"
+  ],
+  "keywords": [
+   "heap",
+   "heapify",
+   "siftdown",
+   "siftup",
+   "pq"
+  ],
+  "apis": [
+   "heapq\\.heap(push|pop)\\(|PriorityQueue<"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Heap (data structure)",
+    "url": "https://en.wikipedia.org/wiki/Heap_(data_structure)"
+   }
+  ]
+ },
+ {
+  "id": "binomial-heap",
+  "name": "Binomial heap",
+  "area": "Data structures",
+  "what": "A heap built from a collection of binomial trees that merges two heaps efficiently.",
+  "aliases": [],
+  "keywords": [
+   "binomial",
+   "mergeheap",
+   "binomialtree"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Binomial heap",
+    "url": "https://en.wikipedia.org/wiki/Binomial_heap"
+   }
+  ]
+ },
+ {
+  "id": "fibonacci-heap",
+  "name": "Fibonacci heap",
+  "area": "Data structures",
+  "what": "A heap with very cheap insert and decrease-key, used in theory to speed up Dijkstra and Prim.",
+  "aliases": [],
+  "keywords": [
+   "fibheap",
+   "fibonacci",
+   "decreasekey",
+   "cascadingcut"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Fibonacci heap",
+    "url": "https://en.wikipedia.org/wiki/Fibonacci_heap"
+   }
+  ]
+ },
+ {
+  "id": "pairing-heap",
+  "name": "Pairing heap",
+  "area": "Data structures",
+  "what": "A simple, fast-in-practice heap made of a tree that merges by pairing subtrees.",
+  "aliases": [],
+  "keywords": [
+   "pairingheap",
+   "pairing",
+   "meldheap"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Pairing heap",
+    "url": "https://en.wikipedia.org/wiki/Pairing_heap"
+   }
+  ]
+ },
+ {
+  "id": "d-ary-heap",
+  "name": "d-ary heap",
+  "area": "Data structures",
+  "what": "A heap where each node has d children instead of two, trading comparisons for shallower trees.",
+  "aliases": [],
+  "keywords": [
+   "dary",
+   "fourary",
+   "arity",
+   "heapd"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: D-ary heap",
+    "url": "https://en.wikipedia.org/wiki/D-ary_heap"
+   }
+  ]
+ },
+ {
+  "id": "bst",
+  "name": "Binary search tree",
+  "area": "Data structures",
+  "what": "A tree where smaller keys sit to the left and larger to the right, giving fast lookup and ordered iteration.",
+  "aliases": [
+   "bst"
+  ],
+  "keywords": [
+   "bst",
+   "left",
+   "right",
+   "inorder",
+   "insertnode"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Binary search tree",
+    "url": "https://en.wikipedia.org/wiki/Binary_search_tree"
+   }
+  ]
+ },
+ {
+  "id": "avl-tree",
+  "name": "AVL tree",
+  "area": "Data structures",
+  "what": "A self-balancing binary search tree that rotates nodes so left and right heights never differ by more than one.",
+  "aliases": [],
+  "keywords": [
+   "avl",
+   "balancefactor",
+   "rotateleft",
+   "rotateright",
+   "height"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: AVL tree",
+    "url": "https://en.wikipedia.org/wiki/AVL_tree"
+   }
+  ]
+ },
+ {
+  "id": "red-black-tree",
+  "name": "Red-black tree",
+  "area": "Data structures",
+  "what": "A self-balancing search tree that colours nodes red or black to keep operations fast. Used in many language standard libraries.",
+  "aliases": [
+   "rb tree",
+   "rbtree"
+  ],
+  "keywords": [
+   "rbtree",
+   "redblack",
+   "color",
+   "rotate",
+   "uncle"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Red–black tree",
+    "url": "https://en.wikipedia.org/wiki/Red%E2%80%93black_tree"
+   }
+  ]
+ },
+ {
+  "id": "splay-tree",
+  "name": "Splay tree",
+  "area": "Data structures",
+  "what": "A search tree that moves recently used items to the root, so frequently accessed items are quick to reach.",
+  "aliases": [],
+  "keywords": [
+   "splay",
+   "zigzig",
+   "rotate"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Splay tree",
+    "url": "https://en.wikipedia.org/wiki/Splay_tree"
+   }
+  ]
+ },
+ {
+  "id": "treap",
+  "name": "Treap",
+  "area": "Data structures",
+  "what": "A search tree that stays balanced by giving each node a random priority and keeping heap order on it.",
+  "aliases": [],
+  "keywords": [
+   "treap",
+   "priority",
+   "split",
+   "merge"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Treap",
+    "url": "https://en.wikipedia.org/wiki/Treap"
+   }
+  ]
+ },
+ {
+  "id": "scapegoat-tree",
+  "name": "Scapegoat tree",
+  "area": "Data structures",
+  "what": "A balanced search tree that rebuilds a subtree whenever it becomes too lopsided.",
+  "aliases": [],
+  "keywords": [
+   "scapegoat",
+   "rebuild",
+   "alpha"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Scapegoat tree",
+    "url": "https://en.wikipedia.org/wiki/Scapegoat_tree"
+   }
+  ]
+ },
+ {
+  "id": "b-tree",
+  "name": "B-tree",
+  "area": "Data structures",
+  "what": "A balanced tree with many keys per node, designed to minimise disk reads. Backbone of databases and file systems.",
+  "aliases": [
+   "btree"
+  ],
+  "keywords": [
+   "btree",
+   "order",
+   "keys",
+   "children",
+   "splitnode"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: B-tree",
+    "url": "https://en.wikipedia.org/wiki/B-tree"
+   }
+  ]
+ },
+ {
+  "id": "b-plus-tree",
+  "name": "B+ tree",
+  "area": "Data structures",
+  "what": "A B-tree variant that keeps all values in linked leaves, making range scans fast. Common for database indexes.",
+  "aliases": [
+   "bplus tree",
+   "b+tree"
+  ],
+  "keywords": [
+   "bplustree",
+   "leaf",
+   "nextleaf",
+   "index",
+   "range"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: B+ tree",
+    "url": "https://en.wikipedia.org/wiki/B+_tree"
+   }
+  ]
+ },
+ {
+  "id": "lsm-tree",
+  "name": "LSM tree",
+  "area": "Data structures",
+  "what": "Buffers writes in memory and merges sorted files on disk in the background. Used by many write-heavy databases.",
+  "aliases": [
+   "log-structured merge tree",
+   "memtable",
+   "sstable"
+  ],
+  "keywords": [
+   "lsm",
+   "memtable",
+   "sstable",
+   "compaction",
+   "flush"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Log-structured merge-tree",
+    "url": "https://en.wikipedia.org/wiki/Log-structured_merge-tree"
+   }
+  ]
+ },
+ {
+  "id": "segment-tree",
+  "name": "Segment tree",
+  "area": "Data structures",
+  "what": "Answers range questions such as sum or minimum over part of an array, and supports updates, in log time.",
+  "aliases": [],
+  "keywords": [
+   "segtree",
+   "segment",
+   "rangequery",
+   "lazy",
+   "pushdown"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Segment tree",
+    "url": "https://en.wikipedia.org/wiki/Segment_tree"
+   },
+   {
+    "title": "cp-algorithms: Segment tree",
+    "url": "https://cp-algorithms.com/data_structures/segment_tree.html"
+   }
+  ]
+ },
+ {
+  "id": "fenwick-tree",
+  "name": "Fenwick tree",
+  "area": "Data structures",
+  "what": "A compact structure for prefix sums with fast updates, also called a binary indexed tree.",
+  "aliases": [
+   "binary indexed tree",
+   "bit"
+  ],
+  "keywords": [
+   "fenwick",
+   "bit",
+   "lowbit",
+   "prefixsum",
+   "update"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Fenwick tree",
+    "url": "https://en.wikipedia.org/wiki/Fenwick_tree"
+   },
+   {
+    "title": "cp-algorithms: Fenwick tree",
+    "url": "https://cp-algorithms.com/data_structures/fenwick.html"
+   }
+  ]
+ },
+ {
+  "id": "interval-tree",
+  "name": "Interval tree",
+  "area": "Data structures",
+  "what": "Stores ranges and quickly finds all ranges overlapping a given point or range, such as calendar bookings.",
+  "aliases": [],
+  "keywords": [
+   "intervaltree",
+   "overlap",
+   "interval",
+   "maxend"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Interval tree",
+    "url": "https://en.wikipedia.org/wiki/Interval_tree"
+   }
+  ]
+ },
+ {
+  "id": "kd-tree",
+  "name": "k-d tree",
+  "area": "Data structures",
+  "what": "Splits space by one coordinate at a time to find nearest neighbours and range matches quickly.",
+  "aliases": [
+   "kdtree",
+   "k-d tree"
+  ],
+  "keywords": [
+   "kdtree",
+   "splitaxis",
+   "nearest",
+   "knn"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: K-d tree",
+    "url": "https://en.wikipedia.org/wiki/K-d_tree"
+   }
+  ]
+ },
+ {
+  "id": "quadtree",
+  "name": "Quadtree",
+  "area": "Data structures",
+  "what": "Recursively divides 2D space into four quadrants. Used in maps, games and image processing.",
+  "aliases": [],
+  "keywords": [
+   "quadtree",
+   "quadrant",
+   "subdivide",
+   "nw",
+   "ne"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Quadtree",
+    "url": "https://en.wikipedia.org/wiki/Quadtree"
+   }
+  ]
+ },
+ {
+  "id": "octree",
+  "name": "Octree",
+  "area": "Data structures",
+  "what": "Recursively divides 3D space into eight cubes. Used in 3D graphics, physics and point clouds.",
+  "aliases": [],
+  "keywords": [
+   "octree",
+   "octant",
+   "voxel",
+   "subdivide"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Octree",
+    "url": "https://en.wikipedia.org/wiki/Octree"
+   }
+  ]
+ },
+ {
+  "id": "r-tree",
+  "name": "R-tree",
+  "area": "Data structures",
+  "what": "Groups nearby shapes in bounding boxes for fast spatial queries. Used in geographic databases.",
+  "aliases": [
+   "rtree"
+  ],
+  "keywords": [
+   "rtree",
+   "bbox",
+   "boundingbox",
+   "mbr",
+   "spatialindex"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: R-tree",
+    "url": "https://en.wikipedia.org/wiki/R-tree"
+   }
+  ]
+ },
+ {
+  "id": "bvh",
+  "name": "Bounding volume hierarchy",
+  "area": "Data structures",
+  "what": "A tree of boxes around objects that speeds up collision tests and ray tracing.",
+  "aliases": [
+   "bvh"
+  ],
+  "keywords": [
+   "bvh",
+   "aabb",
+   "boundingvolume",
+   "raytrace"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Bounding volume hierarchy",
+    "url": "https://en.wikipedia.org/wiki/Bounding_volume_hierarchy"
+   }
+  ]
+ },
+ {
+  "id": "trie",
+  "name": "Trie",
+  "area": "Data structures",
+  "what": "A tree that stores strings letter by letter so words sharing a prefix share a path. Powers autocomplete.",
+  "aliases": [
+   "prefix tree"
+  ],
+  "keywords": [
+   "trie",
+   "prefix",
+   "children",
+   "endofword",
+   "autocomplete"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Trie",
+    "url": "https://en.wikipedia.org/wiki/Trie"
+   }
+  ]
+ },
+ {
+  "id": "radix-tree",
+  "name": "Radix tree",
+  "area": "Data structures",
+  "what": "A compressed trie that merges chains of single-child nodes. Used in routers and in-memory indexes.",
+  "aliases": [
+   "patricia trie",
+   "compact prefix tree"
+  ],
+  "keywords": [
+   "radix",
+   "patricia",
+   "edge",
+   "compressed"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Radix tree",
+    "url": "https://en.wikipedia.org/wiki/Radix_tree"
+   }
+  ]
+ },
+ {
+  "id": "suffix-array",
+  "name": "Suffix array",
+  "area": "Data structures",
+  "what": "A sorted list of all suffixes of a string, enabling fast substring search with little memory.",
+  "aliases": [],
+  "keywords": [
+   "suffixarray",
+   "sa",
+   "lcp",
+   "suffix"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Suffix array",
+    "url": "https://en.wikipedia.org/wiki/Suffix_array"
+   },
+   {
+    "title": "cp-algorithms: Suffix array",
+    "url": "https://cp-algorithms.com/string/suffix-array.html"
+   }
+  ]
+ },
+ {
+  "id": "suffix-tree",
+  "name": "Suffix tree",
+  "area": "Data structures",
+  "what": "A trie of all suffixes of a text, allowing substring queries in time proportional to the pattern length.",
+  "aliases": [
+   "ukkonen"
+  ],
+  "keywords": [
+   "suffixtree",
+   "ukkonen",
+   "suffixlink"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Suffix tree",
+    "url": "https://en.wikipedia.org/wiki/Suffix_tree"
+   }
+  ]
+ },
+ {
+  "id": "rope",
+  "name": "Rope",
+  "area": "Data structures",
+  "what": "A tree of small strings that makes inserting and deleting in huge texts cheap. Used in text editors.",
+  "aliases": [],
+  "keywords": [
+   "rope",
+   "concat",
+   "splitat",
+   "piecetable"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Rope (data structure)",
+    "url": "https://en.wikipedia.org/wiki/Rope_(data_structure)"
+   }
+  ]
+ },
+ {
+  "id": "piece-table",
+  "name": "Piece table",
+  "area": "Data structures",
+  "what": "A text editor structure that records edits as references into original and added text buffers.",
+  "aliases": [],
+  "keywords": [
+   "piecetable",
+   "pieces",
+   "addbuffer"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Piece table",
+    "url": "https://en.wikipedia.org/wiki/Piece_table"
+   }
+  ]
+ },
+ {
+  "id": "gap-buffer",
+  "name": "Gap buffer",
+  "area": "Data structures",
+  "what": "A text editor array with a movable empty gap at the cursor, making typing at one spot fast.",
+  "aliases": [],
+  "keywords": [
+   "gapbuffer",
+   "gapstart",
+   "gapend"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Gap buffer",
+    "url": "https://en.wikipedia.org/wiki/Gap_buffer"
+   }
+  ]
+ },
+ {
+  "id": "skip-list",
+  "name": "Skip list",
+  "area": "Data structures",
+  "what": "A sorted linked list with express lanes that give fast search and insert with simple code. Used in Redis.",
+  "aliases": [],
+  "keywords": [
+   "skiplist",
+   "levels",
+   "forward",
+   "randomlevel"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Skip list",
+    "url": "https://en.wikipedia.org/wiki/Skip_list"
+   }
+  ]
+ },
+ {
+  "id": "hash-table",
+  "name": "Hash table",
+  "area": "Data structures",
+  "what": "Stores key-value pairs by turning the key into a number that picks a slot, giving near-instant lookup.",
+  "aliases": [
+   "hash map",
+   "dictionary",
+   "hashmap"
+  ],
+  "keywords": [
+   "hashtable",
+   "bucket",
+   "load",
+   "hashmap",
+   "slot",
+   "rehash"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Hash table",
+    "url": "https://en.wikipedia.org/wiki/Hash_table"
+   }
+  ]
+ },
+ {
+  "id": "lookup-map",
+  "name": "Lookup map",
+  "area": "Data structures",
+  "what": "Using a dictionary or map to find an answer by key instead of searching through a list.",
+  "aliases": [
+   "map",
+   "dictionary",
+   "dict"
+  ],
+  "keywords": [
+   "lookup",
+   "map",
+   "dict",
+   "table",
+   "index"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Associative array",
+    "url": "https://en.wikipedia.org/wiki/Associative_array"
+   }
+  ]
+ },
+ {
+  "id": "open-addressing",
+  "name": "Open addressing",
+  "area": "Data structures",
+  "what": "A hash table method that resolves collisions by probing other slots in the same array.",
+  "aliases": [
+   "linear probing",
+   "quadratic probing",
+   "double hashing"
+  ],
+  "keywords": [
+   "probe",
+   "probing",
+   "tombstone",
+   "openaddressing",
+   "slots"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Open addressing",
+    "url": "https://en.wikipedia.org/wiki/Open_addressing"
+   }
+  ]
+ },
+ {
+  "id": "separate-chaining",
+  "name": "Separate chaining",
+  "area": "Data structures",
+  "what": "A hash table method that keeps a small list of entries in each slot to handle collisions.",
+  "aliases": [
+   "chaining"
+  ],
+  "keywords": [
+   "chain",
+   "bucketlist",
+   "collision",
+   "buckets"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Hash table",
+    "url": "https://en.wikipedia.org/wiki/Hash_table"
+   }
+  ]
+ },
+ {
+  "id": "robin-hood-hashing",
+  "name": "Robin Hood hashing",
+  "area": "Data structures",
+  "what": "Open addressing that lets entries far from home steal slots from near ones, keeping lookups even.",
+  "aliases": [],
+  "keywords": [
+   "robinhood",
+   "probedistance",
+   "dib"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Hash table",
+    "url": "https://en.wikipedia.org/wiki/Hash_table"
+   }
+  ]
+ },
+ {
+  "id": "cuckoo-hashing",
+  "name": "Cuckoo hashing",
+  "area": "Data structures",
+  "what": "A hash table using two or more hash functions where entries are kicked to alternate slots, so lookups check few places.",
+  "aliases": [],
+  "keywords": [
+   "cuckoo",
+   "kickout",
+   "hash1",
+   "hash2"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Cuckoo hashing",
+    "url": "https://en.wikipedia.org/wiki/Cuckoo_hashing"
+   }
+  ]
+ },
+ {
+  "id": "perfect-hashing",
+  "name": "Perfect hashing",
+  "area": "Data structures",
+  "what": "A hash function built for a fixed key set that has no collisions at all, giving guaranteed constant lookup.",
+  "aliases": [
+   "minimal perfect hash"
+  ],
+  "keywords": [
+   "perfecthash",
+   "mphf",
+   "gperf",
+   "chd"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Perfect hash function",
+    "url": "https://en.wikipedia.org/wiki/Perfect_hash_function"
+   }
+  ]
+ },
+ {
+  "id": "consistent-hashing",
+  "name": "Consistent hashing",
+  "area": "Algorithms",
+  "what": "Spreads keys over servers on a ring so adding or removing one server moves only a few keys. Used in caches and databases.",
+  "aliases": [
+   "hash ring",
+   "rendezvous hashing"
+  ],
+  "keywords": [
+   "ring",
+   "consistenthash",
+   "vnode",
+   "virtualnodes",
+   "rendezvous"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Consistent hashing",
+    "url": "https://en.wikipedia.org/wiki/Consistent_hashing"
+   },
+   {
+    "title": "Wikipedia: Rendezvous hashing",
+    "url": "https://en.wikipedia.org/wiki/Rendezvous_hashing"
+   }
+  ]
+ },
+ {
+  "id": "rolling-hash",
+  "name": "Rolling hash",
+  "area": "Algorithms",
+  "what": "A hash of a sliding window that updates in constant time as the window moves. Used in Rabin-Karp and file sync.",
+  "aliases": [
+   "rabin fingerprint",
+   "buzhash"
+  ],
+  "keywords": [
+   "rollinghash",
+   "rolling",
+   "window",
+   "base",
+   "mod"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Rolling hash",
+    "url": "https://en.wikipedia.org/wiki/Rolling_hash"
+   }
+  ]
+ },
+ {
+  "id": "string-hash",
+  "name": "String hashing",
+  "area": "Algorithms",
+  "what": "Turning text into a number with a formula so strings can be compared, bucketed or looked up quickly.",
+  "aliases": [
+   "hashcode",
+   "djb2",
+   "fnv"
+  ],
+  "keywords": [
+   "hash",
+   "djb2",
+   "fnv",
+   "hashcode",
+   "murmur"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Hash function",
+    "url": "https://en.wikipedia.org/wiki/Hash_function"
+   }
+  ]
+ },
+ {
+  "id": "content-hash",
+  "name": "Content hashing",
+  "area": "Algorithms",
+  "what": "Naming or comparing data by a fingerprint of its content, so identical content always gets the same id.",
+  "aliases": [
+   "content addressing",
+   "checksum id"
+  ],
+  "keywords": [
+   "contenthash",
+   "digest",
+   "sha",
+   "cid",
+   "integrity"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Content-addressable storage",
+    "url": "https://en.wikipedia.org/wiki/Content-addressable_storage"
+   }
+  ]
+ },
+ {
+  "id": "minhash",
+  "name": "MinHash",
+  "area": "Algorithms",
+  "what": "Shrinks a set into a short signature so the similarity of two large sets can be estimated cheaply.",
+  "aliases": [],
+  "keywords": [
+   "minhash",
+   "signature",
+   "permutations",
+   "jaccard"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: MinHash",
+    "url": "https://en.wikipedia.org/wiki/MinHash"
+   }
+  ]
+ },
+ {
+  "id": "lsh",
+  "name": "Locality-sensitive hashing",
+  "area": "Algorithms",
+  "what": "Hashes similar items into the same bucket on purpose, enabling fast approximate nearest-neighbour search.",
+  "aliases": [
+   "lsh"
+  ],
+  "keywords": [
+   "lsh",
+   "bands",
+   "buckets",
+   "hyperplane"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Locality-sensitive hashing",
+    "url": "https://en.wikipedia.org/wiki/Locality-sensitive_hashing"
+   }
+  ]
+ },
+ {
+  "id": "simhash",
+  "name": "SimHash",
+  "area": "Algorithms",
+  "what": "Produces a short fingerprint where similar documents give similar bits. Used to find near-duplicate pages.",
+  "aliases": [],
+  "keywords": [
+   "simhash",
+   "fingerprint",
+   "hamming",
+   "nearduplicate"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: SimHash",
+    "url": "https://en.wikipedia.org/wiki/SimHash"
+   }
+  ]
+ },
+ {
+  "id": "hyperloglog",
+  "name": "HyperLogLog",
+  "area": "Data structures",
+  "what": "Estimates how many distinct items are in a huge stream using a tiny, fixed amount of memory.",
+  "aliases": [
+   "hll",
+   "cardinality estimation"
+  ],
+  "keywords": [
+   "hyperloglog",
+   "hll",
+   "cardinality",
+   "pfadd",
+   "registers"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: HyperLogLog",
+    "url": "https://en.wikipedia.org/wiki/HyperLogLog"
+   }
+  ]
+ },
+ {
+  "id": "count-min-sketch",
+  "name": "Count-min sketch",
+  "area": "Data structures",
+  "what": "A small table of counters that estimates how often each item appears in a stream, with a bounded overcount.",
+  "aliases": [],
+  "keywords": [
+   "countmin",
+   "sketch",
+   "frequency",
+   "heavyhitter"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Count–min sketch",
+    "url": "https://en.wikipedia.org/wiki/Count%E2%80%93min_sketch"
+   }
+  ]
+ },
+ {
+  "id": "bloom-filter",
+  "name": "Bloom filter",
+  "area": "Data structures",
+  "what": "A compact structure that says 'definitely not present' or 'maybe present' about an item. Saves expensive lookups.",
+  "aliases": [],
+  "keywords": [
+   "bloom",
+   "bitarray",
+   "maybe",
+   "hashfuncs",
+   "filter"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Bloom filter",
+    "url": "https://en.wikipedia.org/wiki/Bloom_filter"
+   }
+  ]
+ },
+ {
+  "id": "cuckoo-filter",
+  "name": "Cuckoo filter",
+  "area": "Data structures",
+  "what": "A Bloom-filter alternative that also supports deleting items, storing small fingerprints in a cuckoo table.",
+  "aliases": [],
+  "keywords": [
+   "cuckoofilter",
+   "fingerprint",
+   "bucketsize"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Bloom filter",
+    "url": "https://en.wikipedia.org/wiki/Bloom_filter"
+   }
+  ]
+ },
+ {
+  "id": "counting-bloom-filter",
+  "name": "Counting Bloom filter",
+  "area": "Data structures",
+  "what": "A Bloom filter that uses small counters instead of bits so entries can be removed.",
+  "aliases": [],
+  "keywords": [
+   "countingbloom",
+   "counters",
+   "decrement"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Bloom filter",
+    "url": "https://en.wikipedia.org/wiki/Bloom_filter"
+   }
+  ]
+ },
+ {
+  "id": "reservoir-sampling",
+  "name": "Reservoir sampling",
+  "area": "Algorithms",
+  "what": "Picks k random items from a stream of unknown length in one pass with equal probability.",
+  "aliases": [],
+  "keywords": [
+   "reservoir",
+   "sample",
+   "stream",
+   "randomreplace"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Reservoir sampling",
+    "url": "https://en.wikipedia.org/wiki/Reservoir_sampling"
+   }
+  ]
+ },
+ {
+  "id": "shuffle",
+  "name": "Shuffle",
+  "area": "Algorithms",
+  "what": "Putting a list into random order, ideally with the Fisher-Yates method so every order is equally likely.",
+  "aliases": [
+   "fisher-yates",
+   "knuth shuffle"
+  ],
+  "keywords": [
+   "shuffle",
+   "fisheryates",
+   "randperm",
+   "swaprandom"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Fisher–Yates shuffle",
+    "url": "https://en.wikipedia.org/wiki/Fisher%E2%80%93Yates_shuffle"
+   }
+  ]
+ },
+ {
+  "id": "monte-carlo",
+  "name": "Monte Carlo method",
+  "area": "Algorithms",
+  "what": "Estimates an answer by running many random trials and averaging the results.",
+  "aliases": [
+   "monte carlo simulation"
+  ],
+  "keywords": [
+   "montecarlo",
+   "trials",
+   "randomsample",
+   "simulate"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Monte Carlo method",
+    "url": "https://en.wikipedia.org/wiki/Monte_Carlo_method"
+   }
+  ]
+ },
+ {
+  "id": "las-vegas",
+  "name": "Las Vegas algorithm",
+  "area": "Algorithms",
+  "what": "A randomized algorithm that always gives the right answer but whose running time varies by luck.",
+  "aliases": [],
+  "keywords": [
+   "lasvegas",
+   "randomized",
+   "retry"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Las Vegas algorithm",
+    "url": "https://en.wikipedia.org/wiki/Las_Vegas_algorithm"
+   }
+  ]
+ },
+ {
+  "id": "mcts",
+  "name": "Monte Carlo tree search",
+  "area": "Algorithms",
+  "what": "Plays many random games from a position to decide the best move. Used in game AI.",
+  "aliases": [
+   "mcts"
+  ],
+  "keywords": [
+   "mcts",
+   "rollout",
+   "uct",
+   "simulation",
+   "playout"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Monte Carlo tree search",
+    "url": "https://en.wikipedia.org/wiki/Monte_Carlo_tree_search"
+   }
+  ]
+ },
+ {
+  "id": "random-number-generator",
+  "name": "Random number generator",
+  "area": "Algorithms",
+  "what": "Produces unpredictable-looking numbers; pseudo-random ones follow a formula from a seed, secure ones resist guessing.",
+  "aliases": [
+   "prng",
+   "csprng",
+   "mersenne twister"
+  ],
+  "keywords": [
+   "prng",
+   "seed",
+   "rng",
+   "mersenne",
+   "xorshift",
+   "pcg"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Pseudorandom number generator",
+    "url": "https://en.wikipedia.org/wiki/Pseudorandom_number_generator"
+   },
+   {
+    "title": "Wikipedia: Mersenne Twister",
+    "url": "https://en.wikipedia.org/wiki/Mersenne_Twister"
+   }
+  ]
+ },
+ {
+  "id": "alias-method",
+  "name": "Alias method",
+  "area": "Algorithms",
+  "what": "Samples from a weighted set of choices in constant time after a small setup table.",
+  "aliases": [
+   "vose alias"
+  ],
+  "keywords": [
+   "aliasmethod",
+   "weighted",
+   "probtable"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Alias method",
+    "url": "https://en.wikipedia.org/wiki/Alias_method"
+   }
+  ]
+ },
+ {
+  "id": "weighted-sampling",
+  "name": "Weighted random choice",
+  "area": "Algorithms",
+  "what": "Picks items at random where some are more likely than others, usually via cumulative weights.",
+  "aliases": [
+   "roulette wheel selection"
+  ],
+  "keywords": [
+   "weightedchoice",
+   "cumulative",
+   "roulette",
+   "weights"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Fitness proportionate selection",
+    "url": "https://en.wikipedia.org/wiki/Fitness_proportionate_selection"
+   }
+  ]
+ },
+ {
+  "id": "memoization",
+  "name": "Memoization",
+  "area": "Algorithms",
+  "what": "Remembers the result of a function call so repeating the same call returns instantly instead of recomputing.",
+  "aliases": [
+   "memoize",
+   "memo"
+  ],
+  "keywords": [
+   "memo",
+   "memoize",
+   "cache",
+   "seen",
+   "lrucache"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Memoization",
+    "url": "https://en.wikipedia.org/wiki/Memoization"
+   }
+  ]
+ },
+ {
+  "id": "dynamic-programming",
+  "name": "Dynamic programming",
+  "area": "Algorithms",
+  "what": "Solves a big problem by solving overlapping smaller ones once and reusing their answers, often in a table.",
+  "aliases": [
+   "dp"
+  ],
+  "keywords": [
+   "dp",
+   "table",
+   "subproblem",
+   "overlap",
+   "bottomup"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Dynamic programming",
+    "url": "https://en.wikipedia.org/wiki/Dynamic_programming"
+   }
+  ]
+ },
+ {
+  "id": "knapsack",
+  "name": "Knapsack problem",
+  "area": "Algorithms",
+  "what": "Choosing items with weights and values to maximise value within a capacity limit. A classic dynamic programming task.",
+  "aliases": [
+   "0/1 knapsack"
+  ],
+  "keywords": [
+   "knapsack",
+   "capacity",
+   "weights",
+   "dpcap"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Knapsack problem",
+    "url": "https://en.wikipedia.org/wiki/Knapsack_problem"
+   }
+  ]
+ },
+ {
+  "id": "lcs",
+  "name": "Longest common subsequence",
+  "area": "Algorithms",
+  "what": "Finds the longest sequence of items appearing in the same order in two inputs. The basis of many diff tools.",
+  "aliases": [
+   "longest common subsequence"
+  ],
+  "keywords": [
+   "lcs",
+   "subsequence",
+   "dp",
+   "common"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Longest common subsequence",
+    "url": "https://en.wikipedia.org/wiki/Longest_common_subsequence"
+   }
+  ]
+ },
+ {
+  "id": "lis",
+  "name": "Longest increasing subsequence",
+  "area": "Algorithms",
+  "what": "Finds the longest run of items that keep increasing, not necessarily next to each other.",
+  "aliases": [],
+  "keywords": [
+   "lis",
+   "increasing",
+   "tails",
+   "patience"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Longest increasing subsequence",
+    "url": "https://en.wikipedia.org/wiki/Longest_increasing_subsequence"
+   }
+  ]
+ },
+ {
+  "id": "edit-distance",
+  "name": "Edit distance (Levenshtein)",
+  "area": "Algorithms",
+  "what": "Counts the fewest insertions, deletions and substitutions needed to turn one string into another.",
+  "aliases": [
+   "levenshtein",
+   "damerau-levenshtein"
+  ],
+  "keywords": [
+   "levenshtein",
+   "editdistance",
+   "distance",
+   "substitution"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Levenshtein distance",
+    "url": "https://en.wikipedia.org/wiki/Levenshtein_distance"
+   }
+  ]
+ },
+ {
+  "id": "coin-change",
+  "name": "Coin change",
+  "area": "Algorithms",
+  "what": "Finds the fewest coins or number of ways to make an amount, a standard dynamic programming example.",
+  "aliases": [
+   "change making"
+  ],
+  "keywords": [
+   "coinchange",
+   "coins",
+   "amount",
+   "mincoins"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Change-making problem",
+    "url": "https://en.wikipedia.org/wiki/Change-making_problem"
+   }
+  ]
+ },
+ {
+  "id": "matrix-chain",
+  "name": "Matrix chain multiplication",
+  "area": "Algorithms",
+  "what": "Chooses the cheapest order to multiply a chain of matrices using dynamic programming.",
+  "aliases": [],
+  "keywords": [
+   "matrixchain",
+   "parenthesize",
+   "splitpoint"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Matrix chain multiplication",
+    "url": "https://en.wikipedia.org/wiki/Matrix_chain_multiplication"
+   }
+  ]
+ },
+ {
+  "id": "bitmask-dp",
+  "name": "Bitmask DP",
+  "area": "Algorithms",
+  "what": "Dynamic programming where a set of choices is packed into the bits of an integer, handy for small subsets.",
+  "aliases": [
+   "subset dp"
+  ],
+  "keywords": [
+   "bitmask",
+   "mask",
+   "subsetdp",
+   "popcount"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Dynamic programming",
+    "url": "https://en.wikipedia.org/wiki/Dynamic_programming"
+   }
+  ]
+ },
+ {
+  "id": "viterbi",
+  "name": "Viterbi algorithm",
+  "area": "Algorithms",
+  "what": "Finds the most likely sequence of hidden states in a model such as speech or tagging, using dynamic programming.",
+  "aliases": [],
+  "keywords": [
+   "viterbi",
+   "hmm",
+   "backpointer",
+   "trellis"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Viterbi algorithm",
+    "url": "https://en.wikipedia.org/wiki/Viterbi_algorithm"
+   }
+  ]
+ },
+ {
+  "id": "optimal-substructure",
+  "name": "Optimal substructure",
+  "area": "Algorithms",
+  "what": "The property that the best solution to a problem is built from best solutions to its parts.",
+  "aliases": [],
+  "keywords": [
+   "optimal",
+   "substructure",
+   "subproblem"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Optimal substructure",
+    "url": "https://en.wikipedia.org/wiki/Optimal_substructure"
+   }
+  ]
+ },
+ {
+  "id": "divide-conquer",
+  "name": "Divide and conquer",
+  "area": "Algorithms",
+  "what": "Splitting a problem into smaller pieces, solving each, and combining the results, as in merge sort.",
+  "aliases": [
+   "divide and conquer"
+  ],
+  "keywords": [
+   "divide",
+   "conquer",
+   "split",
+   "combine",
+   "mid"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Divide-and-conquer algorithm",
+    "url": "https://en.wikipedia.org/wiki/Divide-and-conquer_algorithm"
+   }
+  ]
+ },
+ {
+  "id": "greedy",
+  "name": "Greedy algorithm",
+  "area": "Algorithms",
+  "what": "Builds a solution by always taking the locally best choice, which is simple and sometimes optimal.",
+  "aliases": [
+   "greedy"
+  ],
+  "keywords": [
+   "greedy",
+   "bestchoice",
+   "earliest",
+   "locally"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Greedy algorithm",
+    "url": "https://en.wikipedia.org/wiki/Greedy_algorithm"
+   }
+  ]
+ },
+ {
+  "id": "interval-scheduling",
+  "name": "Interval scheduling",
+  "area": "Algorithms",
+  "what": "Picks the most non-overlapping meetings or jobs, classically by always taking the one that ends earliest.",
+  "aliases": [
+   "activity selection"
+  ],
+  "keywords": [
+   "intervals",
+   "overlap",
+   "endtime",
+   "mergeintervals"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Interval scheduling",
+    "url": "https://en.wikipedia.org/wiki/Interval_scheduling"
+   }
+  ]
+ },
+ {
+  "id": "merge-intervals",
+  "name": "Merge intervals",
+  "area": "Algorithms",
+  "what": "Combines overlapping ranges into the smallest set of non-overlapping ones after sorting by start.",
+  "aliases": [
+   "interval merging"
+  ],
+  "keywords": [
+   "mergeintervals",
+   "overlap",
+   "start",
+   "end"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Interval scheduling",
+    "url": "https://en.wikipedia.org/wiki/Interval_scheduling"
+   }
+  ]
+ },
+ {
+  "id": "huffman-greedy",
+  "name": "Huffman coding",
+  "area": "Algorithms",
+  "what": "Builds short codes for common symbols and longer ones for rare symbols, compressing data without losing anything.",
+  "aliases": [
+   "huffman"
+  ],
+  "keywords": [
+   "huffman",
+   "codetable",
+   "freq",
+   "symbols"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Huffman coding",
+    "url": "https://en.wikipedia.org/wiki/Huffman_coding"
+   }
+  ]
+ },
+ {
+  "id": "backtracking",
+  "name": "Backtracking",
+  "area": "Algorithms",
+  "what": "Tries choices one by one and undoes them when they hit a dead end. Used for puzzles, sudoku and permutations.",
+  "aliases": [
+   "n-queens",
+   "sudoku solver"
+  ],
+  "keywords": [
+   "backtrack",
+   "undo",
+   "choose",
+   "unchoose",
+   "solve"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Backtracking",
+    "url": "https://en.wikipedia.org/wiki/Backtracking"
+   }
+  ]
+ },
+ {
+  "id": "branch-and-bound",
+  "name": "Branch and bound",
+  "area": "Algorithms",
+  "what": "Explores a search tree but skips branches that cannot beat the best answer found so far.",
+  "aliases": [],
+  "keywords": [
+   "branchbound",
+   "bound",
+   "prune",
+   "incumbent"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Branch and bound",
+    "url": "https://en.wikipedia.org/wiki/Branch_and_bound"
+   }
+  ]
+ },
+ {
+  "id": "constraint-satisfaction",
+  "name": "Constraint solving",
+  "area": "Algorithms",
+  "what": "Finds values for variables that satisfy a set of rules, as in schedulers and puzzle solvers.",
+  "aliases": [
+   "csp",
+   "sat solver",
+   "dpll"
+  ],
+  "keywords": [
+   "constraint",
+   "csp",
+   "domain",
+   "propagate",
+   "sat"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Constraint satisfaction problem",
+    "url": "https://en.wikipedia.org/wiki/Constraint_satisfaction_problem"
+   },
+   {
+    "title": "Wikipedia: DPLL algorithm",
+    "url": "https://en.wikipedia.org/wiki/DPLL_algorithm"
+   }
+  ]
+ },
+ {
+  "id": "minimax",
+  "name": "Minimax and alpha-beta",
+  "area": "Algorithms",
+  "what": "Chooses moves in two-player games by assuming the opponent plays best, skipping branches that cannot matter.",
+  "aliases": [
+   "alpha beta pruning"
+  ],
+  "keywords": [
+   "minimax",
+   "alphabeta",
+   "evaluate",
+   "negamax"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Minimax",
+    "url": "https://en.wikipedia.org/wiki/Minimax"
+   },
+   {
+    "title": "Wikipedia: Alpha–beta pruning",
+    "url": "https://en.wikipedia.org/wiki/Alpha%E2%80%93beta_pruning"
+   }
+  ]
+ },
+ {
+  "id": "permutations",
+  "name": "Permutations and combinations",
+  "area": "Algorithms",
+  "what": "Generating or counting all orderings or selections of items, usually with recursion or swapping.",
+  "aliases": [
+   "combinatorics",
+   "subsets"
+  ],
+  "keywords": [
+   "permutation",
+   "combination",
+   "nextperm",
+   "subsets",
+   "itertools"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Permutation",
+    "url": "https://en.wikipedia.org/wiki/Permutation"
+   },
+   {
+    "title": "Wikipedia: Combination",
+    "url": "https://en.wikipedia.org/wiki/Combination"
+   }
+  ]
+ },
+ {
+  "id": "sliding-window",
+  "name": "Sliding window",
+  "area": "Algorithms",
+  "what": "Moves a fixed or flexible window across a list, updating a running result instead of recomputing each time.",
+  "aliases": [],
+  "keywords": [
+   "window",
+   "slide",
+   "left",
+   "right",
+   "windowsum"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Sliding window protocol",
+    "url": "https://en.wikipedia.org/wiki/Sliding_window_protocol"
+   },
+   {
+    "title": "cp-algorithms: Sliding window",
+    "url": "https://cp-algorithms.com/sequences/rmq.html"
+   }
+  ]
+ },
+ {
+  "id": "two-pointers",
+  "name": "Two pointers",
+  "area": "Algorithms",
+  "what": "Walks two positions through a list, often from both ends, to solve pair or range problems in one pass.",
+  "aliases": [
+   "two pointer",
+   "fast slow pointer"
+  ],
+  "keywords": [
+   "left",
+   "right",
+   "lo",
+   "hi",
+   "slow",
+   "fast"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Two-pointer technique",
+    "url": "https://en.wikipedia.org/wiki/Two-pointer_technique"
+   }
+  ]
+ },
+ {
+  "id": "prefix-sum",
+  "name": "Prefix sums",
+  "area": "Algorithms",
+  "what": "Precomputes running totals so the sum of any range is found by one subtraction.",
+  "aliases": [
+   "cumulative sum",
+   "running total"
+  ],
+  "keywords": [
+   "prefix",
+   "cumsum",
+   "runningsum",
+   "accumulate"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Prefix sum",
+    "url": "https://en.wikipedia.org/wiki/Prefix_sum"
+   }
+  ]
+ },
+ {
+  "id": "difference-array",
+  "name": "Difference array",
+  "area": "Algorithms",
+  "what": "Stores changes between neighbours so adding a value to a whole range takes constant time.",
+  "aliases": [],
+  "keywords": [
+   "diffarray",
+   "delta",
+   "rangeadd"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Prefix sum",
+    "url": "https://en.wikipedia.org/wiki/Prefix_sum"
+   }
+  ]
+ },
+ {
+  "id": "monotonic-stack",
+  "name": "Monotonic stack",
+  "area": "Algorithms",
+  "what": "A stack kept in sorted order to find the next greater or smaller element for every item in one pass.",
+  "aliases": [
+   "next greater element"
+  ],
+  "keywords": [
+   "monotonic",
+   "nextgreater",
+   "stack",
+   "mono"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Stack (abstract data type)",
+    "url": "https://en.wikipedia.org/wiki/Stack_(abstract_data_type)"
+   }
+  ]
+ },
+ {
+  "id": "sparse-table",
+  "name": "Sparse table",
+  "area": "Data structures",
+  "what": "Precomputes answers for ranges of power-of-two lengths so range minimum queries are answered in constant time.",
+  "aliases": [
+   "range minimum query",
+   "rmq"
+  ],
+  "keywords": [
+   "sparsetable",
+   "rmq",
+   "logtable",
+   "rangemin"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Range minimum query",
+    "url": "https://en.wikipedia.org/wiki/Range_minimum_query"
+   },
+   {
+    "title": "cp-algorithms: Sparse table",
+    "url": "https://cp-algorithms.com/data_structures/sparse-table.html"
+   }
+  ]
+ },
+ {
+  "id": "mo-algorithm",
+  "name": "Mo's algorithm",
+  "area": "Algorithms",
+  "what": "Answers many range queries offline by sorting them so the window moves as little as possible.",
+  "aliases": [],
+  "keywords": [
+   "mo",
+   "queries",
+   "blocksize",
+   "offline"
+  ],
+  "links": [
+   {
+    "title": "cp-algorithms: Mo's algorithm",
+    "url": "https://cp-algorithms.com/data_structures/sqrt_decomposition.html"
+   }
+  ]
+ },
+ {
+  "id": "sqrt-decomposition",
+  "name": "Square root decomposition",
+  "area": "Algorithms",
+  "what": "Splits data into blocks about the square root of its size to balance update and query costs.",
+  "aliases": [],
+  "keywords": [
+   "sqrt",
+   "blocks",
+   "blocksize",
+   "decomposition"
+  ],
+  "links": [
+   {
+    "title": "cp-algorithms: Square root decomposition",
+    "url": "https://cp-algorithms.com/data_structures/sqrt_decomposition.html"
+   }
+  ]
+ },
+ {
+  "id": "bits",
+  "name": "Bit manipulation",
+  "area": "Algorithms",
+  "what": "Using shifts, masks and AND/OR/XOR directly on binary digits for speed, flags and compact storage.",
+  "aliases": [
+   "bitwise",
+   "bit hacks",
+   "bitmask"
+  ],
+  "keywords": [
+   "bitmask",
+   "shift",
+   "popcount",
+   "xor",
+   "flags",
+   "lsb"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Bit manipulation",
+    "url": "https://en.wikipedia.org/wiki/Bit_manipulation"
+   }
+  ]
+ },
+ {
+  "id": "bitset",
+  "name": "Bitset",
+  "area": "Data structures",
+  "what": "An array of single bits used to store many yes/no flags compactly and combine them with fast bitwise operations.",
+  "aliases": [
+   "bit array",
+   "bitvector"
+  ],
+  "keywords": [
+   "bitset",
+   "bitarray",
+   "setbit",
+   "testbit",
+   "bitvector"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Bit array",
+    "url": "https://en.wikipedia.org/wiki/Bit_array"
+   }
+  ]
+ },
+ {
+  "id": "gray-code",
+  "name": "Gray code",
+  "area": "Algorithms",
+  "what": "A way of counting in binary where only one bit changes between neighbouring values.",
+  "aliases": [],
+  "keywords": [
+   "gray",
+   "graycode",
+   "reflected"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Gray code",
+    "url": "https://en.wikipedia.org/wiki/Gray_code"
+   }
+  ]
+ },
+ {
+  "id": "popcount",
+  "name": "Population count",
+  "area": "Algorithms",
+  "what": "Counts how many bits are set to one in a number, used in sets, hashing and Hamming distance.",
+  "aliases": [
+   "hamming weight"
+  ],
+  "keywords": [
+   "popcount",
+   "bitcount",
+   "hammingweight",
+   "clz",
+   "ctz"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Hamming weight",
+    "url": "https://en.wikipedia.org/wiki/Hamming_weight"
+   }
+  ]
+ },
+ {
+  "id": "hamming-distance",
+  "name": "Hamming distance",
+  "area": "Algorithms",
+  "what": "Counts the positions where two equal-length strings or bit patterns differ.",
+  "aliases": [],
+  "keywords": [
+   "hamming",
+   "xorpopcount",
+   "bitdiff"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Hamming distance",
+    "url": "https://en.wikipedia.org/wiki/Hamming_distance"
+   }
+  ]
+ },
+ {
+  "id": "kmp",
+  "name": "Knuth-Morris-Pratt",
+  "area": "Algorithms",
+  "what": "Searches for a pattern in text without re-reading characters, by precomputing how far to shift after a mismatch.",
+  "aliases": [
+   "kmp",
+   "prefix function"
+  ],
+  "keywords": [
+   "kmp",
+   "failure",
+   "lps",
+   "prefixfunction"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Knuth–Morris–Pratt algorithm",
+    "url": "https://en.wikipedia.org/wiki/Knuth%E2%80%93Morris%E2%80%93Pratt_algorithm"
+   },
+   {
+    "title": "cp-algorithms: Knuth-Morris-Pratt",
+    "url": "https://cp-algorithms.com/string/prefix-function.html"
+   }
+  ]
+ },
+ {
+  "id": "boyer-moore",
+  "name": "Boyer-Moore search",
+  "area": "Algorithms",
+  "what": "Searches text by comparing the pattern from its end and skipping ahead on mismatches. Often the fastest plain text search.",
+  "aliases": [
+   "boyer moore",
+   "horspool"
+  ],
+  "keywords": [
+   "boyermoore",
+   "badchar",
+   "goodsuffix",
+   "horspool",
+   "skip"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Boyer–Moore string-search algorithm",
+    "url": "https://en.wikipedia.org/wiki/Boyer%E2%80%93Moore_string-search_algorithm"
+   }
+  ]
+ },
+ {
+  "id": "rabin-karp",
+  "name": "Rabin-Karp",
+  "area": "Algorithms",
+  "what": "Finds a pattern by comparing rolling hashes of text windows, useful for searching many patterns at once.",
+  "aliases": [
+   "rabin karp"
+  ],
+  "keywords": [
+   "rabinkarp",
+   "rollinghash",
+   "windowhash",
+   "patternhash"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Rabin–Karp algorithm",
+    "url": "https://en.wikipedia.org/wiki/Rabin%E2%80%93Karp_algorithm"
+   }
+  ]
+ },
+ {
+  "id": "z-algorithm",
+  "name": "Z-algorithm",
+  "area": "Algorithms",
+  "what": "Computes for every position how long the text there matches the start of the string, enabling linear-time pattern search.",
+  "aliases": [
+   "z function"
+  ],
+  "keywords": [
+   "zarray",
+   "zfunction",
+   "zalgo"
+  ],
+  "links": [
+   {
+    "title": "cp-algorithms: Z-algorithm",
+    "url": "https://cp-algorithms.com/string/z-function.html"
+   }
+  ]
+ },
+ {
+  "id": "aho-corasick",
+  "name": "Aho-Corasick",
+  "area": "Algorithms",
+  "what": "Searches for many words at once in a single pass over the text using a trie with fallback links.",
+  "aliases": [
+   "aho corasick",
+   "multi-pattern search"
+  ],
+  "keywords": [
+   "ahocorasick",
+   "failurelink",
+   "outputlink",
+   "automaton"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Aho–Corasick algorithm",
+    "url": "https://en.wikipedia.org/wiki/Aho%E2%80%93Corasick_algorithm"
+   }
+  ]
+ },
+ {
+  "id": "manacher",
+  "name": "Manacher's algorithm",
+  "area": "Algorithms",
+  "what": "Finds the longest palindromic substring in linear time by reusing mirror information.",
+  "aliases": [
+   "palindrome search"
+  ],
+  "keywords": [
+   "manacher",
+   "palindrome",
+   "radius",
+   "center"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Longest palindromic substring",
+    "url": "https://en.wikipedia.org/wiki/Longest_palindromic_substring"
+   }
+  ]
+ },
+ {
+  "id": "lcs-substring",
+  "name": "Longest common substring",
+  "area": "Algorithms",
+  "what": "Finds the longest run of characters shared by two strings, often via suffix structures or dynamic programming.",
+  "aliases": [],
+  "keywords": [
+   "longestcommonsubstring",
+   "commonsub"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Longest common substring",
+    "url": "https://en.wikipedia.org/wiki/Longest_common_substring"
+   }
+  ]
+ },
+ {
+  "id": "myers-diff",
+  "name": "Myers diff",
+  "area": "Algorithms",
+  "what": "The algorithm behind most text diff tools and git diff, finding a shortest list of line edits between two files.",
+  "aliases": [
+   "diff",
+   "git diff",
+   "unified diff"
+  ],
+  "keywords": [
+   "diff",
+   "myers",
+   "hunk",
+   "patch",
+   "edits"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Diff",
+    "url": "https://en.wikipedia.org/wiki/Diff"
+   },
+   {
+    "title": "Wikipedia: Myers diff algorithm",
+    "url": "https://en.wikipedia.org/wiki/Myers_diff_algorithm"
+   }
+  ]
+ },
+ {
+  "id": "three-way-merge",
+  "name": "Three-way merge",
+  "area": "Algorithms",
+  "what": "Combines two edited versions of a file by comparing both to their common ancestor, as in git merge.",
+  "aliases": [
+   "merge conflict",
+   "diff3"
+  ],
+  "keywords": [
+   "threeway",
+   "merge",
+   "base",
+   "conflict",
+   "ours",
+   "theirs"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Merge (version control)",
+    "url": "https://en.wikipedia.org/wiki/Merge_(version_control)"
+   }
+  ]
+ },
+ {
+  "id": "fuzzy-matching",
+  "name": "Fuzzy string matching",
+  "area": "Algorithms",
+  "what": "Finds text that is close to, but not exactly, a query, tolerating typos. Used in search boxes and command palettes.",
+  "aliases": [
+   "approximate string matching",
+   "fuzzy search"
+  ],
+  "keywords": [
+   "fuzzy",
+   "fuzzysearch",
+   "fuzzymatch",
+   "similarity",
+   "score"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Approximate string matching",
+    "url": "https://en.wikipedia.org/wiki/Approximate_string_matching"
+   }
+  ]
+ },
+ {
+  "id": "jaro-winkler",
+  "name": "Jaro-Winkler similarity",
+  "area": "Algorithms",
+  "what": "Scores how alike two short strings are, giving extra credit for a shared beginning. Good for names.",
+  "aliases": [],
+  "keywords": [
+   "jaro",
+   "winkler",
+   "jarowinkler"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Jaro–Winkler distance",
+    "url": "https://en.wikipedia.org/wiki/Jaro%E2%80%93Winkler_distance"
+   }
+  ]
+ },
+ {
+  "id": "n-gram",
+  "name": "N-grams",
+  "area": "Algorithms",
+  "what": "Overlapping chunks of n characters or words, used for fuzzy search, language models and text similarity.",
+  "aliases": [
+   "bigram",
+   "trigram",
+   "shingling"
+  ],
+  "keywords": [
+   "ngram",
+   "bigram",
+   "trigram",
+   "shingle"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: N-gram",
+    "url": "https://en.wikipedia.org/wiki/N-gram"
+   }
+  ]
+ },
+ {
+  "id": "soundex",
+  "name": "Phonetic matching",
+  "area": "Algorithms",
+  "what": "Encodes words by how they sound so spellings like Smith and Smyth match. Soundex and Metaphone are common.",
+  "aliases": [
+   "soundex",
+   "metaphone"
+  ],
+  "keywords": [
+   "soundex",
+   "metaphone",
+   "phonetic"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Soundex",
+    "url": "https://en.wikipedia.org/wiki/Soundex"
+   }
+  ]
+ },
+ {
+  "id": "regex-engine",
+  "name": "Regular expression engines",
+  "area": "Algorithms",
+  "what": "Programs that match text patterns by compiling them into automata, either backtracking or finite-state.",
+  "aliases": [
+   "regex",
+   "regexp",
+   "regular expressions"
+  ],
+  "keywords": [
+   "regex",
+   "regexp",
+   "matchpattern",
+   "compile",
+   "backref"
+  ],
+  "apis": [
+   "\\bnew RegExp\\(|re\\.compile\\("
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Regular expression",
+    "url": "https://en.wikipedia.org/wiki/Regular_expression"
+   }
+  ]
+ },
+ {
+  "id": "nfa-dfa",
+  "name": "NFA and DFA",
+  "area": "Algorithms",
+  "what": "Finite automata that read input symbol by symbol; NFAs may branch, DFAs never do. They power regex and lexers.",
+  "aliases": [
+   "finite automaton",
+   "nondeterministic automaton"
+  ],
+  "keywords": [
+   "nfa",
+   "dfa",
+   "transition",
+   "epsilon",
+   "automaton"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Nondeterministic finite automaton",
+    "url": "https://en.wikipedia.org/wiki/Nondeterministic_finite_automaton"
+   },
+   {
+    "title": "Wikipedia: Deterministic finite automaton",
+    "url": "https://en.wikipedia.org/wiki/Deterministic_finite_automaton"
+   }
+  ]
+ },
+ {
+  "id": "thompson-construction",
+  "name": "Thompson's construction",
+  "area": "Algorithms",
+  "what": "Converts a regular expression into an NFA piece by piece, the classic way to build a regex engine.",
+  "aliases": [],
+  "keywords": [
+   "thompson",
+   "nfafragment",
+   "epsilonclosure"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Thompson's construction",
+    "url": "https://en.wikipedia.org/wiki/Thompson's_construction"
+   }
+  ]
+ },
+ {
+  "id": "tokenizer",
+  "name": "Tokenizer",
+  "area": "Algorithms",
+  "what": "Breaks text or code into meaningful pieces such as words, numbers and symbols, the first step of parsing or search.",
+  "aliases": [
+   "lexer",
+   "scanner",
+   "tokenization"
+  ],
+  "keywords": [
+   "tokenize",
+   "lexer",
+   "token",
+   "scan",
+   "lex"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Lexical analysis",
+    "url": "https://en.wikipedia.org/wiki/Lexical_analysis"
+   }
+  ]
+ },
+ {
+  "id": "recursive-descent",
+  "name": "Recursive descent parsing",
+  "area": "Algorithms",
+  "what": "A hand-written parser style where each grammar rule is a function that calls the others to read input.",
+  "aliases": [
+   "parser",
+   "top-down parsing"
+  ],
+  "keywords": [
+   "parse",
+   "parseexpr",
+   "recursivedescent",
+   "peek",
+   "expect"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Recursive descent parser",
+    "url": "https://en.wikipedia.org/wiki/Recursive_descent_parser"
+   }
+  ]
+ },
+ {
+  "id": "pratt-parser",
+  "name": "Pratt parsing",
+  "area": "Algorithms",
+  "what": "A compact way to parse expressions with operator precedence using binding power per token.",
+  "aliases": [
+   "precedence climbing"
+  ],
+  "keywords": [
+   "pratt",
+   "bindingpower",
+   "precedence",
+   "nud",
+   "led"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Operator-precedence parser",
+    "url": "https://en.wikipedia.org/wiki/Operator-precedence_parser"
+   }
+  ]
+ },
+ {
+  "id": "shunting-yard",
+  "name": "Shunting-yard algorithm",
+  "area": "Algorithms",
+  "what": "Turns infix expressions like 1 + 2 * 3 into postfix form using a stack, respecting operator precedence.",
+  "aliases": [],
+  "keywords": [
+   "shuntingyard",
+   "postfix",
+   "rpn",
+   "operatorstack"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Shunting yard algorithm",
+    "url": "https://en.wikipedia.org/wiki/Shunting_yard_algorithm"
+   }
+  ]
+ },
+ {
+  "id": "abstract-syntax-tree",
+  "name": "Abstract syntax tree",
+  "area": "Data structures",
+  "what": "A tree representing the structure of code or an expression after parsing, which tools then analyse or transform.",
+  "aliases": [
+   "ast"
+  ],
+  "keywords": [
+   "ast",
+   "node",
+   "visitor",
+   "parsetree"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Abstract syntax tree",
+    "url": "https://en.wikipedia.org/wiki/Abstract_syntax_tree"
+   }
+  ]
+ },
+ {
+  "id": "lr-parsing",
+  "name": "LR and LALR parsing",
+  "area": "Algorithms",
+  "what": "Bottom-up parsing used by parser generators like yacc and bison, built from tables derived from a grammar.",
+  "aliases": [
+   "yacc",
+   "bison",
+   "lalr"
+  ],
+  "keywords": [
+   "lalr",
+   "lr1",
+   "shiftreduce",
+   "grammar",
+   "yacc"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: LR parser",
+    "url": "https://en.wikipedia.org/wiki/LR_parser"
+   }
+  ]
+ },
+ {
+  "id": "state-machine",
+  "name": "State machine",
+  "area": "Algorithms",
+  "what": "A model where a system is in one state at a time and moves between states on events. Used for protocols, UIs and parsers.",
+  "aliases": [
+   "fsm",
+   "finite state machine"
+  ],
+  "keywords": [
+   "state",
+   "transition",
+   "fsm",
+   "machine",
+   "event"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Finite-state machine",
+    "url": "https://en.wikipedia.org/wiki/Finite-state_machine"
+   }
+  ]
+ },
+ {
+  "id": "trie-autocomplete",
+  "name": "Autocomplete",
+  "area": "Algorithms",
+  "what": "Suggests completions as someone types, typically using a trie or a sorted prefix index.",
+  "aliases": [
+   "typeahead"
+  ],
+  "keywords": [
+   "autocomplete",
+   "suggest",
+   "prefixsearch",
+   "typeahead"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Autocomplete",
+    "url": "https://en.wikipedia.org/wiki/Autocomplete"
+   }
+  ]
+ },
+ {
+  "id": "inverted-index",
+  "name": "Inverted index",
+  "area": "Data structures",
+  "what": "Maps each word to the documents containing it, which makes full-text search fast. Used by search engines.",
+  "aliases": [
+   "search index"
+  ],
+  "keywords": [
+   "inverted",
+   "postings",
+   "posting",
+   "term",
+   "docid"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Inverted index",
+    "url": "https://en.wikipedia.org/wiki/Inverted_index"
+   }
+  ]
+ },
+ {
+  "id": "tf-idf",
+  "name": "TF-IDF",
+  "area": "Algorithms",
+  "what": "Scores how important a word is to a document by weighing how often it appears against how common it is overall.",
+  "aliases": [
+   "tfidf",
+   "term frequency"
+  ],
+  "keywords": [
+   "tfidf",
+   "idf",
+   "termfreq",
+   "docfreq"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Tf–idf",
+    "url": "https://en.wikipedia.org/wiki/Tf%E2%80%93idf"
+   }
+  ]
+ },
+ {
+  "id": "bm25",
+  "name": "BM25",
+  "area": "Algorithms",
+  "what": "A ranking formula for search results that improves on TF-IDF with length normalisation. Default in many search engines.",
+  "aliases": [
+   "okapi bm25"
+  ],
+  "keywords": [
+   "bm25",
+   "k1",
+   "fieldlength",
+   "avgdl"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Okapi BM25",
+    "url": "https://en.wikipedia.org/wiki/Okapi_BM25"
+   }
+  ]
+ },
+ {
+  "id": "ranking",
+  "name": "Ranking",
+  "area": "Algorithms",
+  "what": "Ordering results by a score so the most relevant or important appear first.",
+  "aliases": [
+   "scoring",
+   "relevance"
+  ],
+  "keywords": [
+   "rank",
+   "score",
+   "relevance",
+   "sortbyscore"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Learning to rank",
+    "url": "https://en.wikipedia.org/wiki/Learning_to_rank"
+   }
+  ]
+ },
+ {
+  "id": "pagerank",
+  "name": "PageRank",
+  "area": "Algorithms",
+  "what": "Scores nodes by how many important nodes link to them, originally to rank web pages for search.",
+  "aliases": [
+   "page rank"
+  ],
+  "keywords": [
+   "pagerank",
+   "damping",
+   "rank",
+   "links",
+   "iteration"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: PageRank",
+    "url": "https://en.wikipedia.org/wiki/PageRank"
+   }
+  ]
+ },
+ {
+  "id": "hits-algorithm",
+  "name": "HITS algorithm",
+  "area": "Algorithms",
+  "what": "Scores pages as hubs or authorities according to who links to whom, a cousin of PageRank.",
+  "aliases": [
+   "hubs and authorities"
+  ],
+  "keywords": [
+   "hits",
+   "hub",
+   "authority"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: HITS algorithm",
+    "url": "https://en.wikipedia.org/wiki/HITS_algorithm"
+   }
+  ]
+ },
+ {
+  "id": "centrality",
+  "name": "Graph centrality",
+  "area": "Algorithms",
+  "what": "Measures how important a node is in a network, by connections, closeness or position on shortest paths.",
+  "aliases": [
+   "betweenness",
+   "closeness",
+   "degree centrality"
+  ],
+  "keywords": [
+   "centrality",
+   "betweenness",
+   "closeness",
+   "degree"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Centrality",
+    "url": "https://en.wikipedia.org/wiki/Centrality"
+   }
+  ]
+ },
+ {
+  "id": "cosine-similarity",
+  "name": "Cosine similarity",
+  "area": "Algorithms",
+  "what": "Compares two lists of numbers by the angle between them, ignoring size. Widely used for text and embedding similarity.",
+  "aliases": [
+   "cosine distance"
+  ],
+  "keywords": [
+   "cosine",
+   "dot",
+   "norm",
+   "similarity"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Cosine similarity",
+    "url": "https://en.wikipedia.org/wiki/Cosine_similarity"
+   }
+  ]
+ },
+ {
+  "id": "jaccard",
+  "name": "Jaccard similarity",
+  "area": "Algorithms",
+  "what": "Measures overlap of two sets as shared items divided by total distinct items.",
+  "aliases": [
+   "jaccard index"
+  ],
+  "keywords": [
+   "jaccard",
+   "intersection",
+   "union",
+   "overlap"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Jaccard index",
+    "url": "https://en.wikipedia.org/wiki/Jaccard_index"
+   }
+  ]
+ },
+ {
+  "id": "euclidean-distance",
+  "name": "Distance metrics",
+  "area": "Math",
+  "what": "Formulas to measure how far apart two points or vectors are, such as Euclidean and Manhattan distance.",
+  "aliases": [
+   "euclidean",
+   "manhattan",
+   "l2"
+  ],
+  "keywords": [
+   "euclidean",
+   "manhattan",
+   "l2",
+   "distance",
+   "hypot"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Euclidean distance",
+    "url": "https://en.wikipedia.org/wiki/Euclidean_distance"
+   },
+   {
+    "title": "Wikipedia: Taxicab geometry",
+    "url": "https://en.wikipedia.org/wiki/Taxicab_geometry"
+   }
+  ]
+ },
+ {
+  "id": "nearest-neighbor",
+  "name": "Nearest neighbour search",
+  "area": "Algorithms",
+  "what": "Finds the stored items most similar to a query, exactly or approximately, e.g. with HNSW graphs or k-d trees.",
+  "aliases": [
+   "knn",
+   "ann",
+   "hnsw"
+  ],
+  "keywords": [
+   "knn",
+   "nearest",
+   "neighbors",
+   "hnsw",
+   "faiss",
+   "annoy"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: K-nearest neighbors algorithm",
+    "url": "https://en.wikipedia.org/wiki/K-nearest_neighbors_algorithm"
+   },
+   {
+    "title": "Wikipedia: Nearest neighbor search",
+    "url": "https://en.wikipedia.org/wiki/Nearest_neighbor_search"
+   }
+  ]
+ },
+ {
+  "id": "k-means",
+  "name": "k-means clustering",
+  "area": "Algorithms",
+  "what": "Groups points into k clusters by repeatedly assigning points to the nearest centre and moving centres to the average.",
+  "aliases": [
+   "kmeans"
+  ],
+  "keywords": [
+   "kmeans",
+   "centroid",
+   "cluster",
+   "assign"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: K-means clustering",
+    "url": "https://en.wikipedia.org/wiki/K-means_clustering"
+   }
+  ]
+ },
+ {
+  "id": "dbscan",
+  "name": "DBSCAN",
+  "area": "Algorithms",
+  "what": "Clusters points by density, finding groups of any shape and marking isolated points as noise.",
+  "aliases": [],
+  "keywords": [
+   "dbscan",
+   "eps",
+   "minpts",
+   "noise",
+   "core"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: DBSCAN",
+    "url": "https://en.wikipedia.org/wiki/DBSCAN"
+   }
+  ]
+ },
+ {
+  "id": "hierarchical-clustering",
+  "name": "Hierarchical clustering",
+  "area": "Algorithms",
+  "what": "Builds a tree of clusters by repeatedly merging the two closest groups, showing structure at every scale.",
+  "aliases": [
+   "agglomerative clustering",
+   "dendrogram"
+  ],
+  "keywords": [
+   "hierarchical",
+   "agglomerative",
+   "dendrogram",
+   "linkage"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Hierarchical clustering",
+    "url": "https://en.wikipedia.org/wiki/Hierarchical_clustering"
+   }
+  ]
+ },
+ {
+  "id": "community-detection",
+  "name": "Community detection",
+  "area": "Algorithms",
+  "what": "Finds tightly connected groups inside a network, such as modules in a codebase or friend circles.",
+  "aliases": [
+   "louvain",
+   "label propagation",
+   "modularity"
+  ],
+  "keywords": [
+   "community",
+   "louvain",
+   "modularity",
+   "leiden",
+   "labelpropagation"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Community structure",
+    "url": "https://en.wikipedia.org/wiki/Community_structure"
+   },
+   {
+    "title": "Wikipedia: Louvain method",
+    "url": "https://en.wikipedia.org/wiki/Louvain_method"
+   }
+  ]
+ },
+ {
+  "id": "spectral-clustering",
+  "name": "Spectral clustering",
+  "area": "Algorithms",
+  "what": "Clusters nodes using the eigenvectors of a graph matrix, good when groups are not round blobs.",
+  "aliases": [],
+  "keywords": [
+   "spectral",
+   "laplacian",
+   "eigenvector"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Spectral clustering",
+    "url": "https://en.wikipedia.org/wiki/Spectral_clustering"
+   }
+  ]
+ },
+ {
+  "id": "lru",
+  "name": "LRU cache",
+  "area": "Data structures",
+  "what": "Keeps the most recently used items and evicts the one unused for the longest time when full.",
+  "aliases": [
+   "least recently used",
+   "lru cache"
+  ],
+  "keywords": [
+   "lru",
+   "evict",
+   "recent",
+   "cachemap",
+   "touch"
+  ],
+  "apis": [
+   "functools\\.lru_cache\\b"
+  ],
+  "imports": [
+   "lru-cache"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Cache replacement policies",
+    "url": "https://en.wikipedia.org/wiki/Cache_replacement_policies"
+   }
+  ]
+ },
+ {
+  "id": "lfu",
+  "name": "LFU cache",
+  "area": "Data structures",
+  "what": "Evicts the item used the fewest times, keeping frequently requested data in memory.",
+  "aliases": [
+   "least frequently used"
+  ],
+  "keywords": [
+   "lfu",
+   "freq",
+   "evict",
+   "frequency"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Cache replacement policies",
+    "url": "https://en.wikipedia.org/wiki/Cache_replacement_policies"
+   }
+  ]
+ },
+ {
+  "id": "arc-cache",
+  "name": "ARC cache",
+  "area": "Data structures",
+  "what": "An adaptive cache policy that balances recent and frequent items, adjusting itself to the workload.",
+  "aliases": [
+   "adaptive replacement cache",
+   "2q"
+  ],
+  "keywords": [
+   "arc",
+   "ghostlist",
+   "t1",
+   "t2",
+   "adaptive"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Adaptive replacement cache",
+    "url": "https://en.wikipedia.org/wiki/Adaptive_replacement_cache"
+   }
+  ]
+ },
+ {
+  "id": "fifo-cache",
+  "name": "FIFO and clock cache",
+  "area": "Data structures",
+  "what": "Simple eviction policies: remove the oldest entry, or sweep a clock hand that gives each entry a second chance.",
+  "aliases": [
+   "clock algorithm",
+   "second chance"
+  ],
+  "keywords": [
+   "clockhand",
+   "fifo",
+   "secondchance",
+   "refbit"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Page replacement algorithm",
+    "url": "https://en.wikipedia.org/wiki/Page_replacement_algorithm"
+   }
+  ]
+ },
+ {
+  "id": "ttl-cache",
+  "name": "TTL expiry",
+  "area": "Data structures",
+  "what": "Entries expire after a set time-to-live so cached data does not go stale.",
+  "aliases": [
+   "time to live",
+   "expiry"
+  ],
+  "keywords": [
+   "ttl",
+   "expire",
+   "expiry",
+   "maxage",
+   "expiresat"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Time to live",
+    "url": "https://en.wikipedia.org/wiki/Time_to_live"
+   }
+  ]
+ },
+ {
+  "id": "cache-aside",
+  "name": "Cache strategies",
+  "area": "Algorithms",
+  "what": "Patterns for using a cache in front of a slower store: read-through, write-through, write-back and cache-aside.",
+  "aliases": [
+   "write-through",
+   "write-back"
+  ],
+  "keywords": [
+   "cacheaside",
+   "writethrough",
+   "writeback",
+   "readthrough"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Cache (computing)",
+    "url": "https://en.wikipedia.org/wiki/Cache_(computing)"
+   }
+  ]
+ },
+ {
+  "id": "belady",
+  "name": "Belady's optimal policy",
+  "area": "Algorithms",
+  "what": "The ideal cache eviction rule that discards the item needed furthest in the future, used as a benchmark.",
+  "aliases": [],
+  "keywords": [
+   "belady",
+   "optimal",
+   "furthestfuture"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Page replacement algorithm",
+    "url": "https://en.wikipedia.org/wiki/Page_replacement_algorithm"
+   }
+  ]
+ },
+ {
+  "id": "round-robin",
+  "name": "Round robin",
+  "area": "Algorithms",
+  "what": "Gives each task or server an equal turn in order, a simple fair scheduling and load balancing rule.",
+  "aliases": [],
+  "keywords": [
+   "roundrobin",
+   "turn",
+   "rotate",
+   "nextindex"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Round-robin scheduling",
+    "url": "https://en.wikipedia.org/wiki/Round-robin_scheduling"
+   }
+  ]
+ },
+ {
+  "id": "priority-scheduling",
+  "name": "Priority scheduling",
+  "area": "Algorithms",
+  "what": "Runs the highest-priority job first, often with aging so low priority work still eventually runs.",
+  "aliases": [
+   "shortest job first",
+   "sjf"
+  ],
+  "keywords": [
+   "priority",
+   "schedule",
+   "aging",
+   "sjf"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Scheduling (computing)",
+    "url": "https://en.wikipedia.org/wiki/Scheduling_(computing)"
+   }
+  ]
+ },
+ {
+  "id": "fair-queuing",
+  "name": "Weighted fair queuing",
+  "area": "Algorithms",
+  "what": "Shares a resource among flows in proportion to weights, so no single user hogs capacity.",
+  "aliases": [
+   "wfq",
+   "fair share"
+  ],
+  "keywords": [
+   "fairqueue",
+   "weighted",
+   "virtualtime",
+   "share"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Weighted fair queueing",
+    "url": "https://en.wikipedia.org/wiki/Weighted_fair_queueing"
+   }
+  ]
+ },
+ {
+  "id": "token-bucket",
+  "name": "Token bucket",
+  "area": "Algorithms",
+  "what": "A rate limiter that adds tokens over time and spends one per request, allowing short bursts but a steady average.",
+  "aliases": [
+   "rate limiter"
+  ],
+  "keywords": [
+   "tokenbucket",
+   "tokens",
+   "refill",
+   "ratelimit",
+   "burst"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Token bucket",
+    "url": "https://en.wikipedia.org/wiki/Token_bucket"
+   }
+  ]
+ },
+ {
+  "id": "leaky-bucket",
+  "name": "Leaky bucket",
+  "area": "Algorithms",
+  "what": "A rate limiter that drains requests at a fixed speed, smoothing bursts into a steady flow.",
+  "aliases": [],
+  "keywords": [
+   "leakybucket",
+   "leak",
+   "drain",
+   "bucket"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Leaky bucket",
+    "url": "https://en.wikipedia.org/wiki/Leaky_bucket"
+   }
+  ]
+ },
+ {
+  "id": "sliding-window-rate-limit",
+  "name": "Sliding window rate limit",
+  "area": "Algorithms",
+  "what": "Limits requests by counting them over a moving time window rather than fixed calendar slots.",
+  "aliases": [
+   "fixed window counter"
+  ],
+  "keywords": [
+   "slidingwindow",
+   "windowcount",
+   "ratelimit",
+   "timestamps"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Rate limiting",
+    "url": "https://en.wikipedia.org/wiki/Rate_limiting"
+   }
+  ]
+ },
+ {
+  "id": "exponential-backoff",
+  "name": "Exponential backoff",
+  "area": "Algorithms",
+  "what": "Waits longer after each failed attempt, often with random jitter, to avoid overloading a struggling service.",
+  "aliases": [
+   "retry with jitter"
+  ],
+  "keywords": [
+   "backoff",
+   "retry",
+   "jitter",
+   "attempt",
+   "delay"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Exponential backoff",
+    "url": "https://en.wikipedia.org/wiki/Exponential_backoff"
+   }
+  ]
+ },
+ {
+  "id": "circuit-breaker",
+  "name": "Circuit breaker",
+  "area": "Algorithms",
+  "what": "Stops calling a failing service for a while so failures do not pile up, then tests whether it recovered.",
+  "aliases": [],
+  "keywords": [
+   "circuitbreaker",
+   "halfopen",
+   "tripped",
+   "failurethreshold"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Circuit breaker design pattern",
+    "url": "https://en.wikipedia.org/wiki/Circuit_breaker_design_pattern"
+   }
+  ]
+ },
+ {
+  "id": "load-balancing",
+  "name": "Load balancing algorithms",
+  "area": "Algorithms",
+  "what": "Rules for spreading requests over servers, such as least connections, round robin or hashing.",
+  "aliases": [
+   "least connections"
+  ],
+  "keywords": [
+   "loadbalance",
+   "upstream",
+   "leastconn",
+   "backend",
+   "weight"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Load balancing (computing)",
+    "url": "https://en.wikipedia.org/wiki/Load_balancing_(computing)"
+   }
+  ]
+ },
+ {
+  "id": "raft-consensus",
+  "name": "Consensus (Raft and Paxos)",
+  "area": "Algorithms",
+  "what": "Protocols that let several machines agree on one value or log even when some fail. Used in databases and coordination services.",
+  "aliases": [
+   "raft",
+   "paxos",
+   "leader election"
+  ],
+  "keywords": [
+   "raft",
+   "paxos",
+   "leader",
+   "quorum",
+   "term",
+   "consensus"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Raft (algorithm)",
+    "url": "https://en.wikipedia.org/wiki/Raft_(algorithm)"
+   },
+   {
+    "title": "Wikipedia: Paxos (computer science)",
+    "url": "https://en.wikipedia.org/wiki/Paxos_(computer_science)"
+   }
+  ]
+ },
+ {
+  "id": "gossip-protocol",
+  "name": "Gossip protocol",
+  "area": "Algorithms",
+  "what": "Nodes spread information by repeatedly telling a few random peers, so news reaches everyone quickly and robustly.",
+  "aliases": [
+   "epidemic protocol"
+  ],
+  "keywords": [
+   "gossip",
+   "peers",
+   "rumor",
+   "fanout"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Gossip protocol",
+    "url": "https://en.wikipedia.org/wiki/Gossip_protocol"
+   }
+  ]
+ },
+ {
+  "id": "vector-clock",
+  "name": "Vector clocks",
+  "area": "Data structures",
+  "what": "Per-node counters that tell whether one event happened before another or they were concurrent in a distributed system.",
+  "aliases": [
+   "lamport clock",
+   "logical clock"
+  ],
+  "keywords": [
+   "vectorclock",
+   "lamport",
+   "happensbefore",
+   "logicalclock"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Vector clock",
+    "url": "https://en.wikipedia.org/wiki/Vector_clock"
+   },
+   {
+    "title": "Wikipedia: Lamport timestamp",
+    "url": "https://en.wikipedia.org/wiki/Lamport_timestamp"
+   }
+  ]
+ },
+ {
+  "id": "crdt",
+  "name": "CRDTs",
+  "area": "Data structures",
+  "what": "Data types that can be edited on many devices at once and always merge to the same result. Used in collaborative editing.",
+  "aliases": [
+   "conflict-free replicated data type",
+   "operational transform"
+  ],
+  "keywords": [
+   "crdt",
+   "merge",
+   "replica",
+   "gcounter",
+   "lww"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Conflict-free replicated data type",
+    "url": "https://en.wikipedia.org/wiki/Conflict-free_replicated_data_type"
+   }
+  ]
+ },
+ {
+  "id": "merkle-tree",
+  "name": "Merkle tree",
+  "area": "Data structures",
+  "what": "A tree of hashes where each parent hashes its children, letting you verify large data cheaply. Used in git and blockchains.",
+  "aliases": [
+   "hash tree"
+  ],
+  "keywords": [
+   "merkle",
+   "roothash",
+   "proof",
+   "leafhash"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Merkle tree",
+    "url": "https://en.wikipedia.org/wiki/Merkle_tree"
+   }
+  ]
+ },
+ {
+  "id": "blockchain",
+  "name": "Blockchain",
+  "area": "Data structures",
+  "what": "A chain of blocks where each includes the hash of the previous, making past records tamper-evident.",
+  "aliases": [
+   "hash chain"
+  ],
+  "keywords": [
+   "block",
+   "prevhash",
+   "chain",
+   "nonce",
+   "ledger"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Blockchain",
+    "url": "https://en.wikipedia.org/wiki/Blockchain"
+   }
+  ]
+ },
+ {
+  "id": "persistent-data-structure",
+  "name": "Persistent data structures",
+  "area": "Data structures",
+  "what": "Structures that keep old versions when changed, sharing unchanged parts. Common in functional languages and undo history.",
+  "aliases": [
+   "immutable data",
+   "structural sharing"
+  ],
+  "keywords": [
+   "immutable",
+   "persistent",
+   "structuralsharing",
+   "hamt",
+   "immer"
+  ],
+  "imports": [
+   "immutable",
+   "immer"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Persistent data structure",
+    "url": "https://en.wikipedia.org/wiki/Persistent_data_structure"
+   }
+  ]
+ },
+ {
+  "id": "hamt",
+  "name": "Hash array mapped trie",
+  "area": "Data structures",
+  "what": "An efficient immutable hash map built from a trie of hash bits. Used by Clojure, Scala and Immutable.js.",
+  "aliases": [
+   "hamt"
+  ],
+  "keywords": [
+   "hamt",
+   "bitmapindexed",
+   "trienode"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Hash array mapped trie",
+    "url": "https://en.wikipedia.org/wiki/Hash_array_mapped_trie"
+   }
+  ]
+ },
+ {
+  "id": "copy-on-write",
+  "name": "Copy-on-write",
+  "area": "Algorithms",
+  "what": "Shares data between users until someone modifies it, and only then makes a private copy to save memory.",
+  "aliases": [
+   "cow"
+  ],
+  "keywords": [
+   "copyonwrite",
+   "cow",
+   "clone",
+   "fork"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Copy-on-write",
+    "url": "https://en.wikipedia.org/wiki/Copy-on-write"
+   }
+  ]
+ },
+ {
+  "id": "event-sourcing",
+  "name": "Event sourcing",
+  "area": "Algorithms",
+  "what": "Stores every change as an event and rebuilds current state by replaying them, giving a full history.",
+  "aliases": [
+   "append-only log",
+   "write-ahead log"
+  ],
+  "keywords": [
+   "eventsource",
+   "eventstore",
+   "replay",
+   "wal",
+   "appendlog"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Event store",
+    "url": "https://en.wikipedia.org/wiki/Event_store"
+   },
+   {
+    "title": "Wikipedia: Write-ahead logging",
+    "url": "https://en.wikipedia.org/wiki/Write-ahead_logging"
+   }
+  ]
+ },
+ {
+  "id": "huffman",
+  "name": "Huffman coding",
+  "area": "Algorithms",
+  "what": "Assigns shorter bit codes to frequent symbols, compressing data without loss. Part of DEFLATE and JPEG.",
+  "aliases": [
+   "huffman tree"
+  ],
+  "keywords": [
+   "huffman",
+   "codes",
+   "freqtable",
+   "prefixcode"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Huffman coding",
+    "url": "https://en.wikipedia.org/wiki/Huffman_coding"
+   }
+  ]
+ },
+ {
+  "id": "lz77",
+  "name": "LZ77 and DEFLATE",
+  "area": "Algorithms",
+  "what": "Compresses data by replacing repeats with pointers to earlier copies. DEFLATE, used by gzip and zip, builds on it.",
+  "aliases": [
+   "deflate",
+   "gzip",
+   "zlib",
+   "lz4",
+   "snappy"
+  ],
+  "keywords": [
+   "lz77",
+   "deflate",
+   "window",
+   "backref",
+   "zlib",
+   "gzip"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: LZ77 and LZ78",
+    "url": "https://en.wikipedia.org/wiki/LZ77_and_LZ78"
+   },
+   {
+    "title": "Wikipedia: Deflate",
+    "url": "https://en.wikipedia.org/wiki/Deflate"
+   }
+  ],
+  "apis": [
+   "zlib\\.",
+   "gzip\\."
+  ]
+ },
+ {
+  "id": "lzw",
+  "name": "LZW",
+  "area": "Algorithms",
+  "what": "A compression method that builds a dictionary of seen sequences as it reads. Used in GIF.",
+  "aliases": [
+   "lempel-ziv-welch"
+  ],
+  "keywords": [
+   "lzw",
+   "dictionary",
+   "codeword",
+   "gif"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Lempel–Ziv–Welch",
+    "url": "https://en.wikipedia.org/wiki/Lempel%E2%80%93Ziv%E2%80%93Welch"
+   }
+  ]
+ },
+ {
+  "id": "run-length-encoding",
+  "name": "Run-length encoding",
+  "area": "Algorithms",
+  "what": "Compresses repeated values by storing a count and the value, e.g. AAAA becomes 4A.",
+  "aliases": [
+   "rle"
+  ],
+  "keywords": [
+   "rle",
+   "runlength",
+   "runs",
+   "count"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Run-length encoding",
+    "url": "https://en.wikipedia.org/wiki/Run-length_encoding"
+   }
+  ]
+ },
+ {
+  "id": "delta-encoding",
+  "name": "Delta encoding",
+  "area": "Algorithms",
+  "what": "Stores differences between neighbouring values instead of the values themselves, which are often smaller and compress better.",
+  "aliases": [
+   "delta compression"
+  ],
+  "keywords": [
+   "delta",
+   "diffs",
+   "deltaencode",
+   "gap"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Delta encoding",
+    "url": "https://en.wikipedia.org/wiki/Delta_encoding"
+   }
+  ]
+ },
+ {
+  "id": "varint",
+  "name": "Variable-length integers",
+  "area": "Algorithms",
+  "what": "Encodes small numbers in fewer bytes by using a continuation bit. Used in Protocol Buffers and many file formats.",
+  "aliases": [
+   "varint",
+   "leb128",
+   "protobuf varint"
+  ],
+  "keywords": [
+   "varint",
+   "leb128",
+   "continuation",
+   "zigzag"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Variable-length quantity",
+    "url": "https://en.wikipedia.org/wiki/Variable-length_quantity"
+   },
+   {
+    "title": "Wikipedia: LEB128",
+    "url": "https://en.wikipedia.org/wiki/LEB128"
+   }
+  ]
+ },
+ {
+  "id": "arithmetic-coding",
+  "name": "Arithmetic coding",
+  "area": "Algorithms",
+  "what": "Compresses a message into a single fraction using symbol probabilities, beating Huffman on skewed data.",
+  "aliases": [
+   "range coding",
+   "ans"
+  ],
+  "keywords": [
+   "arithmeticcoding",
+   "rangecoder",
+   "probability",
+   "ans"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Arithmetic coding",
+    "url": "https://en.wikipedia.org/wiki/Arithmetic_coding"
+   }
+  ]
+ },
+ {
+  "id": "bwt",
+  "name": "Burrows-Wheeler transform",
+  "area": "Algorithms",
+  "what": "Rearranges text so similar characters cluster together, making it very compressible. Used in bzip2.",
+  "aliases": [
+   "bzip2"
+  ],
+  "keywords": [
+   "bwt",
+   "burrows",
+   "wheeler",
+   "bzip2"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Burrows–Wheeler transform",
+    "url": "https://en.wikipedia.org/wiki/Burrows%E2%80%93Wheeler_transform"
+   }
+  ]
+ },
+ {
+  "id": "dictionary-compression",
+  "name": "Zstandard and Brotli",
+  "area": "Algorithms",
+  "what": "Modern general-purpose compressors that balance speed and size, often using trained dictionaries.",
+  "aliases": [
+   "zstd",
+   "brotli"
+  ],
+  "keywords": [
+   "zstd",
+   "brotli",
+   "compresslevel"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Zstd",
+    "url": "https://en.wikipedia.org/wiki/Zstd"
+   },
+   {
+    "title": "Wikipedia: Brotli",
+    "url": "https://en.wikipedia.org/wiki/Brotli"
+   }
+  ]
+ },
+ {
+  "id": "base64",
+  "name": "Base64 and hex encoding",
+  "area": "Algorithms",
+  "what": "Represents binary data using only text characters so it can travel through text-based systems.",
+  "aliases": [
+   "base64",
+   "hex",
+   "base32"
+  ],
+  "keywords": [
+   "base64",
+   "btoa",
+   "atob",
+   "b64encode",
+   "hexdigest"
+  ],
+  "apis": [
+   "btoa\\(|atob\\(|base64\\.b64"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Base64",
+    "url": "https://en.wikipedia.org/wiki/Base64"
+   }
+  ]
+ },
+ {
+  "id": "utf8",
+  "name": "UTF-8 and Unicode encoding",
+  "area": "Algorithms",
+  "what": "How text characters are turned into bytes. UTF-8 uses one to four bytes per character.",
+  "aliases": [
+   "unicode",
+   "utf-16",
+   "code points"
+  ],
+  "keywords": [
+   "utf8",
+   "codepoint",
+   "utf16",
+   "encode",
+   "decode",
+   "surrogate"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: UTF-8",
+    "url": "https://en.wikipedia.org/wiki/UTF-8"
+   },
+   {
+    "title": "Wikipedia: Unicode",
+    "url": "https://en.wikipedia.org/wiki/Unicode"
+   }
+  ]
+ },
+ {
+  "id": "crc",
+  "name": "CRC checksums",
+  "area": "Algorithms",
+  "what": "A quick checksum that detects accidental changes in data, used in network packets, files and zip archives.",
+  "aliases": [
+   "crc32",
+   "cyclic redundancy check"
+  ],
+  "keywords": [
+   "crc",
+   "crc32",
+   "polynomial",
+   "checksum"
+  ],
+  "imports": [
+   "crc32"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Cyclic redundancy check",
+    "url": "https://en.wikipedia.org/wiki/Cyclic_redundancy_check"
+   }
+  ]
+ },
+ {
+  "id": "adler32",
+  "name": "Adler-32 checksum",
+  "area": "Algorithms",
+  "what": "A fast, simple checksum used in zlib to detect corrupted data.",
+  "aliases": [],
+  "keywords": [
+   "adler32",
+   "adler",
+   "checksum"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Adler-32",
+    "url": "https://en.wikipedia.org/wiki/Adler-32"
+   }
+  ]
+ },
+ {
+  "id": "luhn",
+  "name": "Luhn algorithm",
+  "area": "Algorithms",
+  "what": "A check-digit formula that catches typos in card and ID numbers.",
+  "aliases": [
+   "check digit"
+  ],
+  "keywords": [
+   "luhn",
+   "checkdigit",
+   "modulus10"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Luhn algorithm",
+    "url": "https://en.wikipedia.org/wiki/Luhn_algorithm"
+   }
+  ]
+ },
+ {
+  "id": "error-correction",
+  "name": "Error-correcting codes",
+  "area": "Algorithms",
+  "what": "Adds redundancy so errors in stored or transmitted data can be found and fixed, as in Hamming, Reed-Solomon and QR codes.",
+  "aliases": [
+   "reed-solomon",
+   "hamming code",
+   "parity"
+  ],
+  "keywords": [
+   "reedsolomon",
+   "parity",
+   "ecc",
+   "hamming",
+   "syndrome"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Error correction code",
+    "url": "https://en.wikipedia.org/wiki/Error_correction_code"
+   },
+   {
+    "title": "Wikipedia: Reed–Solomon error correction",
+    "url": "https://en.wikipedia.org/wiki/Reed%E2%80%93Solomon_error_correction"
+   }
+  ]
+ },
+ {
+  "id": "sha-hash",
+  "name": "SHA hashing",
+  "area": "Algorithms",
+  "what": "Cryptographic hash functions that turn any data into a fixed-size fingerprint that is practically impossible to reverse.",
+  "aliases": [
+   "sha-256",
+   "sha256",
+   "sha1",
+   "md5",
+   "cryptographic hash"
+  ],
+  "keywords": [
+   "sha256",
+   "sha1",
+   "md5",
+   "digest",
+   "sha3",
+   "blake2"
+  ],
+  "apis": [
+   "createHash\\(|hashlib\\."
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: SHA-2",
+    "url": "https://en.wikipedia.org/wiki/SHA-2"
+   },
+   {
+    "title": "Wikipedia: Cryptographic hash function",
+    "url": "https://en.wikipedia.org/wiki/Cryptographic_hash_function"
+   }
+  ]
+ },
+ {
+  "id": "hmac",
+  "name": "HMAC",
+  "area": "Algorithms",
+  "what": "Combines a secret key with a hash to prove a message is authentic and unchanged.",
+  "aliases": [
+   "message authentication code",
+   "mac"
+  ],
+  "keywords": [
+   "hmac",
+   "mac",
+   "signature",
+   "secret",
+   "verify"
+  ],
+  "apis": [
+   "createHmac\\(|hmac\\.new\\("
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: HMAC",
+    "url": "https://en.wikipedia.org/wiki/HMAC"
+   }
+  ]
+ },
+ {
+  "id": "password-hashing",
+  "name": "Password hashing",
+  "area": "Algorithms",
+  "what": "Slow, salted hashes such as bcrypt, scrypt and Argon2 that make guessing stored passwords expensive.",
+  "aliases": [
+   "bcrypt",
+   "argon2",
+   "scrypt",
+   "pbkdf2",
+   "salt"
+  ],
+  "keywords": [
+   "bcrypt",
+   "argon2",
+   "scrypt",
+   "pbkdf2",
+   "salt"
+  ],
+  "imports": [
+   "bcrypt",
+   "argon2"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Password hashing",
+    "url": "https://en.wikipedia.org/wiki/Password_hashing"
+   },
+   {
+    "title": "Wikipedia: Key derivation function",
+    "url": "https://en.wikipedia.org/wiki/Key_derivation_function"
+   }
+  ]
+ },
+ {
+  "id": "aes",
+  "name": "AES encryption",
+  "area": "Algorithms",
+  "what": "A widely used symmetric cipher: the same key encrypts and decrypts. Used in HTTPS, disks and files.",
+  "aliases": [
+   "symmetric encryption",
+   "aes-gcm",
+   "chacha20"
+  ],
+  "keywords": [
+   "aes",
+   "gcm",
+   "cipher",
+   "iv",
+   "nonce",
+   "chacha"
+  ],
+  "apis": [
+   "createCipheriv\\("
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Advanced Encryption Standard",
+    "url": "https://en.wikipedia.org/wiki/Advanced_Encryption_Standard"
+   },
+   {
+    "title": "Wikipedia: Galois/Counter Mode",
+    "url": "https://en.wikipedia.org/wiki/Galois/Counter_Mode"
+   }
+  ]
+ },
+ {
+  "id": "rsa",
+  "name": "RSA",
+  "area": "Algorithms",
+  "what": "Public-key encryption and signing based on the difficulty of factoring large numbers.",
+  "aliases": [
+   "public key cryptography",
+   "asymmetric encryption"
+  ],
+  "keywords": [
+   "rsa",
+   "publickey",
+   "privatekey",
+   "modulus",
+   "keypair"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: RSA cryptosystem",
+    "url": "https://en.wikipedia.org/wiki/RSA_cryptosystem"
+   },
+   {
+    "title": "Wikipedia: Public-key cryptography",
+    "url": "https://en.wikipedia.org/wiki/Public-key_cryptography"
+   }
+  ]
+ },
+ {
+  "id": "elliptic-curve",
+  "name": "Elliptic curve cryptography",
+  "area": "Algorithms",
+  "what": "Public-key cryptography with short keys, used for modern signatures and key exchange such as ECDSA and Ed25519.",
+  "aliases": [
+   "ecdsa",
+   "ed25519",
+   "ecdh",
+   "curve25519"
+  ],
+  "keywords": [
+   "ecdsa",
+   "ed25519",
+   "curve25519",
+   "secp256k1",
+   "ecdh"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Elliptic-curve cryptography",
+    "url": "https://en.wikipedia.org/wiki/Elliptic-curve_cryptography"
+   },
+   {
+    "title": "Wikipedia: EdDSA",
+    "url": "https://en.wikipedia.org/wiki/EdDSA"
+   }
+  ]
+ },
+ {
+  "id": "diffie-hellman",
+  "name": "Diffie-Hellman key exchange",
+  "area": "Algorithms",
+  "what": "Lets two parties agree on a shared secret over an open channel, the basis of secure connections.",
+  "aliases": [
+   "key exchange"
+  ],
+  "keywords": [
+   "diffiehellman",
+   "dh",
+   "ecdh",
+   "sharedsecret"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Diffie–Hellman key exchange",
+    "url": "https://en.wikipedia.org/wiki/Diffie%E2%80%93Hellman_key_exchange"
+   }
+  ]
+ },
+ {
+  "id": "digital-signature",
+  "name": "Digital signatures",
+  "area": "Algorithms",
+  "what": "Proves who created data and that it was not altered, using a private key to sign and a public key to verify.",
+  "aliases": [
+   "signature verification"
+  ],
+  "keywords": [
+   "sign",
+   "verify",
+   "signature",
+   "publickey"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Digital signature",
+    "url": "https://en.wikipedia.org/wiki/Digital_signature"
+   }
+  ]
+ },
+ {
+  "id": "jwt-signing",
+  "name": "Signed tokens",
+  "area": "Algorithms",
+  "what": "Tokens like JWT carry data plus a signature so servers can trust them without storing sessions.",
+  "aliases": [
+   "jwt",
+   "json web token"
+  ],
+  "keywords": [
+   "jwt",
+   "jws",
+   "claims",
+   "signature",
+   "hs256"
+  ],
+  "imports": [
+   "jsonwebtoken",
+   "jwt"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: JSON Web Token",
+    "url": "https://en.wikipedia.org/wiki/JSON_Web_Token"
+   }
+  ]
+ },
+ {
+  "id": "tls-handshake",
+  "name": "TLS handshake",
+  "area": "Algorithms",
+  "what": "The opening exchange where client and server agree on keys and verify identity before encrypted traffic starts.",
+  "aliases": [
+   "tls",
+   "ssl",
+   "https"
+  ],
+  "keywords": [
+   "tls",
+   "handshake",
+   "cert",
+   "ciphersuite",
+   "ssl"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Transport Layer Security",
+    "url": "https://en.wikipedia.org/wiki/Transport_Layer_Security"
+   }
+  ]
+ },
+ {
+  "id": "shamir-secret",
+  "name": "Secret sharing",
+  "area": "Algorithms",
+  "what": "Splits a secret into pieces so that a minimum number of them are needed to rebuild it.",
+  "aliases": [
+   "shamir"
+  ],
+  "keywords": [
+   "shamir",
+   "shares",
+   "threshold",
+   "secretsharing"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Shamir's secret sharing",
+    "url": "https://en.wikipedia.org/wiki/Shamir's_secret_sharing"
+   }
+  ]
+ },
+ {
+  "id": "zero-knowledge",
+  "name": "Zero-knowledge proofs",
+  "area": "Algorithms",
+  "what": "Lets someone prove they know something without revealing it.",
+  "aliases": [
+   "zk-snark",
+   "zkp"
+  ],
+  "keywords": [
+   "zkp",
+   "zksnark",
+   "proof",
+   "witness",
+   "circuit"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Zero-knowledge proof",
+    "url": "https://en.wikipedia.org/wiki/Zero-knowledge_proof"
+   }
+  ]
+ },
+ {
+  "id": "modular-arithmetic",
+  "name": "Modular arithmetic",
+  "area": "Math",
+  "what": "Arithmetic where numbers wrap around at a fixed value, like a clock. Used in hashing, cryptography and cyclic indices.",
+  "aliases": [
+   "modulo",
+   "mod pow",
+   "modular inverse"
+  ],
+  "keywords": [
+   "mod",
+   "modpow",
+   "modinv",
+   "modulus",
+   "remainder"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Modular arithmetic",
+    "url": "https://en.wikipedia.org/wiki/Modular_arithmetic"
+   },
+   {
+    "title": "cp-algorithms: Modular arithmetic",
+    "url": "https://cp-algorithms.com/algebra/binary-exp.html"
+   }
+  ]
+ },
+ {
+  "id": "gcd",
+  "name": "Greatest common divisor",
+  "area": "Math",
+  "what": "Finds the largest number dividing two numbers, using Euclid's method. Used to simplify fractions and in cryptography.",
+  "aliases": [
+   "euclid",
+   "euclidean algorithm",
+   "lcm"
+  ],
+  "keywords": [
+   "gcd",
+   "lcm",
+   "euclid",
+   "egcd"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Euclidean algorithm",
+    "url": "https://en.wikipedia.org/wiki/Euclidean_algorithm"
+   },
+   {
+    "title": "cp-algorithms: Greatest common divisor",
+    "url": "https://cp-algorithms.com/algebra/euclid-algorithm.html"
+   }
+  ]
+ },
+ {
+  "id": "prime-sieve",
+  "name": "Sieve of Eratosthenes",
+  "area": "Algorithms",
+  "what": "Finds all primes up to a limit by crossing out multiples of each prime.",
+  "aliases": [
+   "prime numbers",
+   "primality test",
+   "miller-rabin"
+  ],
+  "keywords": [
+   "sieve",
+   "primes",
+   "isprime",
+   "eratosthenes",
+   "millerrabin"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Sieve of Eratosthenes",
+    "url": "https://en.wikipedia.org/wiki/Sieve_of_Eratosthenes"
+   },
+   {
+    "title": "Wikipedia: Primality test",
+    "url": "https://en.wikipedia.org/wiki/Primality_test"
+   }
+  ]
+ },
+ {
+  "id": "fast-exponentiation",
+  "name": "Fast exponentiation",
+  "area": "Algorithms",
+  "what": "Computes powers in log steps by repeatedly squaring, also for matrices and modular arithmetic.",
+  "aliases": [
+   "exponentiation by squaring",
+   "binary exponentiation"
+  ],
+  "keywords": [
+   "pow",
+   "fastpow",
+   "modpow",
+   "square",
+   "expsquare"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Exponentiation by squaring",
+    "url": "https://en.wikipedia.org/wiki/Exponentiation_by_squaring"
+   }
+  ]
+ },
+ {
+  "id": "fibonacci",
+  "name": "Fibonacci numbers",
+  "area": "Math",
+  "what": "A sequence where each number is the sum of the previous two, a standard example for recursion and memoization.",
+  "aliases": [
+   "fib"
+  ],
+  "keywords": [
+   "fib",
+   "fibonacci",
+   "nthfib"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Fibonacci sequence",
+    "url": "https://en.wikipedia.org/wiki/Fibonacci_sequence"
+   }
+  ]
+ },
+ {
+  "id": "newton-method",
+  "name": "Newton's method",
+  "area": "Math",
+  "what": "Finds roots of an equation by repeatedly improving a guess using the function's slope. Used for square roots and optimisation.",
+  "aliases": [
+   "newton-raphson",
+   "root finding"
+  ],
+  "keywords": [
+   "newton",
+   "derivative",
+   "tolerance",
+   "converge",
+   "sqrtiter"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Newton's method",
+    "url": "https://en.wikipedia.org/wiki/Newton's_method"
+   }
+  ]
+ },
+ {
+  "id": "bisection-method",
+  "name": "Bisection method",
+  "area": "Math",
+  "what": "Finds a root of a function by repeatedly halving an interval where its sign changes.",
+  "aliases": [],
+  "keywords": [
+   "bisection",
+   "bracket",
+   "midpoint",
+   "tolerance"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Bisection method",
+    "url": "https://en.wikipedia.org/wiki/Bisection_method"
+   }
+  ]
+ },
+ {
+  "id": "fixed-point",
+  "name": "Fixed-point iteration",
+  "area": "Math",
+  "what": "Repeats a calculation until the result stops changing. Many analyses and solvers run to a fixed point.",
+  "aliases": [
+   "fixpoint",
+   "iterate until convergence"
+  ],
+  "keywords": [
+   "fixedpoint",
+   "fixpoint",
+   "converge",
+   "changed",
+   "worklist"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Fixed-point iteration",
+    "url": "https://en.wikipedia.org/wiki/Fixed-point_iteration"
+   }
+  ]
+ },
+ {
+  "id": "gradient-descent",
+  "name": "Gradient descent",
+  "area": "Math",
+  "what": "Minimises a function by taking small steps downhill along its slope. The core of training neural networks.",
+  "aliases": [
+   "sgd",
+   "adam",
+   "learning rate",
+   "optimizer"
+  ],
+  "keywords": [
+   "gradient",
+   "learningrate",
+   "sgd",
+   "adam",
+   "backprop",
+   "optimizer"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Gradient descent",
+    "url": "https://en.wikipedia.org/wiki/Gradient_descent"
+   },
+   {
+    "title": "Wikipedia: Stochastic gradient descent",
+    "url": "https://en.wikipedia.org/wiki/Stochastic_gradient_descent"
+   }
+  ]
+ },
+ {
+  "id": "simulated-annealing",
+  "name": "Simulated annealing",
+  "area": "Algorithms",
+  "what": "Searches for a good solution by accepting some worse moves early on, then settling as it cools. Avoids local traps.",
+  "aliases": [
+   "annealing"
+  ],
+  "keywords": [
+   "annealing",
+   "temperature",
+   "cooling",
+   "accept"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Simulated annealing",
+    "url": "https://en.wikipedia.org/wiki/Simulated_annealing"
+   }
+  ]
+ },
+ {
+  "id": "genetic-algorithm",
+  "name": "Genetic algorithm",
+  "area": "Algorithms",
+  "what": "Evolves solutions by selection, crossover and mutation over generations, like natural selection.",
+  "aliases": [
+   "evolutionary algorithm"
+  ],
+  "keywords": [
+   "genetic",
+   "crossover",
+   "mutation",
+   "fitness",
+   "population"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Genetic algorithm",
+    "url": "https://en.wikipedia.org/wiki/Genetic_algorithm"
+   }
+  ]
+ },
+ {
+  "id": "linear-programming",
+  "name": "Linear programming",
+  "area": "Math",
+  "what": "Optimises a linear goal under linear constraints, solved by the simplex method or interior point methods.",
+  "aliases": [
+   "simplex",
+   "lp solver"
+  ],
+  "keywords": [
+   "simplex",
+   "linprog",
+   "objective",
+   "constraints",
+   "lpsolve"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Linear programming",
+    "url": "https://en.wikipedia.org/wiki/Linear_programming"
+   },
+   {
+    "title": "Wikipedia: Simplex algorithm",
+    "url": "https://en.wikipedia.org/wiki/Simplex_algorithm"
+   }
+  ]
+ },
+ {
+  "id": "fft",
+  "name": "Fast Fourier transform",
+  "area": "Math",
+  "what": "Converts a signal between time and frequency views in n log n steps. Used in audio, images and fast multiplication.",
+  "aliases": [
+   "fourier transform",
+   "dft"
+  ],
+  "keywords": [
+   "fft",
+   "ifft",
+   "fourier",
+   "frequency",
+   "spectrum",
+   "twiddle"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Fast Fourier transform",
+    "url": "https://en.wikipedia.org/wiki/Fast_Fourier_transform"
+   },
+   {
+    "title": "cp-algorithms: Fast Fourier transform",
+    "url": "https://cp-algorithms.com/algebra/fft.html"
+   }
+  ],
+  "apis": [
+   "np\\.fft\\.",
+   "numpy\\.fft"
+  ]
+ },
+ {
+  "id": "convolution",
+  "name": "Convolution",
+  "area": "Math",
+  "what": "Slides one list of numbers over another and sums products. The core operation of image filters and neural networks.",
+  "aliases": [
+   "kernel",
+   "filter"
+  ],
+  "keywords": [
+   "convolve",
+   "convolution",
+   "kernel",
+   "stride",
+   "conv2d"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Convolution",
+    "url": "https://en.wikipedia.org/wiki/Convolution"
+   }
+  ]
+ },
+ {
+  "id": "matrix-multiplication",
+  "name": "Matrix multiplication",
+  "area": "Math",
+  "what": "Combining two grids of numbers into a new one. Fundamental to graphics, simulations and machine learning.",
+  "aliases": [
+   "matmul",
+   "strassen"
+  ],
+  "keywords": [
+   "matmul",
+   "gemm",
+   "dotproduct",
+   "multiplymatrix",
+   "blas"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Matrix multiplication",
+    "url": "https://en.wikipedia.org/wiki/Matrix_multiplication"
+   },
+   {
+    "title": "Wikipedia: Strassen algorithm",
+    "url": "https://en.wikipedia.org/wiki/Strassen_algorithm"
+   }
+  ]
+ },
+ {
+  "id": "gaussian-elimination",
+  "name": "Gaussian elimination",
+  "area": "Math",
+  "what": "Solves systems of linear equations by combining rows to simplify them step by step.",
+  "aliases": [
+   "linear equations",
+   "lu decomposition"
+  ],
+  "keywords": [
+   "gaussian",
+   "elimination",
+   "pivot",
+   "solvelinear",
+   "lu"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Gaussian elimination",
+    "url": "https://en.wikipedia.org/wiki/Gaussian_elimination"
+   },
+   {
+    "title": "Wikipedia: LU decomposition",
+    "url": "https://en.wikipedia.org/wiki/LU_decomposition"
+   }
+  ]
+ },
+ {
+  "id": "eigen",
+  "name": "Eigenvalues and SVD",
+  "area": "Math",
+  "what": "Decompositions that reveal the main directions in a matrix. Used in PCA, recommendations and PageRank.",
+  "aliases": [
+   "pca",
+   "svd",
+   "eigenvector",
+   "power iteration"
+  ],
+  "keywords": [
+   "eigen",
+   "svd",
+   "pca",
+   "poweriteration",
+   "decomposition"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Eigenvalues and eigenvectors",
+    "url": "https://en.wikipedia.org/wiki/Eigenvalues_and_eigenvectors"
+   },
+   {
+    "title": "Wikipedia: Singular value decomposition",
+    "url": "https://en.wikipedia.org/wiki/Singular_value_decomposition"
+   },
+   {
+    "title": "Wikipedia: Principal component analysis",
+    "url": "https://en.wikipedia.org/wiki/Principal_component_analysis"
+   }
+  ]
+ },
+ {
+  "id": "interpolation",
+  "name": "Interpolation",
+  "area": "Math",
+  "what": "Estimates values between known points, such as linear, bilinear or spline interpolation. Used in graphics and animation.",
+  "aliases": [
+   "lerp",
+   "spline",
+   "bezier"
+  ],
+  "keywords": [
+   "lerp",
+   "interpolate",
+   "spline",
+   "bezier",
+   "easing"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Interpolation",
+    "url": "https://en.wikipedia.org/wiki/Interpolation"
+   },
+   {
+    "title": "Wikipedia: Linear interpolation",
+    "url": "https://en.wikipedia.org/wiki/Linear_interpolation"
+   },
+   {
+    "title": "Wikipedia: Bézier curve",
+    "url": "https://en.wikipedia.org/wiki/B%C3%A9zier_curve"
+   }
+  ]
+ },
+ {
+  "id": "numerical-integration",
+  "name": "Numerical integration",
+  "area": "Math",
+  "what": "Approximates the area under a curve by summing small slices, using methods like the trapezoid or Simpson rule.",
+  "aliases": [
+   "trapezoid rule",
+   "euler method",
+   "runge-kutta"
+  ],
+  "keywords": [
+   "integrate",
+   "trapezoid",
+   "simpson",
+   "rungekutta",
+   "euler"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Numerical integration",
+    "url": "https://en.wikipedia.org/wiki/Numerical_integration"
+   },
+   {
+    "title": "Wikipedia: Runge–Kutta methods",
+    "url": "https://en.wikipedia.org/wiki/Runge%E2%80%93Kutta_methods"
+   }
+  ]
+ },
+ {
+  "id": "floating-point",
+  "name": "Floating-point numbers",
+  "area": "Math",
+  "what": "How computers store decimals approximately, which causes small rounding surprises like 0.1 + 0.2 not equaling 0.3.",
+  "aliases": [
+   "ieee 754",
+   "epsilon",
+   "float precision"
+  ],
+  "keywords": [
+   "float",
+   "epsilon",
+   "ieee754",
+   "nan",
+   "toFixed",
+   "decimal"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Floating-point arithmetic",
+    "url": "https://en.wikipedia.org/wiki/Floating-point_arithmetic"
+   }
+  ]
+ },
+ {
+  "id": "big-integer",
+  "name": "Big integers",
+  "area": "Math",
+  "what": "Numbers larger than a machine word, handled by storing digits in arrays. Used for cryptography and exact math.",
+  "aliases": [
+   "bignum",
+   "bigint",
+   "arbitrary precision"
+  ],
+  "keywords": [
+   "bigint",
+   "bignum",
+   "biginteger",
+   "decimal",
+   "mpz"
+  ],
+  "apis": [
+   "\\bBigInt\\(|BigInteger"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Arbitrary-precision arithmetic",
+    "url": "https://en.wikipedia.org/wiki/Arbitrary-precision_arithmetic"
+   }
+  ]
+ },
+ {
+  "id": "fixed-point-arithmetic",
+  "name": "Fixed-point arithmetic",
+  "area": "Math",
+  "what": "Represents decimals as scaled integers, avoiding float rounding in money and embedded systems.",
+  "aliases": [
+   "cents",
+   "scaled integer"
+  ],
+  "keywords": [
+   "fixedpoint",
+   "scaled",
+   "cents",
+   "q15",
+   "decimal"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Fixed-point arithmetic",
+    "url": "https://en.wikipedia.org/wiki/Fixed-point_arithmetic"
+   }
+  ]
+ },
+ {
+  "id": "probability",
+  "name": "Probability and statistics",
+  "area": "Math",
+  "what": "Tools for describing uncertainty: distributions, mean, variance and sampling, used in tests, ML and analytics.",
+  "aliases": [
+   "mean",
+   "variance",
+   "standard deviation",
+   "distribution"
+  ],
+  "keywords": [
+   "mean",
+   "variance",
+   "stddev",
+   "percentile",
+   "median",
+   "gaussian"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Probability distribution",
+    "url": "https://en.wikipedia.org/wiki/Probability_distribution"
+   },
+   {
+    "title": "Wikipedia: Standard deviation",
+    "url": "https://en.wikipedia.org/wiki/Standard_deviation"
+   }
+  ]
+ },
+ {
+  "id": "percentile-sketch",
+  "name": "Streaming quantiles",
+  "area": "Data structures",
+  "what": "Estimates medians and percentiles of huge streams with small memory, using t-digest or similar sketches.",
+  "aliases": [
+   "t-digest",
+   "p99",
+   "quantile"
+  ],
+  "keywords": [
+   "tdigest",
+   "quantile",
+   "percentile",
+   "p99",
+   "ddsketch"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Quantile",
+    "url": "https://en.wikipedia.org/wiki/Quantile"
+   },
+   {
+    "title": "Wikipedia: Streaming algorithm",
+    "url": "https://en.wikipedia.org/wiki/Streaming_algorithm"
+   }
+  ]
+ },
+ {
+  "id": "moving-average",
+  "name": "Moving averages",
+  "area": "Math",
+  "what": "Smooths a series by averaging recent values, simply or with exponential weights. Used in metrics and signals.",
+  "aliases": [
+   "ema",
+   "exponential smoothing"
+  ],
+  "keywords": [
+   "movingaverage",
+   "ema",
+   "sma",
+   "smoothing",
+   "alpha"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Moving average",
+    "url": "https://en.wikipedia.org/wiki/Moving_average"
+   }
+  ]
+ },
+ {
+  "id": "bayes",
+  "name": "Bayes' theorem",
+  "area": "Math",
+  "what": "Updates the probability of something as new evidence arrives. Basis of spam filters and many classifiers.",
+  "aliases": [
+   "naive bayes"
+  ],
+  "keywords": [
+   "bayes",
+   "prior",
+   "posterior",
+   "likelihood",
+   "naivebayes"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Bayes' theorem",
+    "url": "https://en.wikipedia.org/wiki/Bayes'_theorem"
+   },
+   {
+    "title": "Wikipedia: Naive Bayes classifier",
+    "url": "https://en.wikipedia.org/wiki/Naive_Bayes_classifier"
+   }
+  ]
+ },
+ {
+  "id": "markov-chain",
+  "name": "Markov chain",
+  "area": "Math",
+  "what": "A model where the next state depends only on the current one, used in text generation, ranking and simulations.",
+  "aliases": [
+   "markov model"
+  ],
+  "keywords": [
+   "markov",
+   "transitionmatrix",
+   "nextstate",
+   "chain"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Markov chain",
+    "url": "https://en.wikipedia.org/wiki/Markov_chain"
+   }
+  ]
+ },
+ {
+  "id": "decision-tree",
+  "name": "Decision trees",
+  "area": "Algorithms",
+  "what": "A flowchart of yes/no questions that predicts an outcome, and the building block of random forests and boosting.",
+  "aliases": [
+   "random forest",
+   "gradient boosting"
+  ],
+  "keywords": [
+   "decisiontree",
+   "split",
+   "gini",
+   "forest",
+   "xgboost"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Decision tree learning",
+    "url": "https://en.wikipedia.org/wiki/Decision_tree_learning"
+   },
+   {
+    "title": "Wikipedia: Random forest",
+    "url": "https://en.wikipedia.org/wiki/Random_forest"
+   }
+  ]
+ },
+ {
+  "id": "linear-regression",
+  "name": "Linear regression",
+  "area": "Math",
+  "what": "Fits a straight line or plane to data to predict a number. The simplest and most common model.",
+  "aliases": [
+   "least squares",
+   "regression"
+  ],
+  "keywords": [
+   "regression",
+   "leastsquares",
+   "fit",
+   "slope",
+   "intercept"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Linear regression",
+    "url": "https://en.wikipedia.org/wiki/Linear_regression"
+   }
+  ]
+ },
+ {
+  "id": "neural-network",
+  "name": "Neural networks",
+  "area": "Algorithms",
+  "what": "Layers of simple numeric units whose weights are tuned from data, powering image, language and speech models.",
+  "aliases": [
+   "deep learning",
+   "backpropagation"
+  ],
+  "keywords": [
+   "neuralnet",
+   "layer",
+   "weights",
+   "backprop",
+   "activation",
+   "relu"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Artificial neural network",
+    "url": "https://en.wikipedia.org/wiki/Artificial_neural_network"
+   },
+   {
+    "title": "Wikipedia: Backpropagation",
+    "url": "https://en.wikipedia.org/wiki/Backpropagation"
+   }
+  ]
+ },
+ {
+  "id": "attention",
+  "name": "Attention and transformers",
+  "area": "Algorithms",
+  "what": "A mechanism letting a model weigh which parts of the input matter most, the core of modern language models.",
+  "aliases": [
+   "transformer",
+   "self-attention"
+  ],
+  "keywords": [
+   "attention",
+   "transformer",
+   "softmax",
+   "qkv",
+   "embedding"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Attention (machine learning)",
+    "url": "https://en.wikipedia.org/wiki/Attention_(machine_learning)"
+   },
+   {
+    "title": "Wikipedia: Transformer (deep learning)",
+    "url": "https://en.wikipedia.org/wiki/Transformer_(deep_learning)"
+   }
+  ]
+ },
+ {
+  "id": "softmax",
+  "name": "Softmax",
+  "area": "Math",
+  "what": "Turns a list of scores into probabilities that add up to one, ubiquitous in classifiers.",
+  "aliases": [],
+  "keywords": [
+   "softmax",
+   "logits",
+   "exp",
+   "normalize"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Softmax function",
+    "url": "https://en.wikipedia.org/wiki/Softmax_function"
+   }
+  ]
+ },
+ {
+  "id": "vector-embedding",
+  "name": "Vector embeddings",
+  "area": "Data structures",
+  "what": "Numeric lists representing meaning, so similar texts or images lie close together. Used for semantic search.",
+  "aliases": [
+   "embeddings",
+   "vector search",
+   "vector database"
+  ],
+  "keywords": [
+   "embedding",
+   "embed",
+   "vector",
+   "vectorstore",
+   "pgvector"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Word embedding",
+    "url": "https://en.wikipedia.org/wiki/Word_embedding"
+   },
+   {
+    "title": "Wikipedia: Vector database",
+    "url": "https://en.wikipedia.org/wiki/Vector_database"
+   }
+  ]
+ },
+ {
+  "id": "convex-hull",
+  "name": "Convex hull",
+  "area": "Algorithms",
+  "what": "Finds the smallest convex shape enclosing a set of points, like stretching a rubber band around them.",
+  "aliases": [
+   "graham scan",
+   "andrew monotone chain"
+  ],
+  "keywords": [
+   "convexhull",
+   "hull",
+   "graham",
+   "monotone",
+   "cross"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Convex hull",
+    "url": "https://en.wikipedia.org/wiki/Convex_hull"
+   },
+   {
+    "title": "cp-algorithms: Convex hull",
+    "url": "https://cp-algorithms.com/geometry/convex-hull.html"
+   }
+  ]
+ },
+ {
+  "id": "line-intersection",
+  "name": "Line intersection",
+  "area": "Algorithms",
+  "what": "Tests whether and where two line segments cross, using cross products. Basic building block of geometry code.",
+  "aliases": [
+   "segment intersection",
+   "cross product"
+  ],
+  "keywords": [
+   "intersect",
+   "segment",
+   "cross",
+   "orientation",
+   "ccw"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Line–line intersection",
+    "url": "https://en.wikipedia.org/wiki/Line%E2%80%93line_intersection"
+   },
+   {
+    "title": "Wikipedia: Cross product",
+    "url": "https://en.wikipedia.org/wiki/Cross_product"
+   }
+  ]
+ },
+ {
+  "id": "point-in-polygon",
+  "name": "Point in polygon",
+  "area": "Algorithms",
+  "what": "Decides whether a point lies inside a shape by casting a ray and counting edge crossings.",
+  "aliases": [
+   "ray casting",
+   "winding number"
+  ],
+  "keywords": [
+   "pointinpolygon",
+   "raycast",
+   "winding",
+   "inside",
+   "contains"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Point in polygon",
+    "url": "https://en.wikipedia.org/wiki/Point_in_polygon"
+   }
+  ]
+ },
+ {
+  "id": "delaunay",
+  "name": "Delaunay triangulation",
+  "area": "Algorithms",
+  "what": "Connects points into triangles so no point lies inside any triangle's circumcircle. Used in meshes and maps.",
+  "aliases": [
+   "voronoi",
+   "triangulation"
+  ],
+  "keywords": [
+   "delaunay",
+   "voronoi",
+   "triangulate",
+   "circumcircle"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Delaunay triangulation",
+    "url": "https://en.wikipedia.org/wiki/Delaunay_triangulation"
+   },
+   {
+    "title": "Wikipedia: Voronoi diagram",
+    "url": "https://en.wikipedia.org/wiki/Voronoi_diagram"
+   }
+  ]
+ },
+ {
+  "id": "sweep-line",
+  "name": "Sweep line",
+  "area": "Algorithms",
+  "what": "Moves an imaginary line across the plane, processing events in order, to solve geometry problems efficiently.",
+  "aliases": [
+   "line sweep",
+   "bentley-ottmann"
+  ],
+  "keywords": [
+   "sweepline",
+   "sweep",
+   "events",
+   "status"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Sweep line algorithm",
+    "url": "https://en.wikipedia.org/wiki/Sweep_line_algorithm"
+   }
+  ]
+ },
+ {
+  "id": "collision-detection",
+  "name": "Collision detection",
+  "area": "Algorithms",
+  "what": "Checks whether game or physics objects overlap, using boxes, circles, SAT and spatial grids.",
+  "aliases": [
+   "aabb",
+   "sat",
+   "spatial hashing"
+  ],
+  "keywords": [
+   "collision",
+   "aabb",
+   "overlap",
+   "intersects",
+   "sat",
+   "spatialhash"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Collision detection",
+    "url": "https://en.wikipedia.org/wiki/Collision_detection"
+   }
+  ]
+ },
+ {
+  "id": "spatial-hash",
+  "name": "Spatial hashing",
+  "area": "Data structures",
+  "what": "Divides space into grid cells indexed by hash so nearby objects are found quickly.",
+  "aliases": [
+   "grid index",
+   "uniform grid"
+  ],
+  "keywords": [
+   "spatialhash",
+   "gridcell",
+   "cellkey",
+   "bucket"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Spatial database",
+    "url": "https://en.wikipedia.org/wiki/Spatial_database"
+   }
+  ]
+ },
+ {
+  "id": "geohash",
+  "name": "Geohash and S2",
+  "area": "Algorithms",
+  "what": "Encodes a location as a short string so nearby places share a prefix, making geo lookups indexable.",
+  "aliases": [
+   "geohash",
+   "s2",
+   "h3",
+   "quadkey"
+  ],
+  "keywords": [
+   "geohash",
+   "s2",
+   "h3",
+   "quadkey",
+   "latlng"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Geohash",
+    "url": "https://en.wikipedia.org/wiki/Geohash"
+   }
+  ]
+ },
+ {
+  "id": "haversine",
+  "name": "Haversine distance",
+  "area": "Math",
+  "what": "Computes the distance between two latitude and longitude points on a sphere.",
+  "aliases": [
+   "great circle distance"
+  ],
+  "keywords": [
+   "haversine",
+   "greatcircle",
+   "latlon",
+   "earthradius"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Haversine formula",
+    "url": "https://en.wikipedia.org/wiki/Haversine_formula"
+   }
+  ]
+ },
+ {
+  "id": "bresenham",
+  "name": "Bresenham's line algorithm",
+  "area": "Algorithms",
+  "what": "Draws a straight line on a pixel grid using only integer arithmetic.",
+  "aliases": [],
+  "keywords": [
+   "bresenham",
+   "drawline",
+   "pixelline"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Bresenham's line algorithm",
+    "url": "https://en.wikipedia.org/wiki/Bresenham's_line_algorithm"
+   }
+  ]
+ },
+ {
+  "id": "flood-fill",
+  "name": "Flood fill",
+  "area": "Algorithms",
+  "what": "Fills a connected region by spreading from a start cell, as in the paint-bucket tool and grid searches.",
+  "aliases": [],
+  "keywords": [
+   "floodfill",
+   "fill",
+   "neighbors4",
+   "visited"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Flood fill",
+    "url": "https://en.wikipedia.org/wiki/Flood_fill"
+   }
+  ]
+ },
+ {
+  "id": "ray-tracing",
+  "name": "Ray tracing",
+  "area": "Algorithms",
+  "what": "Renders images by following rays of light through a scene, computing reflections and shadows.",
+  "aliases": [
+   "path tracing",
+   "ray marching"
+  ],
+  "keywords": [
+   "raytrace",
+   "ray",
+   "hit",
+   "intersect",
+   "shade",
+   "bounce"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Ray tracing (graphics)",
+    "url": "https://en.wikipedia.org/wiki/Ray_tracing_(graphics)"
+   }
+  ]
+ },
+ {
+  "id": "quaternion",
+  "name": "Quaternions and rotation",
+  "area": "Math",
+  "what": "A four-number way to represent 3D rotation without gimbal lock. Common in games and robotics.",
+  "aliases": [
+   "euler angles",
+   "rotation matrix"
+  ],
+  "keywords": [
+   "quaternion",
+   "slerp",
+   "rotation",
+   "euler",
+   "quat"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Quaternion",
+    "url": "https://en.wikipedia.org/wiki/Quaternion"
+   },
+   {
+    "title": "Wikipedia: Slerp",
+    "url": "https://en.wikipedia.org/wiki/Slerp"
+   }
+  ]
+ },
+ {
+  "id": "image-convolution",
+  "name": "Image filtering",
+  "area": "Algorithms",
+  "what": "Blurring, sharpening and edge detection by applying a small kernel across an image.",
+  "aliases": [
+   "gaussian blur",
+   "sobel",
+   "canny"
+  ],
+  "keywords": [
+   "blur",
+   "sobel",
+   "canny",
+   "kernel",
+   "gaussian"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Kernel (image processing)",
+    "url": "https://en.wikipedia.org/wiki/Kernel_(image_processing)"
+   }
+  ]
+ },
+ {
+  "id": "dithering",
+  "name": "Dithering",
+  "area": "Algorithms",
+  "what": "Simulates more colours or shades by spreading pixels of a limited palette, such as Floyd-Steinberg error diffusion.",
+  "aliases": [
+   "floyd-steinberg"
+  ],
+  "keywords": [
+   "dither",
+   "floydsteinberg",
+   "errordiffusion"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Dither",
+    "url": "https://en.wikipedia.org/wiki/Dither"
+   }
+  ]
+ },
+ {
+  "id": "perlin-noise",
+  "name": "Perlin noise",
+  "area": "Algorithms",
+  "what": "Generates smooth pseudo-random values used for terrain, clouds and organic motion.",
+  "aliases": [
+   "simplex noise"
+  ],
+  "keywords": [
+   "perlin",
+   "noise",
+   "simplex",
+   "fbm",
+   "octaves"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Perlin noise",
+    "url": "https://en.wikipedia.org/wiki/Perlin_noise"
+   }
+  ]
+ },
+ {
+  "id": "procedural-generation",
+  "name": "Procedural generation",
+  "area": "Algorithms",
+  "what": "Creating content from rules and random seeds rather than by hand, as in maps, dungeons and textures.",
+  "aliases": [
+   "wave function collapse"
+  ],
+  "keywords": [
+   "procedural",
+   "seed",
+   "generate",
+   "wfc",
+   "maze"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Procedural generation",
+    "url": "https://en.wikipedia.org/wiki/Procedural_generation"
+   },
+   {
+    "title": "Wikipedia: Maze generation algorithm",
+    "url": "https://en.wikipedia.org/wiki/Maze_generation_algorithm"
+   }
+  ]
+ },
+ {
+  "id": "lazy-evaluation",
+  "name": "Lazy evaluation",
+  "area": "Algorithms",
+  "what": "Delays work until its result is actually needed, so unused computations never run. Generators and streams use it.",
+  "aliases": [
+   "generators",
+   "iterators",
+   "streams"
+  ],
+  "keywords": [
+   "lazy",
+   "generator",
+   "yield",
+   "iterator",
+   "thunk"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Lazy evaluation",
+    "url": "https://en.wikipedia.org/wiki/Lazy_evaluation"
+   }
+  ]
+ },
+ {
+  "id": "pagination",
+  "name": "Pagination and cursors",
+  "area": "Algorithms",
+  "what": "Returning large result sets in chunks, using offsets or cursors that remember where the last page ended.",
+  "aliases": [
+   "cursor pagination",
+   "keyset pagination"
+  ],
+  "keywords": [
+   "page",
+   "cursor",
+   "offset",
+   "limit",
+   "nexttoken"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Pagination",
+    "url": "https://en.wikipedia.org/wiki/Pagination"
+   }
+  ]
+ },
+ {
+  "id": "debounce",
+  "name": "Debounce and throttle",
+  "area": "Algorithms",
+  "what": "Limit how often a function runs: debounce waits for activity to pause, throttle caps the rate.",
+  "aliases": [
+   "throttle"
+  ],
+  "keywords": [
+   "debounce",
+   "throttle",
+   "delay",
+   "timeoutid"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Debouncing",
+    "url": "https://en.wikipedia.org/wiki/Debouncing"
+   }
+  ]
+ },
+ {
+  "id": "producer-consumer",
+  "name": "Producer-consumer queue",
+  "area": "Algorithms",
+  "what": "Producers add work to a shared queue and consumers take it, decoupling speeds and smoothing load.",
+  "aliases": [
+   "message queue",
+   "work queue"
+  ],
+  "keywords": [
+   "producer",
+   "consumer",
+   "worker",
+   "jobqueue",
+   "channel"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Producer–consumer problem",
+    "url": "https://en.wikipedia.org/wiki/Producer%E2%80%93consumer_problem"
+   }
+  ]
+ },
+ {
+  "id": "lock-free",
+  "name": "Lock-free structures",
+  "area": "Data structures",
+  "what": "Data structures that coordinate threads with atomic operations like compare-and-swap instead of locks.",
+  "aliases": [
+   "cas",
+   "compare-and-swap",
+   "atomics"
+  ],
+  "keywords": [
+   "cas",
+   "compareexchange",
+   "atomic",
+   "lockfree",
+   "spinlock"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Non-blocking algorithm",
+    "url": "https://en.wikipedia.org/wiki/Non-blocking_algorithm"
+   },
+   {
+    "title": "Wikipedia: Compare-and-swap",
+    "url": "https://en.wikipedia.org/wiki/Compare-and-swap"
+   }
+  ]
+ },
+ {
+  "id": "mutex-semaphore",
+  "name": "Locks and semaphores",
+  "area": "Algorithms",
+  "what": "Primitives that control when threads may enter shared code or access shared data, to avoid race conditions.",
+  "aliases": [
+   "mutex",
+   "semaphore",
+   "deadlock"
+  ],
+  "keywords": [
+   "mutex",
+   "lock",
+   "semaphore",
+   "unlock",
+   "deadlock"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Lock (computer science)",
+    "url": "https://en.wikipedia.org/wiki/Lock_(computer_science)"
+   },
+   {
+    "title": "Wikipedia: Semaphore (programming)",
+    "url": "https://en.wikipedia.org/wiki/Semaphore_(programming)"
+   }
+  ]
+ },
+ {
+  "id": "garbage-collection",
+  "name": "Garbage collection",
+  "area": "Algorithms",
+  "what": "Automatically reclaims memory no longer reachable, using techniques such as mark-and-sweep or reference counting.",
+  "aliases": [
+   "mark and sweep",
+   "reference counting"
+  ],
+  "keywords": [
+   "gc",
+   "marksweep",
+   "refcount",
+   "reachable",
+   "generational"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Garbage collection (computer science)",
+    "url": "https://en.wikipedia.org/wiki/Garbage_collection_(computer_science)"
+   }
+  ]
+ },
+ {
+  "id": "memory-allocator",
+  "name": "Memory allocation",
+  "area": "Algorithms",
+  "what": "How programs get and free memory blocks, using strategies like free lists, buddy systems and arenas.",
+  "aliases": [
+   "arena allocator",
+   "buddy allocator",
+   "malloc"
+  ],
+  "keywords": [
+   "malloc",
+   "arena",
+   "freelist",
+   "buddy",
+   "pool",
+   "alloc"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Memory management",
+    "url": "https://en.wikipedia.org/wiki/Memory_management"
+   },
+   {
+    "title": "Wikipedia: Region-based memory management",
+    "url": "https://en.wikipedia.org/wiki/Region-based_memory_management"
+   }
+  ]
+ },
+ {
+  "id": "object-pool",
+  "name": "Object pooling",
+  "area": "Data structures",
+  "what": "Reuses preallocated objects instead of creating and destroying them, reducing allocation cost.",
+  "aliases": [
+   "connection pool"
+  ],
+  "keywords": [
+   "pool",
+   "acquire",
+   "release",
+   "recycle",
+   "freelist"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Object pool pattern",
+    "url": "https://en.wikipedia.org/wiki/Object_pool_pattern"
+   }
+  ]
+ },
+ {
+  "id": "bloom-index",
+  "name": "Database indexing",
+  "area": "Data structures",
+  "what": "Auxiliary structures such as B-trees and hash indexes that let a database find rows without scanning the whole table.",
+  "aliases": [
+   "index",
+   "query planner"
+  ],
+  "keywords": [
+   "index",
+   "createindex",
+   "btree",
+   "scan",
+   "explain"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Database index",
+    "url": "https://en.wikipedia.org/wiki/Database_index"
+   }
+  ]
+ },
+ {
+  "id": "join-algorithms",
+  "name": "Join algorithms",
+  "area": "Algorithms",
+  "what": "Ways a database combines tables: nested loop, hash join and sort-merge join.",
+  "aliases": [
+   "hash join",
+   "merge join",
+   "nested loop"
+  ],
+  "keywords": [
+   "hashjoin",
+   "mergejoin",
+   "nestedloop",
+   "joinkey"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Hash join",
+    "url": "https://en.wikipedia.org/wiki/Hash_join"
+   },
+   {
+    "title": "Wikipedia: Sort-merge join",
+    "url": "https://en.wikipedia.org/wiki/Sort-merge_join"
+   }
+  ]
+ },
+ {
+  "id": "query-optimization",
+  "name": "Query optimisation",
+  "area": "Algorithms",
+  "what": "Choosing the cheapest way to run a query by estimating the cost of alternative plans.",
+  "aliases": [
+   "cost-based optimizer"
+  ],
+  "keywords": [
+   "queryplan",
+   "optimizer",
+   "cardinality",
+   "costmodel"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Query optimization",
+    "url": "https://en.wikipedia.org/wiki/Query_optimization"
+   }
+  ]
+ },
+ {
+  "id": "mvcc",
+  "name": "MVCC",
+  "area": "Algorithms",
+  "what": "Keeps multiple versions of data so readers and writers do not block each other. Used by PostgreSQL and others.",
+  "aliases": [
+   "multiversion concurrency control",
+   "snapshot isolation"
+  ],
+  "keywords": [
+   "mvcc",
+   "snapshot",
+   "version",
+   "xmin",
+   "isolation"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Multiversion concurrency control",
+    "url": "https://en.wikipedia.org/wiki/Multiversion_concurrency_control"
+   }
+  ]
+ },
+ {
+  "id": "two-phase-commit",
+  "name": "Two-phase commit",
+  "area": "Algorithms",
+  "what": "Coordinates a transaction across several systems so all commit or all abort.",
+  "aliases": [
+   "2pc",
+   "saga",
+   "distributed transaction"
+  ],
+  "keywords": [
+   "twophase",
+   "prepare",
+   "commit",
+   "coordinator",
+   "saga"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Two-phase commit protocol",
+    "url": "https://en.wikipedia.org/wiki/Two-phase_commit_protocol"
+   }
+  ]
+ },
+ {
+  "id": "sharding",
+  "name": "Sharding and partitioning",
+  "area": "Algorithms",
+  "what": "Splitting data across machines by key so no single machine holds everything.",
+  "aliases": [
+   "partitioning",
+   "shard key"
+  ],
+  "keywords": [
+   "shard",
+   "partition",
+   "shardkey",
+   "hashpartition"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Shard (database architecture)",
+    "url": "https://en.wikipedia.org/wiki/Shard_(database_architecture)"
+   }
+  ]
+ },
+ {
+  "id": "bitmap-index",
+  "name": "Bitmap and roaring bitmaps",
+  "area": "Data structures",
+  "what": "Compressed sets of integers stored as bits, giving very fast set operations in search engines and analytics.",
+  "aliases": [
+   "roaring bitmap"
+  ],
+  "keywords": [
+   "roaring",
+   "bitmap",
+   "bitmapindex",
+   "compressedset"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Bitmap index",
+    "url": "https://en.wikipedia.org/wiki/Bitmap_index"
+   },
+   {
+    "title": "Wikipedia: Bit array",
+    "url": "https://en.wikipedia.org/wiki/Bit_array"
+   }
+  ]
+ },
+ {
+  "id": "columnar-storage",
+  "name": "Columnar storage",
+  "area": "Data structures",
+  "what": "Stores each column together instead of each row, making analytics scans and compression much faster.",
+  "aliases": [
+   "parquet",
+   "arrow"
+  ],
+  "keywords": [
+   "columnar",
+   "parquet",
+   "arrow",
+   "rowgroup",
+   "column"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Column-oriented DBMS",
+    "url": "https://en.wikipedia.org/wiki/Column-oriented_DBMS"
+   },
+   {
+    "title": "Wikipedia: Apache Parquet",
+    "url": "https://en.wikipedia.org/wiki/Apache_Parquet"
+   }
+  ]
+ },
+ {
+  "id": "time-series-compression",
+  "name": "Gorilla compression",
+  "area": "Algorithms",
+  "what": "Compresses time-series data by encoding timestamp and value differences, shrinking metrics storage dramatically.",
+  "aliases": [
+   "delta-of-delta",
+   "xor compression"
+  ],
+  "keywords": [
+   "gorilla",
+   "deltaofdelta",
+   "tsdb",
+   "xorfloat"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Time series database",
+    "url": "https://en.wikipedia.org/wiki/Time_series_database"
+   }
+  ]
+ },
+ {
+  "id": "topological-layout",
+  "name": "Graph layout",
+  "area": "Algorithms",
+  "what": "Placing nodes of a graph on screen so structure is readable, using force-directed or layered algorithms.",
+  "aliases": [
+   "force-directed",
+   "sugiyama",
+   "dagre"
+  ],
+  "keywords": [
+   "layout",
+   "forcedirected",
+   "dagre",
+   "sugiyama",
+   "fruchterman"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Force-directed graph drawing",
+    "url": "https://en.wikipedia.org/wiki/Force-directed_graph_drawing"
+   },
+   {
+    "title": "Wikipedia: Layered graph drawing",
+    "url": "https://en.wikipedia.org/wiki/Layered_graph_drawing"
+   }
+  ]
+ },
+ {
+  "id": "tree-diff",
+  "name": "Tree diffing",
+  "area": "Algorithms",
+  "what": "Compares two trees to find minimal changes, the idea behind the virtual DOM reconciliation in UI frameworks.",
+  "aliases": [
+   "reconciliation",
+   "virtual dom"
+  ],
+  "keywords": [
+   "reconcile",
+   "vdom",
+   "diffchildren",
+   "keyed"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Tree diff",
+    "url": "https://en.wikipedia.org/wiki/Tree_diff"
+   },
+   {
+    "title": "Wikipedia: Virtual DOM",
+    "url": "https://en.wikipedia.org/wiki/Virtual_DOM"
+   }
+  ]
+ },
+ {
+  "id": "undo-redo",
+  "name": "Undo and redo history",
+  "area": "Data structures",
+  "what": "Records changes on stacks or as a tree so edits can be reverted and reapplied.",
+  "aliases": [
+   "command pattern",
+   "history stack"
+  ],
+  "keywords": [
+   "undo",
+   "redo",
+   "history",
+   "snapshot",
+   "commandstack"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Undo",
+    "url": "https://en.wikipedia.org/wiki/Undo"
+   }
+  ]
+ },
+ {
+  "id": "observer-pattern",
+  "name": "Observer and pub-sub",
+  "area": "Algorithms",
+  "what": "Objects subscribe to events and are notified when something changes, decoupling producers from listeners.",
+  "aliases": [
+   "publish subscribe",
+   "event emitter"
+  ],
+  "keywords": [
+   "subscribe",
+   "publish",
+   "emit",
+   "listener",
+   "observer"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Observer pattern",
+    "url": "https://en.wikipedia.org/wiki/Observer_pattern"
+   },
+   {
+    "title": "Wikipedia: Publish–subscribe pattern",
+    "url": "https://en.wikipedia.org/wiki/Publish%E2%80%93subscribe_pattern"
+   }
+  ]
+ },
+ {
+  "id": "dependency-resolution",
+  "name": "Dependency resolution",
+  "area": "Algorithms",
+  "what": "Choosing compatible versions of packages that satisfy everyone's constraints, a search problem solved with SAT or backtracking.",
+  "aliases": [
+   "semver",
+   "pubgrub"
+  ],
+  "keywords": [
+   "resolve",
+   "semver",
+   "lockfile",
+   "constraint",
+   "pubgrub"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Dependency hell",
+    "url": "https://en.wikipedia.org/wiki/Dependency_hell"
+   },
+   {
+    "title": "Wikipedia: Software versioning",
+    "url": "https://en.wikipedia.org/wiki/Software_versioning"
+   }
+  ]
+ },
+ {
+  "id": "semantic-versioning",
+  "name": "Semantic versioning",
+  "area": "Algorithms",
+  "what": "A version scheme of major.minor.patch where numbers signal breaking changes, features and fixes.",
+  "aliases": [
+   "semver"
+  ],
+  "keywords": [
+   "semver",
+   "major",
+   "minor",
+   "patch",
+   "satisfies"
+  ],
+  "imports": [
+   "semver"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Software versioning",
+    "url": "https://en.wikipedia.org/wiki/Software_versioning"
+   }
+  ]
+ },
+ {
+  "id": "version-vector",
+  "name": "Content-defined chunking",
+  "area": "Algorithms",
+  "what": "Splits files at content-based boundaries so small edits change few chunks. Used in backup and sync tools.",
+  "aliases": [
+   "rsync",
+   "fastcdc",
+   "deduplication"
+  ],
+  "keywords": [
+   "chunking",
+   "rsync",
+   "fastcdc",
+   "dedupe",
+   "rollingchecksum"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Rsync",
+    "url": "https://en.wikipedia.org/wiki/Rsync"
+   },
+   {
+    "title": "Wikipedia: Data deduplication",
+    "url": "https://en.wikipedia.org/wiki/Data_deduplication"
+   }
+  ]
+ },
+ {
+  "id": "git-object-model",
+  "name": "Git object model",
+  "area": "Data structures",
+  "what": "Git stores snapshots as content-addressed blobs, trees and commits linked into a graph of history.",
+  "aliases": [
+   "git internals",
+   "commit graph"
+  ],
+  "keywords": [
+   "blob",
+   "tree",
+   "commit",
+   "sha",
+   "refs",
+   "dag"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Git",
+    "url": "https://en.wikipedia.org/wiki/Git"
+   }
+  ]
+ },
+ {
+  "id": "ordered-set",
+  "name": "Sorted set and ordered map",
+  "area": "Data structures",
+  "what": "A collection that keeps keys in order, allowing range queries and min or max lookups, often backed by balanced trees.",
+  "aliases": [
+   "treemap",
+   "treeset",
+   "sortedcontainers"
+  ],
+  "keywords": [
+   "treemap",
+   "treeset",
+   "sortedset",
+   "floorkey",
+   "ceiling"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Associative array",
+    "url": "https://en.wikipedia.org/wiki/Associative_array"
+   },
+   {
+    "title": "Wikipedia: Self-balancing binary search tree",
+    "url": "https://en.wikipedia.org/wiki/Self-balancing_binary_search_tree"
+   }
+  ]
+ },
+ {
+  "id": "set",
+  "name": "Set",
+  "area": "Data structures",
+  "what": "A collection of unique items with fast membership tests, union, intersection and difference.",
+  "aliases": [
+   "hashset"
+  ],
+  "keywords": [
+   "set",
+   "union",
+   "intersection",
+   "difference",
+   "has"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Set (abstract data type)",
+    "url": "https://en.wikipedia.org/wiki/Set_(abstract_data_type)"
+   }
+  ]
+ },
+ {
+  "id": "multiset",
+  "name": "Multiset and counters",
+  "area": "Data structures",
+  "what": "A set that counts how many times each item appears, handy for frequency tables.",
+  "aliases": [
+   "counter",
+   "bag"
+  ],
+  "keywords": [
+   "counter",
+   "multiset",
+   "counts",
+   "freqmap",
+   "bag"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Multiset",
+    "url": "https://en.wikipedia.org/wiki/Multiset"
+   }
+  ]
+ },
+ {
+  "id": "tuple-record",
+  "name": "Tuples and records",
+  "area": "Data structures",
+  "what": "Fixed groups of values bundled together, such as a point or a database row.",
+  "aliases": [
+   "struct",
+   "record"
+  ],
+  "keywords": [
+   "tuple",
+   "struct",
+   "record",
+   "namedtuple",
+   "dataclass"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Record (computer science)",
+    "url": "https://en.wikipedia.org/wiki/Record_(computer_science)"
+   },
+   {
+    "title": "Wikipedia: Tuple",
+    "url": "https://en.wikipedia.org/wiki/Tuple"
+   }
+  ]
+ },
+ {
+  "id": "stack-machine",
+  "name": "Stack machines and bytecode",
+  "area": "Algorithms",
+  "what": "Virtual machines that run instructions operating on a stack. Used by the JVM, Python and WebAssembly.",
+  "aliases": [
+   "bytecode",
+   "vm",
+   "interpreter"
+  ],
+  "keywords": [
+   "bytecode",
+   "opcode",
+   "vm",
+   "interpreter",
+   "dispatch"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Stack machine",
+    "url": "https://en.wikipedia.org/wiki/Stack_machine"
+   },
+   {
+    "title": "Wikipedia: Bytecode",
+    "url": "https://en.wikipedia.org/wiki/Bytecode"
+   }
+  ]
+ },
+ {
+  "id": "register-allocation",
+  "name": "Register allocation",
+  "area": "Algorithms",
+  "what": "A compiler step that assigns variables to the few CPU registers, solved as graph coloring.",
+  "aliases": [],
+  "keywords": [
+   "regalloc",
+   "registers",
+   "spill",
+   "interference"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Register allocation",
+    "url": "https://en.wikipedia.org/wiki/Register_allocation"
+   }
+  ]
+ },
+ {
+  "id": "dataflow-analysis",
+  "name": "Dataflow analysis",
+  "area": "Algorithms",
+  "what": "Compilers and linters compute facts about values flowing through a program by iterating to a fixed point.",
+  "aliases": [
+   "liveness analysis",
+   "static analysis"
+  ],
+  "keywords": [
+   "dataflow",
+   "liveness",
+   "gen",
+   "kill",
+   "worklist"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Data-flow analysis",
+    "url": "https://en.wikipedia.org/wiki/Data-flow_analysis"
+   }
+  ]
+ },
+ {
+  "id": "dominator-tree",
+  "name": "Dominator tree",
+  "area": "Data structures",
+  "what": "Shows which code blocks must always run before others in a control flow graph. Used in compilers.",
+  "aliases": [
+   "control flow graph",
+   "cfg"
+  ],
+  "keywords": [
+   "dominator",
+   "idom",
+   "cfg",
+   "controlflow"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Dominator (graph theory)",
+    "url": "https://en.wikipedia.org/wiki/Dominator_(graph_theory)"
+   },
+   {
+    "title": "Wikipedia: Control-flow graph",
+    "url": "https://en.wikipedia.org/wiki/Control-flow_graph"
+   }
+  ]
+ },
+ {
+  "id": "ssa",
+  "name": "Static single assignment",
+  "area": "Algorithms",
+  "what": "A compiler form where each variable is assigned exactly once, simplifying optimisations.",
+  "aliases": [
+   "ssa form"
+  ],
+  "keywords": [
+   "ssa",
+   "phi",
+   "versioning"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Static single-assignment form",
+    "url": "https://en.wikipedia.org/wiki/Static_single-assignment_form"
+   }
+  ]
+ },
+ {
+  "id": "hash-consing",
+  "name": "Interning",
+  "area": "Algorithms",
+  "what": "Storing one shared copy of each distinct value, such as strings or tree nodes, so equality is a cheap pointer check.",
+  "aliases": [
+   "string interning",
+   "hash consing"
+  ],
+  "keywords": [
+   "intern",
+   "interning",
+   "symboltable",
+   "hashcons"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: String interning",
+    "url": "https://en.wikipedia.org/wiki/String_interning"
+   }
+  ]
+ },
+ {
+  "id": "symbol-table",
+  "name": "Symbol table",
+  "area": "Data structures",
+  "what": "A map from names to their definitions, used by compilers, interpreters and IDEs to resolve identifiers.",
+  "aliases": [
+   "scope chain"
+  ],
+  "keywords": [
+   "symboltable",
+   "scope",
+   "resolve",
+   "bindings",
+   "env"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Symbol table",
+    "url": "https://en.wikipedia.org/wiki/Symbol_table"
+   }
+  ]
+ },
+ {
+  "id": "memoized-selector",
+  "name": "Dirty checking and invalidation",
+  "area": "Algorithms",
+  "what": "Tracking what changed so only affected outputs are recomputed, as in build systems and reactive UIs.",
+  "aliases": [
+   "incremental computation",
+   "reactivity",
+   "signals"
+  ],
+  "keywords": [
+   "dirty",
+   "invalidate",
+   "reactive",
+   "signal",
+   "recompute"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Incremental computing",
+    "url": "https://en.wikipedia.org/wiki/Incremental_computing"
+   },
+   {
+    "title": "Wikipedia: Reactive programming",
+    "url": "https://en.wikipedia.org/wiki/Reactive_programming"
+   }
+  ]
+ },
+ {
+  "id": "topological-build",
+  "name": "Build systems",
+  "area": "Algorithms",
+  "what": "Tools that rebuild only what changed by walking a dependency graph and comparing file hashes or timestamps.",
+  "aliases": [
+   "make",
+   "bazel"
+  ],
+  "keywords": [
+   "build",
+   "target",
+   "dependency",
+   "makefile",
+   "rebuild"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Build automation",
+    "url": "https://en.wikipedia.org/wiki/Build_automation"
+   }
+  ]
+ }
+]

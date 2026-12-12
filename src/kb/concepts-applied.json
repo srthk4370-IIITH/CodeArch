@@ -1,0 +1,7249 @@
+[
+ {
+  "id": "rest-api",
+  "name": "REST API design",
+  "area": "Web",
+  "what": "A way to design web APIs around resources named by URLs and manipulated with standard HTTP methods, so clients can predict how to use them.",
+  "aliases": [
+   "restful",
+   "rest"
+  ],
+  "keywords": [
+   "restful",
+   "resource",
+   "endpoint",
+   "statuscode",
+   "crud"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: REST",
+    "url": "https://en.wikipedia.org/wiki/REST"
+   },
+   {
+    "title": "MDN: REST",
+    "url": "https://developer.mozilla.org/en-US/docs/Glossary/REST"
+   }
+  ]
+ },
+ {
+  "id": "http-methods",
+  "name": "HTTP methods",
+  "area": "Web",
+  "what": "Verbs like GET, POST, PUT and DELETE that tell a server what kind of action a request wants, such as reading or changing something.",
+  "aliases": [
+   "get",
+   "post",
+   "put",
+   "delete",
+   "patch"
+  ],
+  "keywords": [
+   "httpmethod",
+   "method",
+   "patch",
+   "idempotent",
+   "options"
+  ],
+  "links": [
+   {
+    "title": "MDN: Methods",
+    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Methods"
+   }
+  ]
+ },
+ {
+  "id": "http-status-codes",
+  "name": "HTTP status codes",
+  "area": "Web",
+  "what": "Three-digit numbers in a response that say whether a request worked, failed, or needs the client to do something else.",
+  "aliases": [],
+  "keywords": [
+   "statuscode",
+   "status",
+   "notfound",
+   "badrequest",
+   "unauthorized",
+   "statustext"
+  ],
+  "links": [
+   {
+    "title": "MDN: Status",
+    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Status"
+   },
+   {
+    "title": "Wikipedia: List of HTTP status codes",
+    "url": "https://en.wikipedia.org/wiki/List_of_HTTP_status_codes"
+   }
+  ]
+ },
+ {
+  "id": "routing",
+  "name": "Routing",
+  "area": "Web",
+  "what": "Matching an incoming URL and method to the code that should handle it, so each address on a site runs the right function.",
+  "aliases": [],
+  "keywords": [
+   "route",
+   "router",
+   "path",
+   "params",
+   "handler",
+   "endpoint"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Routing",
+    "url": "https://en.wikipedia.org/wiki/Routing"
+   }
+  ]
+ },
+ {
+  "id": "middleware",
+  "name": "Middleware",
+  "area": "Web",
+  "what": "Small functions that run in a chain around each request to add shared behavior like logging, parsing or authentication before the main handler.",
+  "aliases": [],
+  "keywords": [
+   "middleware",
+   "next",
+   "use",
+   "interceptor",
+   "pipeline"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Middleware",
+    "url": "https://en.wikipedia.org/wiki/Middleware"
+   }
+  ]
+ },
+ {
+  "id": "sessions",
+  "name": "Sessions",
+  "area": "Web",
+  "what": "A way for a server to remember who a visitor is across several requests, usually by storing data keyed by a session id.",
+  "aliases": [
+   "session management"
+  ],
+  "keywords": [
+   "session",
+   "sessionid",
+   "sessionstore",
+   "expresssession",
+   "logout"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Session (computer science)",
+    "url": "https://en.wikipedia.org/wiki/Session_(computer_science)"
+   },
+   {
+    "title": "MDN: Cookies",
+    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Cookies"
+   }
+  ]
+ },
+ {
+  "id": "cookies",
+  "name": "Cookies",
+  "area": "Web",
+  "what": "Small pieces of data a server asks the browser to store and send back with later requests, often used to keep users logged in.",
+  "aliases": [],
+  "keywords": [
+   "cookie",
+   "setcookie",
+   "httponly",
+   "samesite",
+   "maxage"
+  ],
+  "apis": [
+   "document\\.cookie",
+   "Set-Cookie"
+  ],
+  "links": [
+   {
+    "title": "MDN: Cookies",
+    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Cookies"
+   },
+   {
+    "title": "Wikipedia: HTTP cookie",
+    "url": "https://en.wikipedia.org/wiki/HTTP_cookie"
+   }
+  ]
+ },
+ {
+  "id": "authentication",
+  "name": "Authentication",
+  "area": "Security",
+  "what": "Proving who a user is, typically with a password, token or other credential, before letting them in.",
+  "aliases": [
+   "authn",
+   "login"
+  ],
+  "keywords": [
+   "authenticate",
+   "login",
+   "signin",
+   "credentials",
+   "passport",
+   "isauthenticated"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Authentication",
+    "url": "https://en.wikipedia.org/wiki/Authentication"
+   },
+   {
+    "title": "MDN: Authentication",
+    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Authentication"
+   }
+  ]
+ },
+ {
+  "id": "authorization",
+  "name": "Authorization",
+  "area": "Security",
+  "what": "Deciding what an already identified user is allowed to do, such as which pages they can open or records they can edit.",
+  "aliases": [
+   "authz",
+   "access control"
+  ],
+  "keywords": [
+   "authorize",
+   "permission",
+   "canaccess",
+   "forbidden",
+   "policy",
+   "isadmin"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Authorization",
+    "url": "https://en.wikipedia.org/wiki/Authorization"
+   }
+  ]
+ },
+ {
+  "id": "oauth2",
+  "name": "OAuth 2",
+  "area": "Security",
+  "what": "A standard that lets a user grant an app limited access to their account on another service without sharing their password.",
+  "aliases": [
+   "oauth",
+   "oauth2"
+  ],
+  "keywords": [
+   "oauth",
+   "authorizationcode",
+   "accesstoken",
+   "refreshtoken",
+   "clientsecret",
+   "redirecturi",
+   "scope"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: OAuth",
+    "url": "https://en.wikipedia.org/wiki/OAuth"
+   },
+   {
+    "title": "Docs: oauth.net",
+    "url": "https://oauth.net/2/"
+   }
+  ]
+ },
+ {
+  "id": "openid-connect",
+  "name": "OpenID Connect",
+  "area": "Security",
+  "what": "A thin identity layer on top of OAuth 2 that lets apps learn who the user is through a trusted provider, enabling \"Sign in with\" buttons.",
+  "aliases": [
+   "oidc",
+   "sso",
+   "single sign-on"
+  ],
+  "keywords": [
+   "oidc",
+   "idtoken",
+   "openid",
+   "userinfo",
+   "issuer",
+   "discovery"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: OpenID",
+    "url": "https://en.wikipedia.org/wiki/OpenID"
+   },
+   {
+    "title": "Docs: openid.net",
+    "url": "https://openid.net/developers/how-connect-works/"
+   }
+  ]
+ },
+ {
+  "id": "jwt",
+  "name": "JSON Web Tokens",
+  "area": "Security",
+  "what": "A signed token holding claims about a user that a server can verify without a database lookup, commonly used to authenticate API calls.",
+  "aliases": [],
+  "keywords": [
+   "jwt",
+   "jsonwebtoken",
+   "bearer",
+   "claims",
+   "signtoken",
+   "verifytoken"
+  ],
+  "imports": [
+   "jsonwebtoken",
+   "jose",
+   "pyjwt"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: JSON Web Token",
+    "url": "https://en.wikipedia.org/wiki/JSON_Web_Token"
+   },
+   {
+    "title": "Docs: jwt.io",
+    "url": "https://jwt.io/introduction"
+   }
+  ]
+ },
+ {
+  "id": "api-keys",
+  "name": "API keys",
+  "area": "Security",
+  "what": "Secret strings that identify and authorize a calling program to use an API, usually sent in a header.",
+  "aliases": [],
+  "keywords": [
+   "apikey",
+   "x-api-key",
+   "apitoken",
+   "keyheader"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: API key",
+    "url": "https://en.wikipedia.org/wiki/API_key"
+   }
+  ]
+ },
+ {
+  "id": "csrf",
+  "name": "CSRF protection",
+  "area": "Security",
+  "what": "Defending against attacks where another website tricks a logged-in browser into sending unwanted requests, usually with secret per-form tokens.",
+  "aliases": [
+   "cross-site request forgery",
+   "xsrf"
+  ],
+  "keywords": [
+   "csrf",
+   "xsrf",
+   "csrftoken",
+   "samesite",
+   "antiforgery",
+   "csrfprotection"
+  ],
+  "imports": [
+   "csurf"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Cross-site request forgery",
+    "url": "https://en.wikipedia.org/wiki/Cross-site_request_forgery"
+   },
+   {
+    "title": "OWASP: csrf",
+    "url": "https://owasp.org/www-community/attacks/csrf"
+   }
+  ]
+ },
+ {
+  "id": "cors",
+  "name": "CORS",
+  "area": "Web",
+  "what": "Browser rules and HTTP headers that decide whether a web page may call an API on a different domain.",
+  "aliases": [
+   "cross-origin resource sharing"
+  ],
+  "keywords": [
+   "cors",
+   "alloworigin",
+   "preflight",
+   "credentials",
+   "access-control"
+  ],
+  "imports": [
+   "cors"
+  ],
+  "links": [
+   {
+    "title": "MDN: CORS",
+    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS"
+   },
+   {
+    "title": "Wikipedia: Cross-origin resource sharing",
+    "url": "https://en.wikipedia.org/wiki/Cross-origin_resource_sharing"
+   }
+  ]
+ },
+ {
+  "id": "rate-limit",
+  "name": "Rate limiting",
+  "area": "Web",
+  "what": "Capping how many requests a client can make in a time window to protect a service from abuse and overload.",
+  "aliases": [
+   "throttling"
+  ],
+  "keywords": [
+   "ratelimit",
+   "throttle",
+   "retryafter",
+   "tokenbucket",
+   "429",
+   "slidingwindow"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Rate limiting",
+    "url": "https://en.wikipedia.org/wiki/Rate_limiting"
+   },
+   {
+    "title": "MDN: 429",
+    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/429"
+   }
+  ]
+ },
+ {
+  "id": "pagination",
+  "name": "Pagination",
+  "area": "Web",
+  "what": "Splitting a large list of results into pages so clients load a few at a time instead of everything at once.",
+  "aliases": [],
+  "keywords": [
+   "pagination",
+   "pagesize",
+   "perpage",
+   "nextpage",
+   "page",
+   "limit"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Pagination",
+    "url": "https://en.wikipedia.org/wiki/Pagination"
+   }
+  ]
+ },
+ {
+  "id": "cursor-pagination",
+  "name": "Cursor pagination",
+  "area": "Web",
+  "what": "Paging by remembering the last item seen and asking for items after it, which stays fast and stable even when data changes.",
+  "aliases": [
+   "keyset pagination"
+  ],
+  "keywords": [
+   "cursor",
+   "nextcursor",
+   "after",
+   "endcursor",
+   "haspreviouspage",
+   "keyset"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Pagination",
+    "url": "https://en.wikipedia.org/wiki/Pagination"
+   }
+  ]
+ },
+ {
+  "id": "offset-pagination",
+  "name": "Offset pagination",
+  "area": "Web",
+  "what": "Paging by skipping a number of rows and taking the next few, simple but slow and unstable on very large or changing tables.",
+  "aliases": [],
+  "keywords": [
+   "offset",
+   "limit",
+   "skip",
+   "take",
+   "pagenumber"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Pagination",
+    "url": "https://en.wikipedia.org/wiki/Pagination"
+   }
+  ]
+ },
+ {
+  "id": "cache-control",
+  "name": "HTTP caching headers",
+  "area": "Web",
+  "what": "Response headers such as Cache-Control and Expires that tell browsers and proxies how long they may reuse a response.",
+  "aliases": [
+   "cache-control",
+   "http caching"
+  ],
+  "keywords": [
+   "cache-control",
+   "maxage",
+   "nocache",
+   "nostore",
+   "expires",
+   "immutable"
+  ],
+  "links": [
+   {
+    "title": "MDN: Caching",
+    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Caching"
+   },
+   {
+    "title": "MDN: Cache-Control",
+    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cache-Control"
+   }
+  ]
+ },
+ {
+  "id": "etag",
+  "name": "ETags",
+  "area": "Web",
+  "what": "Version labels for a response that let clients ask \"has this changed?\" and get a cheap 304 reply when it has not.",
+  "aliases": [],
+  "keywords": [
+   "etag",
+   "if-none-match",
+   "if-match",
+   "304",
+   "lastmodified"
+  ],
+  "links": [
+   {
+    "title": "MDN: ETag",
+    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/ETag"
+   },
+   {
+    "title": "Wikipedia: HTTP ETag",
+    "url": "https://en.wikipedia.org/wiki/HTTP_ETag"
+   }
+  ]
+ },
+ {
+  "id": "content-negotiation",
+  "name": "Content negotiation",
+  "area": "Web",
+  "what": "Letting client and server agree on the format, language or encoding of a response using Accept headers.",
+  "aliases": [],
+  "keywords": [
+   "accept",
+   "contenttype",
+   "acceptlanguage",
+   "negotiate",
+   "mimetype"
+  ],
+  "links": [
+   {
+    "title": "MDN: Content negotiation",
+    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Content_negotiation"
+   },
+   {
+    "title": "Wikipedia: Content negotiation",
+    "url": "https://en.wikipedia.org/wiki/Content_negotiation"
+   }
+  ]
+ },
+ {
+  "id": "webhooks",
+  "name": "Webhooks",
+  "area": "Web",
+  "what": "Callbacks where one service sends an HTTP request to your URL when something happens, instead of you repeatedly asking.",
+  "aliases": [],
+  "keywords": [
+   "webhook",
+   "callbackurl",
+   "signature",
+   "payload",
+   "deliveries"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Webhook",
+    "url": "https://en.wikipedia.org/wiki/Webhook"
+   }
+  ]
+ },
+ {
+  "id": "file-uploads",
+  "name": "File uploads",
+  "area": "Web",
+  "what": "Letting users send files to a server, which needs size limits, type checks and safe storage.",
+  "aliases": [],
+  "keywords": [
+   "upload",
+   "multer",
+   "filesize",
+   "mimetype",
+   "formidable",
+   "uploadedfile"
+  ],
+  "imports": [
+   "multer",
+   "formidable",
+   "busboy"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Upload",
+    "url": "https://en.wikipedia.org/wiki/Upload"
+   }
+  ]
+ },
+ {
+  "id": "multipart-form-data",
+  "name": "Multipart form data",
+  "area": "Web",
+  "what": "An HTTP body format that packs several fields and files into one request, used by forms that upload files.",
+  "aliases": [
+   "multipart"
+  ],
+  "keywords": [
+   "multipart",
+   "formdata",
+   "boundary",
+   "enctype",
+   "formfield"
+  ],
+  "apis": [
+   "new\\s+FormData\\("
+  ],
+  "links": [
+   {
+    "title": "MDN: FormData",
+    "url": "https://developer.mozilla.org/en-US/docs/Web/API/FormData"
+   },
+   {
+    "title": "Wikipedia: MIME",
+    "url": "https://en.wikipedia.org/wiki/MIME"
+   }
+  ]
+ },
+ {
+  "id": "streaming-responses",
+  "name": "Streaming responses",
+  "area": "Web",
+  "what": "Sending a response in pieces as it is produced rather than all at the end, so users see results sooner and memory stays low.",
+  "aliases": [],
+  "keywords": [
+   "stream",
+   "chunked",
+   "readablestream",
+   "pipe",
+   "flush",
+   "transfer-encoding"
+  ],
+  "links": [
+   {
+    "title": "MDN: Streams API",
+    "url": "https://developer.mozilla.org/en-US/docs/Web/API/Streams_API"
+   },
+   {
+    "title": "Wikipedia: Chunked transfer encoding",
+    "url": "https://en.wikipedia.org/wiki/Chunked_transfer_encoding"
+   }
+  ]
+ },
+ {
+  "id": "sse",
+  "name": "Server-sent events",
+  "area": "Web",
+  "what": "A one-way channel where a server keeps an HTTP connection open and pushes text updates to the browser.",
+  "aliases": [],
+  "keywords": [
+   "eventsource",
+   "text/event-stream",
+   "sse",
+   "eventstream"
+  ],
+  "apis": [
+   "new\\s+EventSource\\("
+  ],
+  "links": [
+   {
+    "title": "MDN: Server-sent events",
+    "url": "https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events"
+   },
+   {
+    "title": "Wikipedia: Server-sent events",
+    "url": "https://en.wikipedia.org/wiki/Server-sent_events"
+   }
+  ]
+ },
+ {
+  "id": "websockets",
+  "name": "WebSockets",
+  "area": "Web",
+  "what": "A persistent two-way connection between browser and server for instant messages like chat or live updates.",
+  "aliases": [],
+  "keywords": [
+   "websocket",
+   "socketio",
+   "onmessage",
+   "wss",
+   "ws"
+  ],
+  "imports": [
+   "ws",
+   "socket.io"
+  ],
+  "links": [
+   {
+    "title": "MDN: WebSockets API",
+    "url": "https://developer.mozilla.org/en-US/docs/Web/API/WebSockets_API"
+   },
+   {
+    "title": "Wikipedia: WebSocket",
+    "url": "https://en.wikipedia.org/wiki/WebSocket"
+   }
+  ]
+ },
+ {
+  "id": "server-side-rendering",
+  "name": "Server-side rendering",
+  "area": "Frontend",
+  "what": "Building the HTML of a page on the server for each request so users see content fast and search engines can read it.",
+  "aliases": [
+   "ssr"
+  ],
+  "keywords": [
+   "ssr",
+   "rendertostring",
+   "getserversideprops",
+   "serverrender"
+  ],
+  "links": [
+   {
+    "title": "MDN: SSR",
+    "url": "https://developer.mozilla.org/en-US/docs/Glossary/SSR"
+   },
+   {
+    "title": "Wikipedia: Server-side scripting",
+    "url": "https://en.wikipedia.org/wiki/Server-side_scripting"
+   }
+  ]
+ },
+ {
+  "id": "templating",
+  "name": "Templating engines",
+  "area": "Web",
+  "what": "Files that mix fixed HTML with placeholders and loops, filled in with data to produce a page.",
+  "aliases": [],
+  "keywords": [
+   "template",
+   "handlebars",
+   "ejs",
+   "jinja",
+   "mustache",
+   "pug",
+   "render"
+  ],
+  "imports": [
+   "ejs",
+   "handlebars",
+   "jinja2",
+   "pug",
+   "mustache"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Web template system",
+    "url": "https://en.wikipedia.org/wiki/Web_template_system"
+   }
+  ]
+ },
+ {
+  "id": "static-site-generation",
+  "name": "Static site generation",
+  "area": "Frontend",
+  "what": "Building every page to plain HTML ahead of time so it can be served cheaply from a CDN.",
+  "aliases": [
+   "ssg",
+   "jamstack"
+  ],
+  "keywords": [
+   "ssg",
+   "getstaticprops",
+   "prerender",
+   "staticpaths",
+   "eleventy",
+   "jekyll"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Static site generator",
+    "url": "https://en.wikipedia.org/wiki/Static_site_generator"
+   },
+   {
+    "title": "MDN: SSG",
+    "url": "https://developer.mozilla.org/en-US/docs/Glossary/SSG"
+   }
+  ]
+ },
+ {
+  "id": "health-checks",
+  "name": "Health checks",
+  "area": "DevOps",
+  "what": "A simple endpoint that reports whether a service is running and ready so load balancers and orchestrators can route around failures.",
+  "aliases": [
+   "liveness",
+   "readiness"
+  ],
+  "keywords": [
+   "healthz",
+   "health",
+   "readiness",
+   "liveness",
+   "ping",
+   "readyz"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Health check",
+    "url": "https://en.wikipedia.org/wiki/Health_check"
+   },
+   {
+    "title": "Docs: kubernetes.io",
+    "url": "https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/"
+   }
+  ]
+ },
+ {
+  "id": "logging",
+  "name": "Logging",
+  "area": "DevOps",
+  "what": "Writing messages about what a program is doing so problems can be diagnosed later.",
+  "aliases": [],
+  "keywords": [
+   "logger",
+   "loglevel",
+   "winston",
+   "debug",
+   "warn",
+   "logging"
+  ],
+  "imports": [
+   "winston",
+   "pino",
+   "logging",
+   "log4j",
+   "bunyan"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Logging (software)",
+    "url": "https://en.wikipedia.org/wiki/Logging_(software)"
+   }
+  ]
+ },
+ {
+  "id": "structured-logging",
+  "name": "Structured logging",
+  "area": "DevOps",
+  "what": "Writing logs as key-value records, often JSON, so tools can search and filter them instead of parsing sentences.",
+  "aliases": [],
+  "keywords": [
+   "pino",
+   "jsonlog",
+   "structlog",
+   "logfields",
+   "correlationid"
+  ],
+  "imports": [
+   "pino",
+   "structlog",
+   "zap",
+   "logrus"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Logging (software)",
+    "url": "https://en.wikipedia.org/wiki/Logging_(software)"
+   },
+   {
+    "title": "Docs: structlog.org",
+    "url": "https://www.structlog.org/en/stable/why.html"
+   }
+  ]
+ },
+ {
+  "id": "distributed-tracing",
+  "name": "Distributed tracing",
+  "area": "DevOps",
+  "what": "Following a single request as it passes through many services, showing where time is spent.",
+  "aliases": [
+   "tracing",
+   "spans"
+  ],
+  "keywords": [
+   "traceid",
+   "spanid",
+   "span",
+   "tracer",
+   "traceparent"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Tracing (software)",
+    "url": "https://en.wikipedia.org/wiki/Tracing_(software)"
+   },
+   {
+    "title": "Docs: opentelemetry.io",
+    "url": "https://opentelemetry.io/docs/concepts/signals/traces/"
+   }
+  ]
+ },
+ {
+  "id": "metrics",
+  "name": "Application metrics",
+  "area": "DevOps",
+  "what": "Numbers like request counts and latencies collected over time to show how healthy and fast a system is.",
+  "aliases": [],
+  "keywords": [
+   "counter",
+   "gauge",
+   "histogram",
+   "prometheus",
+   "metric",
+   "statsd"
+  ],
+  "imports": [
+   "prom-client",
+   "prometheus_client",
+   "statsd"
+  ],
+  "links": [
+   {
+    "title": "Docs: prometheus.io",
+    "url": "https://prometheus.io/docs/concepts/metric_types/"
+   },
+   {
+    "title": "Wikipedia: Software metric",
+    "url": "https://en.wikipedia.org/wiki/Software_metric"
+   }
+  ]
+ },
+ {
+  "id": "opentelemetry",
+  "name": "OpenTelemetry",
+  "area": "DevOps",
+  "what": "An open standard and set of libraries for collecting traces, metrics and logs from applications in a vendor neutral way.",
+  "aliases": [
+   "otel"
+  ],
+  "keywords": [
+   "opentelemetry",
+   "otel",
+   "tracer",
+   "otlp",
+   "instrumentation"
+  ],
+  "imports": [
+   "@opentelemetry/api",
+   "opentelemetry"
+  ],
+  "links": [
+   {
+    "title": "Docs: opentelemetry.io",
+    "url": "https://opentelemetry.io/docs/what-is-opentelemetry/"
+   },
+   {
+    "title": "Wikipedia: OpenTelemetry",
+    "url": "https://en.wikipedia.org/wiki/OpenTelemetry"
+   }
+  ]
+ },
+ {
+  "id": "configuration-management",
+  "name": "Configuration management",
+  "area": "Tooling",
+  "what": "Keeping settings like ports and URLs outside the code so the same program can run in different environments.",
+  "aliases": [],
+  "keywords": [
+   "config",
+   "settings",
+   "configfile",
+   "dotenv",
+   "defaults",
+   "yaml"
+  ],
+  "links": [
+   {
+    "title": "Docs: 12factor.net",
+    "url": "https://12factor.net/config"
+   },
+   {
+    "title": "Wikipedia: Configuration management",
+    "url": "https://en.wikipedia.org/wiki/Configuration_management"
+   }
+  ]
+ },
+ {
+  "id": "twelve-factor-app",
+  "name": "Twelve-factor app",
+  "area": "DevOps",
+  "what": "A checklist of twelve habits for building apps that deploy cleanly to the cloud, such as config in the environment and stateless processes.",
+  "aliases": [
+   "12-factor",
+   "12factor"
+  ],
+  "keywords": [
+   "12factor",
+   "stateless",
+   "backing",
+   "port",
+   "processtype"
+  ],
+  "links": [
+   {
+    "title": "Docs: 12factor.net",
+    "url": "https://12factor.net/"
+   },
+   {
+    "title": "Wikipedia: Twelve-Factor App methodology",
+    "url": "https://en.wikipedia.org/wiki/Twelve-Factor_App_methodology"
+   }
+  ]
+ },
+ {
+  "id": "env",
+  "name": "Environment variables",
+  "area": "DevOps",
+  "what": "Named values set outside the program, used to pass settings and secrets without hardcoding them.",
+  "aliases": [
+   "environment variables",
+   ".env"
+  ],
+  "keywords": [
+   "process.env",
+   "getenv",
+   "dotenv",
+   "environ",
+   "envvar"
+  ],
+  "apis": [
+   "process\\.env",
+   "os\\.environ",
+   "os\\.getenv"
+  ],
+  "imports": [
+   "dotenv"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Environment variable",
+    "url": "https://en.wikipedia.org/wiki/Environment_variable"
+   }
+  ]
+ },
+ {
+  "id": "secrets-management",
+  "name": "Secrets management",
+  "area": "Security",
+  "what": "Storing passwords, keys and tokens safely with controlled access instead of putting them in source code.",
+  "aliases": [],
+  "keywords": [
+   "secret",
+   "vault",
+   "secretmanager",
+   "kms",
+   "credential",
+   "rotate"
+  ],
+  "imports": [
+   "hvac"
+  ],
+  "links": [
+   {
+    "title": "Docs: cheatsheetseries.owasp.org",
+    "url": "https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html"
+   }
+  ]
+ },
+ {
+  "id": "api-versioning",
+  "name": "API versioning",
+  "area": "Web",
+  "what": "Keeping old API behavior working while adding new behavior, usually through a version in the URL or a header.",
+  "aliases": [],
+  "keywords": [
+   "apiversion",
+   "v1",
+   "v2",
+   "deprecated",
+   "versionheader"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Software versioning",
+    "url": "https://en.wikipedia.org/wiki/Software_versioning"
+   }
+  ]
+ },
+ {
+  "id": "idempotency",
+  "name": "Idempotency",
+  "area": "Web",
+  "what": "Designing operations so repeating them has the same effect as doing them once, making retries safe.",
+  "aliases": [],
+  "keywords": [
+   "idempotent",
+   "idempotencykey",
+   "retry",
+   "dedupe"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Idempotence",
+    "url": "https://en.wikipedia.org/wiki/Idempotence"
+   }
+  ]
+ },
+ {
+  "id": "retry-backoff",
+  "name": "Retry with backoff",
+  "area": "Web",
+  "what": "Retrying a failed call after growing waits, often with random jitter, so a struggling service is not overwhelmed.",
+  "aliases": [
+   "exponential backoff"
+  ],
+  "keywords": [
+   "retry",
+   "backoff",
+   "jitter",
+   "exponential",
+   "maxretries"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Exponential backoff",
+    "url": "https://en.wikipedia.org/wiki/Exponential_backoff"
+   }
+  ]
+ },
+ {
+  "id": "circuit-breaker",
+  "name": "Circuit breaker",
+  "area": "Web",
+  "what": "A guard that stops calling a failing service for a while so failures do not pile up, then tries again later.",
+  "aliases": [],
+  "keywords": [
+   "circuitbreaker",
+   "halfopen",
+   "opossum",
+   "fallback",
+   "tripped"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Circuit breaker design pattern",
+    "url": "https://en.wikipedia.org/wiki/Circuit_breaker_design_pattern"
+   }
+  ]
+ },
+ {
+  "id": "load-balancing",
+  "name": "Load balancing",
+  "area": "DevOps",
+  "what": "Spreading incoming traffic across several servers so none is overloaded and failures are hidden.",
+  "aliases": [],
+  "keywords": [
+   "loadbalancer",
+   "upstream",
+   "roundrobin",
+   "nginx",
+   "haproxy"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Load balancing (computing)",
+    "url": "https://en.wikipedia.org/wiki/Load_balancing_(computing)"
+   }
+  ]
+ },
+ {
+  "id": "reverse-proxy",
+  "name": "Reverse proxy",
+  "area": "DevOps",
+  "what": "A server that sits in front of your app, forwarding requests and handling things like TLS, caching and compression.",
+  "aliases": [
+   "nginx"
+  ],
+  "keywords": [
+   "proxy_pass",
+   "reverseproxy",
+   "nginx",
+   "x-forwarded-for",
+   "traefik"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Reverse proxy",
+    "url": "https://en.wikipedia.org/wiki/Reverse_proxy"
+   }
+  ]
+ },
+ {
+  "id": "cdn",
+  "name": "Content delivery network",
+  "area": "DevOps",
+  "what": "A network of servers around the world that keep copies of files close to users so pages load faster.",
+  "aliases": [],
+  "keywords": [
+   "cdn",
+   "edge",
+   "cloudfront",
+   "cloudflare",
+   "purge"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Content delivery network",
+    "url": "https://en.wikipedia.org/wiki/Content_delivery_network"
+   }
+  ]
+ },
+ {
+  "id": "message-queue",
+  "name": "Message queues",
+  "area": "Web",
+  "what": "A buffer where one part of a system drops messages and another picks them up later, decoupling and smoothing workloads.",
+  "aliases": [],
+  "keywords": [
+   "queue",
+   "publish",
+   "subscribe",
+   "consumer",
+   "producer",
+   "rabbitmq",
+   "kafka"
+  ],
+  "imports": [
+   "amqplib",
+   "pika",
+   "kafkajs",
+   "kafka"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Message queue",
+    "url": "https://en.wikipedia.org/wiki/Message_queue"
+   }
+  ]
+ },
+ {
+  "id": "job-queue",
+  "name": "Background job queues",
+  "area": "Web",
+  "what": "Putting slow tasks like emails or video processing into a queue that workers handle outside the web request.",
+  "aliases": [],
+  "keywords": [
+   "job",
+   "worker",
+   "bull",
+   "celery",
+   "enqueue",
+   "sidekiq"
+  ],
+  "imports": [
+   "bull",
+   "bullmq",
+   "celery",
+   "rq",
+   "sidekiq"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Job queue",
+    "url": "https://en.wikipedia.org/wiki/Job_queue"
+   }
+  ]
+ },
+ {
+  "id": "pub-sub",
+  "name": "Publish and subscribe",
+  "area": "Web",
+  "what": "A pattern where senders publish events to topics and any interested receivers subscribe, without knowing each other.",
+  "aliases": [
+   "pubsub",
+   "event bus"
+  ],
+  "keywords": [
+   "publish",
+   "subscribe",
+   "topic",
+   "channel",
+   "emit",
+   "eventbus"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Publish–subscribe pattern",
+    "url": "https://en.wikipedia.org/wiki/Publish–subscribe_pattern"
+   }
+  ]
+ },
+ {
+  "id": "microservices",
+  "name": "Microservices",
+  "area": "Web",
+  "what": "Splitting an application into small independent services that communicate over the network.",
+  "aliases": [],
+  "keywords": [
+   "microservice",
+   "service",
+   "gateway",
+   "grpc",
+   "servicediscovery"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Microservices",
+    "url": "https://en.wikipedia.org/wiki/Microservices"
+   }
+  ]
+ },
+ {
+  "id": "grpc",
+  "name": "gRPC",
+  "area": "Web",
+  "what": "A fast way for services to call each other using strongly typed contracts defined in Protocol Buffers.",
+  "aliases": [],
+  "keywords": [
+   "grpc",
+   "protobuf",
+   "proto",
+   "rpc",
+   "stub",
+   "unaryrpc"
+  ],
+  "imports": [
+   "grpc",
+   "@grpc/grpc-js",
+   "grpcio"
+  ],
+  "links": [
+   {
+    "title": "Docs: grpc.io",
+    "url": "https://grpc.io/docs/what-is-grpc/introduction/"
+   },
+   {
+    "title": "Wikipedia: GRPC",
+    "url": "https://en.wikipedia.org/wiki/GRPC"
+   }
+  ]
+ },
+ {
+  "id": "graphql",
+  "name": "GraphQL",
+  "area": "Web",
+  "what": "A query language for APIs where the client asks for exactly the fields it needs in a single request.",
+  "aliases": [],
+  "keywords": [
+   "graphql",
+   "resolver",
+   "query",
+   "mutation",
+   "typedefs",
+   "schema"
+  ],
+  "imports": [
+   "graphql",
+   "apollo-server",
+   "graphene"
+  ],
+  "links": [
+   {
+    "title": "Docs: graphql.org",
+    "url": "https://graphql.org/learn/"
+   },
+   {
+    "title": "Wikipedia: GraphQL",
+    "url": "https://en.wikipedia.org/wiki/GraphQL"
+   }
+  ]
+ },
+ {
+  "id": "openapi",
+  "name": "OpenAPI",
+  "area": "Web",
+  "what": "A standard file format for describing an HTTP API so docs, clients and tests can be generated from it.",
+  "aliases": [
+   "swagger"
+  ],
+  "keywords": [
+   "openapi",
+   "swagger",
+   "apispec",
+   "paths",
+   "operationid"
+  ],
+  "links": [
+   {
+    "title": "Docs: spec.openapis.org",
+    "url": "https://spec.openapis.org/oas/latest.html"
+   },
+   {
+    "title": "Wikipedia: OpenAPI Specification",
+    "url": "https://en.wikipedia.org/wiki/OpenAPI_Specification"
+   }
+  ]
+ },
+ {
+  "id": "json",
+  "name": "JSON",
+  "area": "Web",
+  "what": "A lightweight text format for structured data with objects, arrays, strings and numbers, used everywhere to exchange information.",
+  "aliases": [],
+  "keywords": [
+   "json",
+   "parse",
+   "stringify",
+   "serialize",
+   "jsonparse"
+  ],
+  "apis": [
+   "JSON\\.(parse|stringify)\\(",
+   "json\\.(loads|dumps)\\("
+  ],
+  "links": [
+   {
+    "title": "MDN: JSON",
+    "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/JSON"
+   },
+   {
+    "title": "Wikipedia: JSON",
+    "url": "https://en.wikipedia.org/wiki/JSON"
+   }
+  ]
+ },
+ {
+  "id": "serialization",
+  "name": "Serialization",
+  "area": "Web",
+  "what": "Turning in-memory objects into bytes or text to save or send, and back again.",
+  "aliases": [
+   "marshalling"
+  ],
+  "keywords": [
+   "serialize",
+   "deserialize",
+   "marshal",
+   "pickle",
+   "encode",
+   "decode"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Serialization",
+    "url": "https://en.wikipedia.org/wiki/Serialization"
+   }
+  ]
+ },
+ {
+  "id": "schema-validation",
+  "name": "Schema validation",
+  "area": "Web",
+  "what": "Checking that incoming data matches an expected shape and types before using it.",
+  "aliases": [],
+  "keywords": [
+   "schema",
+   "validate",
+   "zod",
+   "joi",
+   "yup",
+   "jsonschema",
+   "ajv"
+  ],
+  "imports": [
+   "zod",
+   "joi",
+   "yup",
+   "ajv",
+   "pydantic",
+   "jsonschema"
+  ],
+  "links": [
+   {
+    "title": "Docs: json-schema.org",
+    "url": "https://json-schema.org/understanding-json-schema/"
+   },
+   {
+    "title": "Wikipedia: JSON",
+    "url": "https://en.wikipedia.org/wiki/JSON"
+   }
+  ]
+ },
+ {
+  "id": "dependency-injection",
+  "name": "Dependency injection",
+  "area": "Tooling",
+  "what": "Handing a component the things it needs instead of letting it create them, which makes code easier to swap and test.",
+  "aliases": [
+   "di",
+   "ioc"
+  ],
+  "keywords": [
+   "inject",
+   "injectable",
+   "container",
+   "provider",
+   "ioc"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Dependency injection",
+    "url": "https://en.wikipedia.org/wiki/Dependency_injection"
+   }
+  ]
+ },
+ {
+  "id": "mvc",
+  "name": "Model View Controller",
+  "area": "Web",
+  "what": "Splitting an app into data (model), display (view) and request handling (controller) so each part stays simple.",
+  "aliases": [],
+  "keywords": [
+   "controller",
+   "model",
+   "view",
+   "mvc",
+   "viewmodel"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Model–view–controller",
+    "url": "https://en.wikipedia.org/wiki/Model–view–controller"
+   }
+  ]
+ },
+ {
+  "id": "secret-scanning",
+  "name": "Secret scanning",
+  "area": "Security",
+  "what": "Tools that search code and history for accidentally committed keys and passwords.",
+  "aliases": [],
+  "keywords": [
+   "gitleaks",
+   "trufflehog",
+   "secretscan",
+   "leakedkey"
+  ],
+  "links": [
+   {
+    "title": "Docs: docs.github.com",
+    "url": "https://docs.github.com/en/code-security/secret-scanning/introduction/about-secret-scanning"
+   }
+  ]
+ },
+ {
+  "id": "dom",
+  "name": "The DOM",
+  "area": "Frontend",
+  "what": "The tree of objects a browser builds from HTML, which scripts read and change to update what is on screen.",
+  "aliases": [],
+  "keywords": [
+   "document",
+   "queryselector",
+   "getelementbyid",
+   "createelement",
+   "addeventlistener",
+   "appendchild"
+  ],
+  "apis": [
+   "document\\.(querySelector|getElementById|createElement)"
+  ],
+  "links": [
+   {
+    "title": "MDN: Document Object Model",
+    "url": "https://developer.mozilla.org/en-US/docs/Web/API/Document_Object_Model"
+   },
+   {
+    "title": "Wikipedia: Document Object Model",
+    "url": "https://en.wikipedia.org/wiki/Document_Object_Model"
+   }
+  ]
+ },
+ {
+  "id": "virtual-dom",
+  "name": "Virtual DOM",
+  "area": "Frontend",
+  "what": "A lightweight copy of the page structure that a framework diffs to apply only the real changes to the browser DOM.",
+  "aliases": [],
+  "keywords": [
+   "vdom",
+   "virtualdom",
+   "reconcile",
+   "diff",
+   "createelement",
+   "vnode"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Virtual DOM",
+    "url": "https://en.wikipedia.org/wiki/Virtual_DOM"
+   }
+  ]
+ },
+ {
+  "id": "components",
+  "name": "UI components",
+  "area": "Frontend",
+  "what": "Reusable self-contained pieces of interface that bundle markup, style and behavior, composed to build whole pages.",
+  "aliases": [],
+  "keywords": [
+   "component",
+   "render",
+   "template",
+   "slot",
+   "children"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Component-based software engineering",
+    "url": "https://en.wikipedia.org/wiki/Component-based_software_engineering"
+   }
+  ]
+ },
+ {
+  "id": "props",
+  "name": "Props",
+  "area": "Frontend",
+  "what": "Inputs passed from a parent component to a child to configure what it shows.",
+  "aliases": [],
+  "keywords": [
+   "props",
+   "proptypes",
+   "children",
+   "defaultprops",
+   "attrs"
+  ],
+  "links": [
+   {
+    "title": "Docs: react.dev",
+    "url": "https://react.dev/learn/passing-props-to-a-component"
+   }
+  ]
+ },
+ {
+  "id": "state-management",
+  "name": "State management",
+  "area": "Frontend",
+  "what": "Deciding where app data lives and how changes flow so every part of the interface stays consistent.",
+  "aliases": [],
+  "keywords": [
+   "store",
+   "redux",
+   "dispatch",
+   "reducer",
+   "mutation",
+   "zustand",
+   "pinia"
+  ],
+  "imports": [
+   "redux",
+   "zustand",
+   "mobx",
+   "pinia",
+   "vuex",
+   "recoil"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Redux (JavaScript library)",
+    "url": "https://en.wikipedia.org/wiki/Redux_(JavaScript_library)"
+   },
+   {
+    "title": "Docs: redux.js.org",
+    "url": "https://redux.js.org/introduction/getting-started"
+   }
+  ]
+ },
+ {
+  "id": "react-hooks",
+  "name": "React hooks",
+  "area": "Frontend",
+  "what": "Functions like useState and useEffect that let function components hold state and run side effects.",
+  "aliases": [
+   "hooks"
+  ],
+  "keywords": [
+   "usestate",
+   "useeffect",
+   "usememo",
+   "usecallback",
+   "useref",
+   "usereducer"
+  ],
+  "apis": [
+   "\\buse(State|Effect|Memo|Callback|Ref|Reducer)\\("
+  ],
+  "links": [
+   {
+    "title": "Docs: react.dev",
+    "url": "https://react.dev/reference/react/hooks"
+   }
+  ]
+ },
+ {
+  "id": "signals",
+  "name": "Signals and reactivity",
+  "area": "Frontend",
+  "what": "Values that automatically tell anything depending on them to update when they change, giving fine-grained UI updates.",
+  "aliases": [
+   "reactivity",
+   "observables"
+  ],
+  "keywords": [
+   "signal",
+   "computed",
+   "effect",
+   "reactive",
+   "observable",
+   "ref",
+   "watch"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Reactive programming",
+    "url": "https://en.wikipedia.org/wiki/Reactive_programming"
+   }
+  ]
+ },
+ {
+  "id": "two-way-binding",
+  "name": "Two-way data binding",
+  "area": "Frontend",
+  "what": "Keeping an input and a variable linked so changing either one updates the other automatically.",
+  "aliases": [],
+  "keywords": [
+   "v-model",
+   "ngmodel",
+   "bind",
+   "twoway",
+   "binding"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Data binding",
+    "url": "https://en.wikipedia.org/wiki/Data_binding"
+   }
+  ]
+ },
+ {
+  "id": "client-side-routing",
+  "name": "Client-side routing",
+  "area": "Frontend",
+  "what": "Changing the visible page in the browser without a full reload by updating the URL with the History API.",
+  "aliases": [],
+  "keywords": [
+   "router",
+   "pushstate",
+   "history",
+   "navigate",
+   "link",
+   "usenavigate"
+  ],
+  "apis": [
+   "history\\.pushState"
+  ],
+  "imports": [
+   "react-router",
+   "react-router-dom",
+   "vue-router",
+   "@angular/router"
+  ],
+  "links": [
+   {
+    "title": "MDN: History API",
+    "url": "https://developer.mozilla.org/en-US/docs/Web/API/History_API"
+   },
+   {
+    "title": "Wikipedia: Single-page application",
+    "url": "https://en.wikipedia.org/wiki/Single-page_application"
+   }
+  ]
+ },
+ {
+  "id": "hydration",
+  "name": "Hydration",
+  "area": "Frontend",
+  "what": "Attaching event handlers and state to HTML that was already rendered on the server so the page becomes interactive.",
+  "aliases": [],
+  "keywords": [
+   "hydrate",
+   "hydrateroot",
+   "hydration",
+   "ssr",
+   "mismatch"
+  ],
+  "links": [
+   {
+    "title": "Docs: react.dev",
+    "url": "https://react.dev/reference/react-dom/client/hydrateRoot"
+   }
+  ]
+ },
+ {
+  "id": "single-page-app",
+  "name": "Single page applications",
+  "area": "Frontend",
+  "what": "Web apps that load once and then swap content with JavaScript, feeling more like a desktop program.",
+  "aliases": [
+   "spa"
+  ],
+  "keywords": [
+   "spa",
+   "router",
+   "csr",
+   "clientrender",
+   "history"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Single-page application",
+    "url": "https://en.wikipedia.org/wiki/Single-page_application"
+   }
+  ]
+ },
+ {
+  "id": "pwa",
+  "name": "Progressive web apps",
+  "area": "Frontend",
+  "what": "Websites that can be installed, work offline and send notifications, using a manifest and a service worker.",
+  "aliases": [
+   "pwa"
+  ],
+  "keywords": [
+   "manifest",
+   "pwa",
+   "installprompt",
+   "beforeinstallprompt",
+   "offline"
+  ],
+  "links": [
+   {
+    "title": "MDN: Progressive web apps",
+    "url": "https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps"
+   },
+   {
+    "title": "Wikipedia: Progressive web app",
+    "url": "https://en.wikipedia.org/wiki/Progressive_web_app"
+   }
+  ]
+ },
+ {
+  "id": "service-workers",
+  "name": "Service workers",
+  "area": "Frontend",
+  "what": "Scripts that run in the background of a browser, intercepting network requests to enable offline use and push notifications.",
+  "aliases": [],
+  "keywords": [
+   "serviceworker",
+   "fetchevent",
+   "precache",
+   "workbox",
+   "skipwaiting"
+  ],
+  "apis": [
+   "navigator\\.serviceWorker"
+  ],
+  "links": [
+   {
+    "title": "MDN: Service Worker API",
+    "url": "https://developer.mozilla.org/en-US/docs/Web/API/Service_Worker_API"
+   },
+   {
+    "title": "Wikipedia: Progressive web app",
+    "url": "https://en.wikipedia.org/wiki/Progressive_web_app"
+   }
+  ]
+ },
+ {
+  "id": "storage",
+  "name": "Web storage",
+  "area": "Frontend",
+  "what": "Browser key-value storage (localStorage and sessionStorage) that keeps small amounts of data on the user device.",
+  "aliases": [],
+  "keywords": [
+   "localstorage",
+   "sessionstorage",
+   "getitem",
+   "setitem",
+   "storage"
+  ],
+  "apis": [
+   "(local|session)Storage\\."
+  ],
+  "links": [
+   {
+    "title": "MDN: Web Storage API",
+    "url": "https://developer.mozilla.org/en-US/docs/Web/API/Web_Storage_API"
+   },
+   {
+    "title": "Wikipedia: Web storage",
+    "url": "https://en.wikipedia.org/wiki/Web_storage"
+   }
+  ]
+ },
+ {
+  "id": "indexeddb",
+  "name": "IndexedDB",
+  "area": "Frontend",
+  "what": "A browser database that stores large amounts of structured data on the device, with indexes and transactions.",
+  "aliases": [],
+  "keywords": [
+   "indexeddb",
+   "objectstore",
+   "idb",
+   "dexie",
+   "opencursor"
+  ],
+  "apis": [
+   "indexedDB\\.open\\(",
+   "\\.createObjectStore\\("
+  ],
+  "imports": [
+   "idb",
+   "dexie"
+  ],
+  "links": [
+   {
+    "title": "MDN: IndexedDB API",
+    "url": "https://developer.mozilla.org/en-US/docs/Web/API/IndexedDB_API"
+   },
+   {
+    "title": "Wikipedia: Indexed Database API",
+    "url": "https://en.wikipedia.org/wiki/Indexed_Database_API"
+   }
+  ]
+ },
+ {
+  "id": "css-in-js",
+  "name": "CSS-in-JS",
+  "area": "Frontend",
+  "what": "Writing styles inside JavaScript components so they are scoped to the component and can use program data.",
+  "aliases": [],
+  "keywords": [
+   "styled",
+   "css",
+   "emotion",
+   "styledcomponents",
+   "makestyles"
+  ],
+  "imports": [
+   "styled-components",
+   "@emotion/react",
+   "@emotion/styled",
+   "jss"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: CSS-in-JS",
+    "url": "https://en.wikipedia.org/wiki/CSS-in-JS"
+   }
+  ]
+ },
+ {
+  "id": "responsive-design",
+  "name": "Responsive design",
+  "area": "Frontend",
+  "what": "Making a layout adapt to any screen size using flexible grids, media queries and fluid images.",
+  "aliases": [],
+  "keywords": [
+   "mediaquery",
+   "breakpoint",
+   "viewport",
+   "responsive",
+   "minwidth"
+  ],
+  "links": [
+   {
+    "title": "MDN: Responsive Design",
+    "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/CSS_layout/Responsive_Design"
+   },
+   {
+    "title": "Wikipedia: Responsive web design",
+    "url": "https://en.wikipedia.org/wiki/Responsive_web_design"
+   }
+  ]
+ },
+ {
+  "id": "accessibility",
+  "name": "Accessibility and ARIA",
+  "area": "Frontend",
+  "what": "Building pages that people using screen readers or keyboards can use, with semantic HTML and ARIA attributes where needed.",
+  "aliases": [
+   "a11y",
+   "aria",
+   "wcag"
+  ],
+  "keywords": [
+   "aria-label",
+   "role",
+   "tabindex",
+   "a11y",
+   "aria-hidden",
+   "screenreader"
+  ],
+  "links": [
+   {
+    "title": "MDN: Accessibility",
+    "url": "https://developer.mozilla.org/en-US/docs/Web/Accessibility"
+   },
+   {
+    "title": "MDN: ARIA",
+    "url": "https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA"
+   },
+   {
+    "title": "Wikipedia: Web accessibility",
+    "url": "https://en.wikipedia.org/wiki/Web_accessibility"
+   }
+  ]
+ },
+ {
+  "id": "internationalization",
+  "name": "Internationalization",
+  "area": "Frontend",
+  "what": "Preparing software to support many languages and regions, with translated text and local formats for dates and numbers.",
+  "aliases": [
+   "i18n",
+   "l10n",
+   "localization"
+  ],
+  "keywords": [
+   "i18n",
+   "locale",
+   "translate",
+   "intl",
+   "l10n",
+   "gettext"
+  ],
+  "imports": [
+   "i18next",
+   "react-intl",
+   "gettext"
+  ],
+  "links": [
+   {
+    "title": "MDN: Intl",
+    "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl"
+   },
+   {
+    "title": "Wikipedia: Internationalization and localization",
+    "url": "https://en.wikipedia.org/wiki/Internationalization_and_localization"
+   }
+  ]
+ },
+ {
+  "id": "form-validation",
+  "name": "Form validation",
+  "area": "Frontend",
+  "what": "Checking what users type into forms, in the browser and again on the server, and explaining mistakes clearly.",
+  "aliases": [],
+  "keywords": [
+   "validate",
+   "formik",
+   "required",
+   "pattern",
+   "errormessage",
+   "checkvalidity"
+  ],
+  "imports": [
+   "formik",
+   "react-hook-form",
+   "vee-validate"
+  ],
+  "links": [
+   {
+    "title": "MDN: Form validation",
+    "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Extensions/Forms/Form_validation"
+   }
+  ]
+ },
+ {
+  "id": "debouncing",
+  "name": "Debounce and throttle",
+  "area": "Frontend",
+  "what": "Limiting how often a function runs during rapid events, such as waiting until typing pauses before searching.",
+  "aliases": [
+   "debounce",
+   "throttle"
+  ],
+  "keywords": [
+   "debounce",
+   "throttle",
+   "settimeout",
+   "lodash",
+   "delay"
+  ],
+  "links": [
+   {
+    "title": "MDN: Debounce",
+    "url": "https://developer.mozilla.org/en-US/docs/Glossary/Debounce"
+   }
+  ]
+ },
+ {
+  "id": "lazy-loading",
+  "name": "Lazy loading",
+  "area": "Frontend",
+  "what": "Delaying loading of images or code until they are needed, which speeds up the first page view.",
+  "aliases": [],
+  "keywords": [
+   "lazy",
+   "loading=lazy",
+   "intersectionobserver",
+   "suspense",
+   "dynamicimport"
+  ],
+  "apis": [
+   "new\\s+IntersectionObserver\\(",
+   "React\\.lazy\\("
+  ],
+  "links": [
+   {
+    "title": "MDN: Lazy loading",
+    "url": "https://developer.mozilla.org/en-US/docs/Web/Performance/Guides/Lazy_loading"
+   },
+   {
+    "title": "Wikipedia: Lazy loading",
+    "url": "https://en.wikipedia.org/wiki/Lazy_loading"
+   }
+  ]
+ },
+ {
+  "id": "code-splitting",
+  "name": "Code splitting",
+  "area": "Frontend",
+  "what": "Dividing a JavaScript bundle into smaller chunks loaded on demand so pages start faster.",
+  "aliases": [],
+  "keywords": [
+   "chunk",
+   "splitchunks",
+   "dynamicimport",
+   "lazy"
+  ],
+  "links": [
+   {
+    "title": "MDN: Lazy loading",
+    "url": "https://developer.mozilla.org/en-US/docs/Web/Performance/Guides/Lazy_loading"
+   },
+   {
+    "title": "Docs: webpack.js.org",
+    "url": "https://webpack.js.org/guides/code-splitting/"
+   }
+  ]
+ },
+ {
+  "id": "bundling",
+  "name": "Bundlers",
+  "area": "Tooling",
+  "what": "Tools that combine many source files and packages into a few optimized files that browsers can load efficiently.",
+  "aliases": [
+   "webpack",
+   "vite",
+   "rollup"
+  ],
+  "keywords": [
+   "webpack",
+   "vite",
+   "rollup",
+   "esbuild",
+   "bundle",
+   "parcel"
+  ],
+  "imports": [
+   "webpack",
+   "vite",
+   "rollup",
+   "esbuild",
+   "parcel"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Webpack",
+    "url": "https://en.wikipedia.org/wiki/Webpack"
+   },
+   {
+    "title": "Docs: vite.dev",
+    "url": "https://vite.dev/guide/"
+   }
+  ]
+ },
+ {
+  "id": "tree-shaking",
+  "name": "Tree shaking",
+  "area": "Tooling",
+  "what": "Dropping unused exports from a bundle so the shipped code is smaller.",
+  "aliases": [],
+  "keywords": [
+   "treeshake",
+   "sideeffects",
+   "unused",
+   "esm",
+   "deadcode"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Tree shaking",
+    "url": "https://en.wikipedia.org/wiki/Tree_shaking"
+   }
+  ]
+ },
+ {
+  "id": "web-workers",
+  "name": "Web workers",
+  "area": "Frontend",
+  "what": "Background threads in the browser that run heavy scripts without freezing the interface.",
+  "aliases": [],
+  "keywords": [
+   "worker",
+   "postmessage",
+   "sharedworker",
+   "onmessage",
+   "transferable"
+  ],
+  "apis": [
+   "new\\s+Worker\\("
+  ],
+  "links": [
+   {
+    "title": "MDN: Web Workers API",
+    "url": "https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API"
+   },
+   {
+    "title": "Wikipedia: Web worker",
+    "url": "https://en.wikipedia.org/wiki/Web_worker"
+   }
+  ]
+ },
+ {
+  "id": "canvas",
+  "name": "Canvas",
+  "area": "Graphics",
+  "what": "An HTML element you draw on with JavaScript for charts, games and image effects.",
+  "aliases": [],
+  "keywords": [
+   "canvas",
+   "getcontext",
+   "fillrect",
+   "requestanimationframe",
+   "drawimage"
+  ],
+  "apis": [
+   "getContext\\(.2d.\\)"
+  ],
+  "links": [
+   {
+    "title": "MDN: Canvas API",
+    "url": "https://developer.mozilla.org/en-US/docs/Web/API/Canvas_API"
+   },
+   {
+    "title": "MDN: CanvasRenderingContext2D",
+    "url": "https://developer.mozilla.org/en-US/docs/Web/API/CanvasRenderingContext2D"
+   }
+  ]
+ },
+ {
+  "id": "svg",
+  "name": "SVG",
+  "area": "Graphics",
+  "what": "An XML based image format of shapes and paths that scales sharply at any size and can be styled and animated.",
+  "aliases": [],
+  "keywords": [
+   "svg",
+   "viewbox",
+   "path",
+   "polygon",
+   "stroke",
+   "svgelement"
+  ],
+  "links": [
+   {
+    "title": "MDN: SVG",
+    "url": "https://developer.mozilla.org/en-US/docs/Web/SVG"
+   },
+   {
+    "title": "Wikipedia: SVG",
+    "url": "https://en.wikipedia.org/wiki/SVG"
+   }
+  ]
+ },
+ {
+  "id": "webgl",
+  "name": "WebGL",
+  "area": "Graphics",
+  "what": "A browser API that gives JavaScript access to the graphics card for fast 2D and 3D rendering.",
+  "aliases": [],
+  "keywords": [
+   "webgl",
+   "gl",
+   "shader",
+   "drawarrays",
+   "createbuffer",
+   "uniform"
+  ],
+  "apis": [
+   "getContext\\(.webgl2?.\\)"
+  ],
+  "imports": [
+   "three",
+   "pixi.js",
+   "babylonjs"
+  ],
+  "links": [
+   {
+    "title": "MDN: WebGL API",
+    "url": "https://developer.mozilla.org/en-US/docs/Web/API/WebGL_API"
+   },
+   {
+    "title": "Wikipedia: WebGL",
+    "url": "https://en.wikipedia.org/wiki/WebGL"
+   }
+  ]
+ },
+ {
+  "id": "css-animations",
+  "name": "Web animations",
+  "area": "Frontend",
+  "what": "Moving or changing elements over time using CSS transitions, keyframes or the JavaScript animation APIs.",
+  "aliases": [],
+  "keywords": [
+   "animation",
+   "transition",
+   "keyframes",
+   "requestanimationframe",
+   "animate"
+  ],
+  "imports": [
+   "framer-motion",
+   "gsap",
+   "animejs"
+  ],
+  "links": [
+   {
+    "title": "MDN: CSS animations",
+    "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_animations"
+   },
+   {
+    "title": "MDN: Web Animations API",
+    "url": "https://developer.mozilla.org/en-US/docs/Web/API/Web_Animations_API"
+   }
+  ]
+ },
+ {
+  "id": "drag-and-drop",
+  "name": "Drag and drop",
+  "area": "Frontend",
+  "what": "Letting users pick up elements and drop them elsewhere, for reordering lists or moving files.",
+  "aliases": [],
+  "keywords": [
+   "dragstart",
+   "dragover",
+   "drop",
+   "draggable",
+   "datatransfer",
+   "dnd"
+  ],
+  "imports": [
+   "react-dnd",
+   "dnd-kit",
+   "sortablejs"
+  ],
+  "links": [
+   {
+    "title": "MDN: HTML Drag and Drop API",
+    "url": "https://developer.mozilla.org/en-US/docs/Web/API/HTML_Drag_and_Drop_API"
+   },
+   {
+    "title": "Wikipedia: Drag and drop",
+    "url": "https://en.wikipedia.org/wiki/Drag_and_drop"
+   }
+  ]
+ },
+ {
+  "id": "virtual-scrolling",
+  "name": "Virtual scrolling",
+  "area": "Frontend",
+  "what": "Rendering only the rows visible on screen in a huge list so scrolling stays smooth.",
+  "aliases": [
+   "windowing",
+   "list virtualization"
+  ],
+  "keywords": [
+   "virtualized",
+   "virtuoso",
+   "windowing",
+   "rowheight",
+   "overscan"
+  ],
+  "imports": [
+   "react-window",
+   "react-virtualized"
+  ],
+  "links": [
+   {
+    "title": "Docs: web.dev",
+    "url": "https://web.dev/articles/virtualize-long-lists-react-window"
+   }
+  ]
+ },
+ {
+  "id": "event-delegation",
+  "name": "Event delegation",
+  "area": "Frontend",
+  "what": "Attaching one listener to a parent element to handle events from many children, saving memory and handling new items.",
+  "aliases": [],
+  "keywords": [
+   "delegate",
+   "eventtarget",
+   "bubbling",
+   "closest",
+   "stoppropagation"
+  ],
+  "links": [
+   {
+    "title": "MDN: Event bubbling",
+    "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Scripting/Event_bubbling"
+   }
+  ]
+ },
+ {
+  "id": "event-loop",
+  "name": "Event loop",
+  "area": "Frontend",
+  "what": "The mechanism that lets single-threaded JavaScript handle many tasks by queuing callbacks and running them one at a time.",
+  "aliases": [],
+  "keywords": [
+   "eventloop",
+   "settimeout",
+   "microtask",
+   "callback",
+   "nexttick"
+  ],
+  "links": [
+   {
+    "title": "MDN: Event loop",
+    "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Event_loop"
+   },
+   {
+    "title": "Wikipedia: Event loop",
+    "url": "https://en.wikipedia.org/wiki/Event_loop"
+   }
+  ]
+ },
+ {
+  "id": "promises-async",
+  "name": "Promises and async/await",
+  "area": "Frontend",
+  "what": "Objects and syntax for handling work that finishes later, like network requests, without deeply nested callbacks.",
+  "aliases": [],
+  "keywords": [
+   "promise",
+   "async",
+   "await",
+   "then",
+   "resolve",
+   "reject"
+  ],
+  "apis": [
+   "new\\s+Promise\\("
+  ],
+  "links": [
+   {
+    "title": "MDN: Promise",
+    "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise"
+   },
+   {
+    "title": "MDN: Async await",
+    "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Scripting/Async_await"
+   }
+  ]
+ },
+ {
+  "id": "fetch-api",
+  "name": "Fetch API",
+  "area": "Frontend",
+  "what": "The browser function for making HTTP requests and reading the responses.",
+  "aliases": [],
+  "keywords": [
+   "fetch",
+   "response",
+   "json",
+   "headers",
+   "abortcontroller"
+  ],
+  "apis": [
+   "\\bfetch\\("
+  ],
+  "links": [
+   {
+    "title": "MDN: Fetch API",
+    "url": "https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API"
+   },
+   {
+    "title": "MDN: fetch",
+    "url": "https://developer.mozilla.org/en-US/docs/Web/API/Window/fetch"
+   }
+  ]
+ },
+ {
+  "id": "css-grid-flexbox",
+  "name": "CSS layout: flexbox and grid",
+  "area": "Frontend",
+  "what": "Two CSS systems for arranging elements in rows, columns and grids without old float tricks.",
+  "aliases": [],
+  "keywords": [
+   "flex",
+   "grid",
+   "justifycontent",
+   "alignitems",
+   "gridtemplate"
+  ],
+  "links": [
+   {
+    "title": "MDN: Flexbox",
+    "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/CSS_layout/Flexbox"
+   },
+   {
+    "title": "MDN: Grids",
+    "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/CSS_layout/Grids"
+   }
+  ]
+ },
+ {
+  "id": "web-components",
+  "name": "Web components",
+  "area": "Frontend",
+  "what": "Browser standard for creating your own custom HTML elements with encapsulated style and markup.",
+  "aliases": [],
+  "keywords": [
+   "customelements",
+   "shadowroot",
+   "attachshadow",
+   "customelement",
+   "slot"
+  ],
+  "apis": [
+   "customElements\\.define\\(",
+   "attachShadow\\("
+  ],
+  "links": [
+   {
+    "title": "MDN: Web components",
+    "url": "https://developer.mozilla.org/en-US/docs/Web/API/Web_components"
+   },
+   {
+    "title": "Wikipedia: Web Components",
+    "url": "https://en.wikipedia.org/wiki/Web_Components"
+   }
+  ]
+ },
+ {
+  "id": "seo",
+  "name": "Search engine optimization",
+  "area": "Frontend",
+  "what": "Structuring pages so search engines can read and rank them, through titles, meta tags, sitemaps and fast loading.",
+  "aliases": [],
+  "keywords": [
+   "seo",
+   "sitemap",
+   "robots",
+   "metadescription",
+   "canonical",
+   "opengraph"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Search engine optimization",
+    "url": "https://en.wikipedia.org/wiki/Search_engine_optimization"
+   }
+  ]
+ },
+ {
+  "id": "web-vitals",
+  "name": "Core Web Vitals",
+  "area": "Frontend",
+  "what": "Google metrics for page experience: how fast the main content appears, how quickly it responds and how stable the layout is.",
+  "aliases": [],
+  "keywords": [
+   "lcp",
+   "cls",
+   "inp",
+   "webvitals",
+   "fcp",
+   "ttfb"
+  ],
+  "imports": [
+   "web-vitals"
+  ],
+  "links": [
+   {
+    "title": "Docs: web.dev",
+    "url": "https://web.dev/articles/vitals"
+   }
+  ]
+ },
+ {
+  "id": "css-preprocessors",
+  "name": "CSS frameworks and preprocessors",
+  "area": "Frontend",
+  "what": "Tools like Sass and Tailwind that add variables, nesting or ready-made classes to make writing styles faster.",
+  "aliases": [],
+  "keywords": [
+   "sass",
+   "scss",
+   "tailwind",
+   "postcss",
+   "less",
+   "mixin"
+  ],
+  "imports": [
+   "sass",
+   "tailwindcss",
+   "postcss"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Sass (style sheet language)",
+    "url": "https://en.wikipedia.org/wiki/Sass_(style_sheet_language)"
+   },
+   {
+    "title": "Docs: tailwindcss.com",
+    "url": "https://tailwindcss.com/docs/styling-with-utility-classes"
+   }
+  ]
+ },
+ {
+  "id": "audio-api",
+  "name": "Web Audio",
+  "area": "Frontend",
+  "what": "The browser API for playing and processing sound, from simple clips to synthesizers.",
+  "aliases": [],
+  "keywords": [
+   "audiocontext",
+   "oscillator",
+   "gainnode",
+   "decodeaudiodata",
+   "analyser"
+  ],
+  "apis": [
+   "new\\s+AudioContext\\("
+  ],
+  "links": [
+   {
+    "title": "MDN: Web Audio API",
+    "url": "https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API"
+   }
+  ]
+ },
+ {
+  "id": "sql",
+  "name": "SQL",
+  "area": "Databases",
+  "what": "The standard language for asking relational databases to store, find and change data in tables.",
+  "aliases": [],
+  "keywords": [
+   "select",
+   "insert",
+   "update",
+   "where",
+   "groupby",
+   "query"
+  ],
+  "imports": [
+   "sqlite3",
+   "psycopg2",
+   "pg",
+   "mysql2"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: SQL",
+    "url": "https://en.wikipedia.org/wiki/SQL"
+   },
+   {
+    "title": "Docs: postgresql.org",
+    "url": "https://www.postgresql.org/docs/current/sql.html"
+   }
+  ]
+ },
+ {
+  "id": "sql-joins",
+  "name": "SQL joins",
+  "area": "Databases",
+  "what": "Combining rows from two or more tables based on matching columns, such as orders with their customers.",
+  "aliases": [],
+  "keywords": [
+   "join",
+   "innerjoin",
+   "leftjoin",
+   "on",
+   "foreignkey"
+  ],
+  "apis": [
+   "\\b(INNER|LEFT|RIGHT|FULL)\\s+JOIN\\b"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Join (SQL)",
+    "url": "https://en.wikipedia.org/wiki/Join_(SQL)"
+   }
+  ]
+ },
+ {
+  "id": "database-indexes",
+  "name": "Database indexes",
+  "area": "Databases",
+  "what": "Extra lookup structures, like a book index, that make finding rows by certain columns much faster at the cost of slower writes.",
+  "aliases": [],
+  "keywords": [
+   "index",
+   "createindex",
+   "btree",
+   "explain",
+   "unique"
+  ],
+  "apis": [
+   "CREATE\\s+(UNIQUE\\s+)?INDEX"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Database index",
+    "url": "https://en.wikipedia.org/wiki/Database_index"
+   }
+  ]
+ },
+ {
+  "id": "transactions",
+  "name": "Database transactions",
+  "area": "Databases",
+  "what": "A group of changes that either all succeed or all get undone, keeping data consistent when something fails halfway.",
+  "aliases": [],
+  "keywords": [
+   "transaction",
+   "begin",
+   "commit",
+   "rollback",
+   "savepoint"
+  ],
+  "apis": [
+   "\\.transaction\\("
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Database transaction",
+    "url": "https://en.wikipedia.org/wiki/Database_transaction"
+   }
+  ]
+ },
+ {
+  "id": "acid",
+  "name": "ACID",
+  "area": "Databases",
+  "what": "Four guarantees databases offer for transactions: atomicity, consistency, isolation and durability.",
+  "aliases": [],
+  "keywords": [
+   "atomic",
+   "durable",
+   "consistency",
+   "isolation",
+   "acid"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: ACID",
+    "url": "https://en.wikipedia.org/wiki/ACID"
+   }
+  ]
+ },
+ {
+  "id": "isolation-levels",
+  "name": "Isolation levels",
+  "area": "Databases",
+  "what": "Settings that control how much concurrent transactions can see of each other, trading safety for speed.",
+  "aliases": [],
+  "keywords": [
+   "isolation",
+   "readcommitted",
+   "serializable",
+   "repeatableread",
+   "dirtyread"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Isolation (database systems)",
+    "url": "https://en.wikipedia.org/wiki/Isolation_(database_systems)"
+   }
+  ]
+ },
+ {
+  "id": "normalization",
+  "name": "Database normalization",
+  "area": "Databases",
+  "what": "Organizing tables so each fact is stored once, reducing duplicates and update mistakes.",
+  "aliases": [
+   "denormalization"
+  ],
+  "keywords": [
+   "normalize",
+   "normalform",
+   "denormalize",
+   "3nf",
+   "redundancy"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Database normalization",
+    "url": "https://en.wikipedia.org/wiki/Database_normalization"
+   }
+  ]
+ },
+ {
+  "id": "migrations",
+  "name": "Database migrations",
+  "area": "Databases",
+  "what": "Versioned scripts that change a database structure step by step, so every environment stays in sync with the code.",
+  "aliases": [],
+  "keywords": [
+   "migration",
+   "migrate",
+   "alembic",
+   "flyway",
+   "knex",
+   "schemachange"
+  ],
+  "imports": [
+   "alembic",
+   "knex",
+   "flyway",
+   "sequelize-cli"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Schema migration",
+    "url": "https://en.wikipedia.org/wiki/Schema_migration"
+   }
+  ]
+ },
+ {
+  "id": "orm",
+  "name": "ORMs",
+  "area": "Databases",
+  "what": "Libraries that let you work with database rows as objects in your language instead of writing SQL by hand.",
+  "aliases": [],
+  "keywords": [
+   "orm",
+   "model",
+   "sequelize",
+   "sqlalchemy",
+   "prisma",
+   "activerecord",
+   "entity"
+  ],
+  "imports": [
+   "sequelize",
+   "sqlalchemy",
+   "prisma",
+   "typeorm",
+   "mongoose",
+   "django.db"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Object–relational mapping",
+    "url": "https://en.wikipedia.org/wiki/Object–relational_mapping"
+   }
+  ]
+ },
+ {
+  "id": "query-builder",
+  "name": "Query builders",
+  "area": "Databases",
+  "what": "Libraries that build SQL step by step with method calls, giving flexibility without raw strings.",
+  "aliases": [],
+  "keywords": [
+   "knex",
+   "querybuilder",
+   "where",
+   "select",
+   "jooq"
+  ],
+  "imports": [
+   "knex",
+   "kysely",
+   "jooq"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Query language",
+    "url": "https://en.wikipedia.org/wiki/Query_language"
+   }
+  ]
+ },
+ {
+  "id": "connection-pooling",
+  "name": "Connection pooling",
+  "area": "Databases",
+  "what": "Reusing a set of open database connections instead of opening a new one per request, which is much faster.",
+  "aliases": [],
+  "keywords": [
+   "pool",
+   "poolsize",
+   "maxconnections",
+   "pgbouncer",
+   "acquire"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Connection pool",
+    "url": "https://en.wikipedia.org/wiki/Connection_pool"
+   }
+  ]
+ },
+ {
+  "id": "n-plus-one",
+  "name": "N+1 query problem",
+  "area": "Databases",
+  "what": "A performance trap where code runs one query for a list and then one more per item, instead of fetching everything together.",
+  "aliases": [
+   "n+1"
+  ],
+  "keywords": [
+   "nplus1",
+   "eager",
+   "include",
+   "prefetch",
+   "selectrelated",
+   "dataloader"
+  ],
+  "links": [
+   {
+    "title": "Docs: stackoverflow.com",
+    "url": "https://stackoverflow.com/questions/97197/what-is-the-n1-selects-problem-in-orm-object-relational-mapping"
+   }
+  ]
+ },
+ {
+  "id": "prepared-statements",
+  "name": "Prepared statements",
+  "area": "Databases",
+  "what": "Pre-compiled queries with placeholders for values, which are faster to repeat and prevent SQL injection.",
+  "aliases": [
+   "parameterized queries"
+  ],
+  "keywords": [
+   "prepare",
+   "placeholder",
+   "parameterized",
+   "bindparam",
+   "execute"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Prepared statement",
+    "url": "https://en.wikipedia.org/wiki/Prepared_statement"
+   },
+   {
+    "title": "OWASP: SQL Injection",
+    "url": "https://owasp.org/www-community/attacks/SQL_Injection"
+   }
+  ]
+ },
+ {
+  "id": "document-database",
+  "name": "Document databases",
+  "area": "Databases",
+  "what": "Databases that store flexible JSON-like documents rather than fixed table rows, such as MongoDB.",
+  "aliases": [],
+  "keywords": [
+   "mongodb",
+   "collection",
+   "document",
+   "bson",
+   "couchdb",
+   "firestore"
+  ],
+  "imports": [
+   "mongodb",
+   "mongoose",
+   "pymongo"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Document-oriented database",
+    "url": "https://en.wikipedia.org/wiki/Document-oriented_database"
+   }
+  ]
+ },
+ {
+  "id": "key-value-store",
+  "name": "Key-value stores",
+  "area": "Databases",
+  "what": "Very simple databases that map a key to a value, offering extremely fast lookups.",
+  "aliases": [],
+  "keywords": [
+   "keyvalue",
+   "kv",
+   "dynamodb",
+   "getkey",
+   "setkey"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Key–value database",
+    "url": "https://en.wikipedia.org/wiki/Key–value_database"
+   }
+  ]
+ },
+ {
+  "id": "column-store",
+  "name": "Column stores",
+  "area": "Databases",
+  "what": "Databases that store data by column instead of row, which makes analytics over big tables fast.",
+  "aliases": [
+   "columnar database"
+  ],
+  "keywords": [
+   "columnar",
+   "parquet",
+   "clickhouse",
+   "cassandra",
+   "bigquery"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Column-oriented DBMS",
+    "url": "https://en.wikipedia.org/wiki/Column-oriented_DBMS"
+   }
+  ]
+ },
+ {
+  "id": "graph-database",
+  "name": "Graph databases",
+  "area": "Databases",
+  "what": "Databases built around nodes and relationships, good for questions like friends of friends or shortest paths.",
+  "aliases": [],
+  "keywords": [
+   "neo4j",
+   "cypher",
+   "node",
+   "edge",
+   "gremlin",
+   "traversal"
+  ],
+  "imports": [
+   "neo4j"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Graph database",
+    "url": "https://en.wikipedia.org/wiki/Graph_database"
+   }
+  ]
+ },
+ {
+  "id": "time-series-database",
+  "name": "Time series databases",
+  "area": "Databases",
+  "what": "Databases tuned for data stamped with time, such as sensor readings or metrics, with fast range queries.",
+  "aliases": [],
+  "keywords": [
+   "timeseries",
+   "influxdb",
+   "timescaledb",
+   "retention",
+   "downsample"
+  ],
+  "imports": [
+   "influxdb"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Time series database",
+    "url": "https://en.wikipedia.org/wiki/Time_series_database"
+   }
+  ]
+ },
+ {
+  "id": "full-text-search",
+  "name": "Full-text search",
+  "area": "Databases",
+  "what": "Searching the words inside documents using an index, with ranking, stemming and typo tolerance.",
+  "aliases": [],
+  "keywords": [
+   "elasticsearch",
+   "lucene",
+   "fulltext",
+   "tsvector",
+   "tokenizer",
+   "bm25"
+  ],
+  "imports": [
+   "elasticsearch",
+   "lunr",
+   "meilisearch",
+   "whoosh"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Full-text search",
+    "url": "https://en.wikipedia.org/wiki/Full-text_search"
+   }
+  ]
+ },
+ {
+  "id": "inverted-index",
+  "name": "Inverted index",
+  "area": "Databases",
+  "what": "A map from each word to the documents that contain it, the core structure behind fast text search.",
+  "aliases": [],
+  "keywords": [
+   "invertedindex",
+   "postings",
+   "term",
+   "tokenize",
+   "lucene"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Inverted index",
+    "url": "https://en.wikipedia.org/wiki/Inverted_index"
+   }
+  ]
+ },
+ {
+  "id": "vector-database",
+  "name": "Vector databases",
+  "area": "Databases",
+  "what": "Databases that store embeddings and quickly find the ones most similar to a query, used for semantic search.",
+  "aliases": [],
+  "keywords": [
+   "vectorstore",
+   "pinecone",
+   "chroma",
+   "faiss",
+   "similaritysearch",
+   "ann"
+  ],
+  "imports": [
+   "pinecone",
+   "chromadb",
+   "faiss",
+   "weaviate",
+   "qdrant",
+   "pgvector"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Vector database",
+    "url": "https://en.wikipedia.org/wiki/Vector_database"
+   }
+  ]
+ },
+ {
+  "id": "embeddings",
+  "name": "Embeddings",
+  "area": "Machine learning",
+  "what": "Lists of numbers that represent the meaning of text, images or other items so that similar things end up close together.",
+  "aliases": [],
+  "keywords": [
+   "embedding",
+   "embed",
+   "vector",
+   "cosine",
+   "sentencetransformers"
+  ],
+  "imports": [
+   "sentence_transformers"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Word embedding",
+    "url": "https://en.wikipedia.org/wiki/Word_embedding"
+   }
+  ]
+ },
+ {
+  "id": "replication",
+  "name": "Database replication",
+  "area": "Databases",
+  "what": "Keeping copies of a database on several machines for reliability and to spread read traffic.",
+  "aliases": [],
+  "keywords": [
+   "replica",
+   "primary",
+   "follower",
+   "standby",
+   "readreplica",
+   "failover"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Replication (computing)",
+    "url": "https://en.wikipedia.org/wiki/Replication_(computing)"
+   }
+  ]
+ },
+ {
+  "id": "sharding",
+  "name": "Sharding",
+  "area": "Databases",
+  "what": "Splitting a large database across machines by key so each holds only part of the data.",
+  "aliases": [
+   "partitioning"
+  ],
+  "keywords": [
+   "shard",
+   "shardkey",
+   "partition",
+   "horizontal",
+   "vitess"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Shard (database architecture)",
+    "url": "https://en.wikipedia.org/wiki/Shard_(database_architecture)"
+   }
+  ]
+ },
+ {
+  "id": "redis-caching",
+  "name": "Redis caching",
+  "area": "Databases",
+  "what": "Using the in-memory Redis store to keep hot data so the app avoids slow database calls.",
+  "aliases": [
+   "redis"
+  ],
+  "keywords": [
+   "redis",
+   "ioredis",
+   "setex",
+   "ttl",
+   "rediscache",
+   "hget"
+  ],
+  "imports": [
+   "redis",
+   "ioredis",
+   "aioredis"
+  ],
+  "links": [
+   {
+    "title": "Docs: redis.io",
+    "url": "https://redis.io/docs/latest/develop/"
+   },
+   {
+    "title": "Wikipedia: Redis",
+    "url": "https://en.wikipedia.org/wiki/Redis"
+   }
+  ]
+ },
+ {
+  "id": "cache-write-strategies",
+  "name": "Write-through and write-back caches",
+  "area": "Databases",
+  "what": "Strategies for updating a cache and its backing store together (write-through) or later in batches (write-back).",
+  "aliases": [
+   "cache-aside"
+  ],
+  "keywords": [
+   "writethrough",
+   "writeback",
+   "writebehind",
+   "cacheaside",
+   "readthrough"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Cache (computing)",
+    "url": "https://en.wikipedia.org/wiki/Cache_(computing)"
+   }
+  ]
+ },
+ {
+  "id": "cache-invalidation",
+  "name": "Cache invalidation",
+  "area": "Databases",
+  "what": "Deciding when stored copies of data are stale and must be removed or refreshed, famously one of the hard problems.",
+  "aliases": [],
+  "keywords": [
+   "invalidate",
+   "evict",
+   "ttl",
+   "purge",
+   "stale",
+   "cachebust"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Cache invalidation",
+    "url": "https://en.wikipedia.org/wiki/Cache_invalidation"
+   }
+  ]
+ },
+ {
+  "id": "cache-stampede",
+  "name": "Cache stampede",
+  "area": "Databases",
+  "what": "When a popular cache entry expires and many requests rebuild it at the same time, overloading the database.",
+  "aliases": [
+   "thundering herd"
+  ],
+  "keywords": [
+   "stampede",
+   "thunderingherd",
+   "singleflight",
+   "dogpile",
+   "lock"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Cache stampede",
+    "url": "https://en.wikipedia.org/wiki/Cache_stampede"
+   }
+  ]
+ },
+ {
+  "id": "lru-cache",
+  "name": "LRU cache",
+  "area": "Databases",
+  "what": "A cache that discards the least recently used item when full, keeping the most useful data.",
+  "aliases": [],
+  "keywords": [
+   "lru",
+   "lrucache",
+   "evict",
+   "capacity",
+   "maxsize",
+   "lfu"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Cache replacement policies",
+    "url": "https://en.wikipedia.org/wiki/Cache_replacement_policies"
+   }
+  ]
+ },
+ {
+  "id": "optimistic-locking",
+  "name": "Optimistic locking",
+  "area": "Databases",
+  "what": "Letting concurrent edits proceed and checking a version number at save time, rejecting the write if someone else changed the record.",
+  "aliases": [],
+  "keywords": [
+   "version",
+   "optimistic",
+   "rowversion",
+   "conflict",
+   "etagversion"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Optimistic concurrency control",
+    "url": "https://en.wikipedia.org/wiki/Optimistic_concurrency_control"
+   }
+  ]
+ },
+ {
+  "id": "pessimistic-locking",
+  "name": "Pessimistic locking",
+  "area": "Databases",
+  "what": "Locking data when you read it so nobody else can change it until you finish.",
+  "aliases": [],
+  "keywords": [
+   "selectforupdate",
+   "lock",
+   "pessimistic",
+   "forupdate",
+   "mutex"
+  ],
+  "apis": [
+   "FOR\\s+UPDATE"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Lock (computer science)",
+    "url": "https://en.wikipedia.org/wiki/Lock_(computer_science)"
+   }
+  ]
+ },
+ {
+  "id": "soft-delete",
+  "name": "Soft deletes",
+  "area": "Databases",
+  "what": "Marking a record as deleted with a flag or timestamp instead of removing it, so it can be recovered or audited.",
+  "aliases": [],
+  "keywords": [
+   "deletedat",
+   "softdelete",
+   "isdeleted",
+   "paranoid",
+   "archived"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Delete (SQL)",
+    "url": "https://en.wikipedia.org/wiki/Delete_(SQL)"
+   }
+  ]
+ },
+ {
+  "id": "uuid-ulid",
+  "name": "UUIDs and ULIDs",
+  "area": "Databases",
+  "what": "Long unique identifiers that can be generated anywhere without coordination; ULIDs also sort by creation time.",
+  "aliases": [
+   "guid"
+  ],
+  "keywords": [
+   "uuid",
+   "uuid4",
+   "ulid",
+   "guid",
+   "nanoid",
+   "cuid"
+  ],
+  "imports": [
+   "uuid",
+   "ulid",
+   "nanoid"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Universally unique identifier",
+    "url": "https://en.wikipedia.org/wiki/Universally_unique_identifier"
+   },
+   {
+    "title": "Docs: github.com",
+    "url": "https://github.com/ulid/spec"
+   }
+  ]
+ },
+ {
+  "id": "foreign-keys",
+  "name": "Foreign keys",
+  "area": "Databases",
+  "what": "A column that points to a row in another table, letting the database enforce that related records really exist.",
+  "aliases": [],
+  "keywords": [
+   "foreignkey",
+   "references",
+   "constraint",
+   "cascade",
+   "primarykey"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Foreign key",
+    "url": "https://en.wikipedia.org/wiki/Foreign_key"
+   }
+  ]
+ },
+ {
+  "id": "database-views",
+  "name": "Views and stored procedures",
+  "area": "Databases",
+  "what": "Saved queries (views) and saved programs (procedures) kept inside the database for reuse and consistency.",
+  "aliases": [],
+  "keywords": [
+   "createview",
+   "materialized",
+   "storedprocedure",
+   "trigger",
+   "plpgsql"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: View (SQL)",
+    "url": "https://en.wikipedia.org/wiki/View_(SQL)"
+   },
+   {
+    "title": "Wikipedia: Stored procedure",
+    "url": "https://en.wikipedia.org/wiki/Stored_procedure"
+   }
+  ]
+ },
+ {
+  "id": "sqlite",
+  "name": "SQLite",
+  "area": "Databases",
+  "what": "A small database stored in a single file with no server, used in apps, phones and prototypes.",
+  "aliases": [],
+  "keywords": [
+   "sqlite",
+   "sqlite3",
+   "betterSqlite",
+   "pragma"
+  ],
+  "imports": [
+   "sqlite3",
+   "better-sqlite3"
+  ],
+  "links": [
+   {
+    "title": "Docs: sqlite.org",
+    "url": "https://www.sqlite.org/about.html"
+   },
+   {
+    "title": "Wikipedia: SQLite",
+    "url": "https://en.wikipedia.org/wiki/SQLite"
+   }
+  ]
+ },
+ {
+  "id": "cap-theorem",
+  "name": "CAP theorem",
+  "area": "Databases",
+  "what": "The idea that a distributed system cannot guarantee consistency, availability and partition tolerance all at once.",
+  "aliases": [
+   "eventual consistency"
+  ],
+  "keywords": [
+   "cap",
+   "consistency",
+   "availability",
+   "partition",
+   "eventual"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: CAP theorem",
+    "url": "https://en.wikipedia.org/wiki/CAP_theorem"
+   }
+  ]
+ },
+ {
+  "id": "database-backup",
+  "name": "Backups and point-in-time recovery",
+  "area": "Databases",
+  "what": "Regular copies of data plus logs that let you restore a database to a chosen moment after a mistake.",
+  "aliases": [],
+  "keywords": [
+   "backup",
+   "restore",
+   "pgdump",
+   "snapshot",
+   "pitr",
+   "wal"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Backup",
+    "url": "https://en.wikipedia.org/wiki/Backup"
+   }
+  ]
+ },
+ {
+  "id": "event-sourcing",
+  "name": "Event sourcing and CQRS",
+  "area": "Databases",
+  "what": "Storing every change as an event and rebuilding state by replaying them, often with separate paths for reading and writing.",
+  "aliases": [
+   "cqrs"
+  ],
+  "keywords": [
+   "eventsourcing",
+   "cqrs",
+   "eventstore",
+   "aggregate",
+   "projection"
+  ],
+  "links": [
+   {
+    "title": "Docs: martinfowler.com",
+    "url": "https://martinfowler.com/eaaDev/EventSourcing.html"
+   }
+  ]
+ },
+ {
+  "id": "etl",
+  "name": "ETL",
+  "area": "Data",
+  "what": "Extract, transform, load: pulling data from sources, cleaning it, and loading it into a place ready for analysis.",
+  "aliases": [
+   "elt"
+  ],
+  "keywords": [
+   "etl",
+   "extract",
+   "transform",
+   "load",
+   "elt",
+   "ingest"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Extract, transform, load",
+    "url": "https://en.wikipedia.org/wiki/Extract,_transform,_load"
+   }
+  ]
+ },
+ {
+  "id": "data-pipelines",
+  "name": "Data pipelines",
+  "area": "Data",
+  "what": "Chains of steps that move and process data automatically, often scheduled and monitored.",
+  "aliases": [],
+  "keywords": [
+   "pipeline",
+   "airflow",
+   "dag",
+   "orchestrator",
+   "dagster",
+   "prefect"
+  ],
+  "imports": [
+   "airflow",
+   "prefect",
+   "dagster",
+   "luigi"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Data pipeline",
+    "url": "https://en.wikipedia.org/wiki/Data_pipeline"
+   }
+  ]
+ },
+ {
+  "id": "batch-vs-stream",
+  "name": "Batch and stream processing",
+  "area": "Data",
+  "what": "Processing data in big scheduled chunks (batch) or continuously as each event arrives (stream).",
+  "aliases": [],
+  "keywords": [
+   "batch",
+   "stream",
+   "kafka",
+   "flink",
+   "spark",
+   "windowing"
+  ],
+  "imports": [
+   "pyspark",
+   "kafka",
+   "flink"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Stream processing",
+    "url": "https://en.wikipedia.org/wiki/Stream_processing"
+   },
+   {
+    "title": "Wikipedia: Batch processing",
+    "url": "https://en.wikipedia.org/wiki/Batch_processing"
+   }
+  ]
+ },
+ {
+  "id": "dataframes",
+  "name": "Dataframes",
+  "area": "Data",
+  "what": "Table-like structures with named columns that make filtering, grouping and cleaning data easy in code.",
+  "aliases": [],
+  "keywords": [
+   "dataframe",
+   "df",
+   "pandas",
+   "groupby",
+   "merge",
+   "iloc",
+   "polars"
+  ],
+  "imports": [
+   "pandas",
+   "polars",
+   "pyspark"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Data frame",
+    "url": "https://en.wikipedia.org/wiki/Data_frame"
+   },
+   {
+    "title": "Docs: pandas.pydata.org",
+    "url": "https://pandas.pydata.org/docs/user_guide/10min.html"
+   }
+  ]
+ },
+ {
+  "id": "vectorization",
+  "name": "Vectorization",
+  "area": "Data",
+  "what": "Applying an operation to whole arrays at once instead of looping, which is far faster in libraries like NumPy.",
+  "aliases": [],
+  "keywords": [
+   "numpy",
+   "ndarray",
+   "broadcast",
+   "vectorize",
+   "simd"
+  ],
+  "imports": [
+   "numpy"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Array programming",
+    "url": "https://en.wikipedia.org/wiki/Array_programming"
+   },
+   {
+    "title": "Docs: numpy.org",
+    "url": "https://numpy.org/doc/stable/user/absolute_beginners.html"
+   }
+  ]
+ },
+ {
+  "id": "feature-engineering",
+  "name": "Feature engineering",
+  "area": "Machine learning",
+  "what": "Turning raw data into inputs a model can learn from, like scaling numbers or encoding categories.",
+  "aliases": [],
+  "keywords": [
+   "feature",
+   "onehot",
+   "standardscaler",
+   "encoding",
+   "transformer",
+   "labelencoder"
+  ],
+  "imports": [
+   "sklearn.preprocessing"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Feature engineering",
+    "url": "https://en.wikipedia.org/wiki/Feature_engineering"
+   }
+  ]
+ },
+ {
+  "id": "train-test-split",
+  "name": "Train and test split",
+  "area": "Machine learning",
+  "what": "Holding back part of the data so a model is judged on examples it has never seen.",
+  "aliases": [],
+  "keywords": [
+   "train_test_split",
+   "xtrain",
+   "xtest",
+   "holdout",
+   "validation"
+  ],
+  "apis": [
+   "train_test_split"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Training, validation, and test data sets",
+    "url": "https://en.wikipedia.org/wiki/Training,_validation,_and_test_data_sets"
+   }
+  ]
+ },
+ {
+  "id": "cross-validation",
+  "name": "Cross-validation",
+  "area": "Machine learning",
+  "what": "Testing a model several times on different held-out slices of the data to get a more reliable score.",
+  "aliases": [],
+  "keywords": [
+   "crossval",
+   "kfold",
+   "cv",
+   "gridsearch",
+   "stratified"
+  ],
+  "apis": [
+   "cross_val_score",
+   "KFold"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Cross-validation (statistics)",
+    "url": "https://en.wikipedia.org/wiki/Cross-validation_(statistics)"
+   }
+  ]
+ },
+ {
+  "id": "overfitting",
+  "name": "Overfitting",
+  "area": "Machine learning",
+  "what": "When a model memorizes its training data and does poorly on new data.",
+  "aliases": [],
+  "keywords": [
+   "overfit",
+   "underfit",
+   "generalization",
+   "variance",
+   "validationloss"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Overfitting",
+    "url": "https://en.wikipedia.org/wiki/Overfitting"
+   }
+  ]
+ },
+ {
+  "id": "regularization",
+  "name": "Regularization",
+  "area": "Machine learning",
+  "what": "Techniques that discourage overly complex models, like penalties on large weights, to reduce overfitting.",
+  "aliases": [],
+  "keywords": [
+   "l1",
+   "l2",
+   "lasso",
+   "ridge",
+   "weightdecay",
+   "alpha"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Regularization (mathematics)",
+    "url": "https://en.wikipedia.org/wiki/Regularization_(mathematics)"
+   }
+  ]
+ },
+ {
+  "id": "linear-regression",
+  "name": "Linear regression",
+  "area": "Machine learning",
+  "what": "Fitting a straight line or plane to data to predict a number from other numbers.",
+  "aliases": [],
+  "keywords": [
+   "linearregression",
+   "coef",
+   "intercept",
+   "ols",
+   "leastsquares"
+  ],
+  "imports": [
+   "sklearn.linear_model",
+   "statsmodels"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Linear regression",
+    "url": "https://en.wikipedia.org/wiki/Linear_regression"
+   }
+  ]
+ },
+ {
+  "id": "logistic-regression",
+  "name": "Logistic regression",
+  "area": "Machine learning",
+  "what": "A simple model that predicts the probability of a yes or no outcome from input features.",
+  "aliases": [],
+  "keywords": [
+   "logisticregression",
+   "sigmoid",
+   "logit",
+   "classifier",
+   "predictproba"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Logistic regression",
+    "url": "https://en.wikipedia.org/wiki/Logistic_regression"
+   }
+  ]
+ },
+ {
+  "id": "decision-trees",
+  "name": "Decision trees",
+  "area": "Machine learning",
+  "what": "Models that make predictions by asking a series of yes/no questions about the input, like a flowchart.",
+  "aliases": [],
+  "keywords": [
+   "decisiontree",
+   "split",
+   "gini",
+   "entropy",
+   "leaf",
+   "maxdepth"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Decision tree learning",
+    "url": "https://en.wikipedia.org/wiki/Decision_tree_learning"
+   }
+  ]
+ },
+ {
+  "id": "random-forest",
+  "name": "Random forests",
+  "area": "Machine learning",
+  "what": "Many decision trees trained on random slices of data whose votes are averaged for steadier predictions.",
+  "aliases": [],
+  "keywords": [
+   "randomforest",
+   "nestimators",
+   "bagging",
+   "oob",
+   "featureimportances"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Random forest",
+    "url": "https://en.wikipedia.org/wiki/Random_forest"
+   }
+  ]
+ },
+ {
+  "id": "gradient-boosting",
+  "name": "Gradient boosting",
+  "area": "Machine learning",
+  "what": "Building models one after another, each fixing the mistakes of the previous, as in XGBoost.",
+  "aliases": [],
+  "keywords": [
+   "xgboost",
+   "lightgbm",
+   "catboost",
+   "boosting",
+   "gbm",
+   "learningrate"
+  ],
+  "imports": [
+   "xgboost",
+   "lightgbm",
+   "catboost"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Gradient boosting",
+    "url": "https://en.wikipedia.org/wiki/Gradient_boosting"
+   }
+  ]
+ },
+ {
+  "id": "svm",
+  "name": "Support vector machines",
+  "area": "Machine learning",
+  "what": "Classifiers that find the widest dividing line between groups of examples.",
+  "aliases": [],
+  "keywords": [
+   "svm",
+   "svc",
+   "kernel",
+   "hyperplane",
+   "supportvector"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Support vector machine",
+    "url": "https://en.wikipedia.org/wiki/Support_vector_machine"
+   }
+  ]
+ },
+ {
+  "id": "naive-bayes",
+  "name": "Naive Bayes",
+  "area": "Machine learning",
+  "what": "A fast classifier that uses probabilities and assumes features are independent, common in spam filters.",
+  "aliases": [],
+  "keywords": [
+   "naivebayes",
+   "gaussiannb",
+   "multinomialnb",
+   "prior",
+   "likelihood"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Naive Bayes classifier",
+    "url": "https://en.wikipedia.org/wiki/Naive_Bayes_classifier"
+   }
+  ]
+ },
+ {
+  "id": "knn",
+  "name": "K-nearest neighbors",
+  "area": "Machine learning",
+  "what": "Predicting by looking at the k most similar known examples and letting them vote.",
+  "aliases": [],
+  "keywords": [
+   "knn",
+   "kneighbors",
+   "neighbors",
+   "nearest",
+   "kdtree"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: K-nearest neighbors algorithm",
+    "url": "https://en.wikipedia.org/wiki/K-nearest_neighbors_algorithm"
+   }
+  ]
+ },
+ {
+  "id": "k-means",
+  "name": "K-means clustering",
+  "area": "Machine learning",
+  "what": "Grouping unlabeled data into k clusters by repeatedly moving cluster centers to the average of their points.",
+  "aliases": [],
+  "keywords": [
+   "kmeans",
+   "centroid",
+   "cluster",
+   "inertia",
+   "nclusters"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: K-means clustering",
+    "url": "https://en.wikipedia.org/wiki/K-means_clustering"
+   }
+  ]
+ },
+ {
+  "id": "pca",
+  "name": "Principal component analysis",
+  "area": "Machine learning",
+  "what": "Shrinking data to fewer dimensions while keeping as much variation as possible, for visualizing and speeding up models.",
+  "aliases": [],
+  "keywords": [
+   "pca",
+   "ncomponents",
+   "eigenvector",
+   "dimensionality",
+   "explainedvariance"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Principal component analysis",
+    "url": "https://en.wikipedia.org/wiki/Principal_component_analysis"
+   }
+  ]
+ },
+ {
+  "id": "neural-networks",
+  "name": "Neural networks",
+  "area": "Machine learning",
+  "what": "Layers of simple connected units whose strengths are adjusted from examples so the network learns patterns.",
+  "aliases": [],
+  "keywords": [
+   "neuralnet",
+   "layer",
+   "hidden",
+   "activation",
+   "relu",
+   "weights"
+  ],
+  "imports": [
+   "torch",
+   "tensorflow",
+   "keras"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Neural network (machine learning)",
+    "url": "https://en.wikipedia.org/wiki/Neural_network_(machine_learning)"
+   }
+  ]
+ },
+ {
+  "id": "backpropagation",
+  "name": "Backpropagation",
+  "area": "Machine learning",
+  "what": "The method that works out how to nudge each weight in a neural network to reduce error, by passing the error backward.",
+  "aliases": [],
+  "keywords": [
+   "backward",
+   "backprop",
+   "autograd",
+   "gradient",
+   "gradtape"
+  ],
+  "apis": [
+   "\\.backward\\(\\)",
+   "GradientTape"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Backpropagation",
+    "url": "https://en.wikipedia.org/wiki/Backpropagation"
+   }
+  ]
+ },
+ {
+  "id": "cnn",
+  "name": "Convolutional neural networks",
+  "area": "Machine learning",
+  "what": "Networks that scan small filters across images to detect edges and shapes, the standard for image tasks.",
+  "aliases": [],
+  "keywords": [
+   "conv2d",
+   "convolution",
+   "kernel",
+   "pooling",
+   "maxpool",
+   "resnet"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Convolutional neural network",
+    "url": "https://en.wikipedia.org/wiki/Convolutional_neural_network"
+   }
+  ]
+ },
+ {
+  "id": "rnn",
+  "name": "Recurrent neural networks",
+  "area": "Machine learning",
+  "what": "Networks that process sequences step by step while carrying a memory of what came before.",
+  "aliases": [],
+  "keywords": [
+   "rnn",
+   "recurrent",
+   "hiddenstate",
+   "sequence",
+   "gru"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Recurrent neural network",
+    "url": "https://en.wikipedia.org/wiki/Recurrent_neural_network"
+   }
+  ]
+ },
+ {
+  "id": "lstm",
+  "name": "LSTM",
+  "area": "Machine learning",
+  "what": "A kind of recurrent network with gates that help it remember information over long sequences.",
+  "aliases": [],
+  "keywords": [
+   "lstm",
+   "cellstate",
+   "forgetgate",
+   "gru",
+   "nn.lstm"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Long short-term memory",
+    "url": "https://en.wikipedia.org/wiki/Long_short-term_memory"
+   }
+  ]
+ },
+ {
+  "id": "transformers",
+  "name": "Transformers",
+  "area": "Machine learning",
+  "what": "The neural network design behind modern language models, which relates all parts of the input to each other using attention.",
+  "aliases": [],
+  "keywords": [
+   "transformer",
+   "encoder",
+   "decoder",
+   "bert",
+   "gpt",
+   "huggingface"
+  ],
+  "imports": [
+   "transformers"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Transformer (deep learning architecture)",
+    "url": "https://en.wikipedia.org/wiki/Transformer_(deep_learning_architecture)"
+   }
+  ]
+ },
+ {
+  "id": "attention",
+  "name": "Attention mechanism",
+  "area": "Machine learning",
+  "what": "A way for a model to weigh which parts of its input matter most for each output step.",
+  "aliases": [
+   "self-attention"
+  ],
+  "keywords": [
+   "attention",
+   "query",
+   "key",
+   "selfattention",
+   "multihead",
+   "softmax"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Attention (machine learning)",
+    "url": "https://en.wikipedia.org/wiki/Attention_(machine_learning)"
+   }
+  ]
+ },
+ {
+  "id": "tokenization",
+  "name": "Tokenization for LLMs",
+  "area": "Machine learning",
+  "what": "Splitting text into small pieces called tokens, usually word fragments, that a language model reads and counts.",
+  "aliases": [],
+  "keywords": [
+   "token",
+   "tokenizer",
+   "bpe",
+   "tiktoken",
+   "vocab",
+   "maxtokens"
+  ],
+  "imports": [
+   "tiktoken",
+   "tokenizers",
+   "sentencepiece"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Byte pair encoding",
+    "url": "https://en.wikipedia.org/wiki/Byte_pair_encoding"
+   }
+  ]
+ },
+ {
+  "id": "fine-tuning",
+  "name": "Fine-tuning",
+  "area": "Machine learning",
+  "what": "Continuing to train a pretrained model on your own examples so it does your specific task better.",
+  "aliases": [
+   "lora"
+  ],
+  "keywords": [
+   "finetune",
+   "lora",
+   "peft",
+   "checkpoint",
+   "pretrained",
+   "adapter"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Fine-tuning (deep learning)",
+    "url": "https://en.wikipedia.org/wiki/Fine-tuning_(deep_learning)"
+   }
+  ]
+ },
+ {
+  "id": "rag",
+  "name": "Retrieval-augmented generation",
+  "area": "Machine learning",
+  "what": "Searching your documents for relevant passages and giving them to a language model so its answers are grounded in them.",
+  "aliases": [
+   "rag"
+  ],
+  "keywords": [
+   "rag",
+   "retriever",
+   "retrieval",
+   "context",
+   "chunking",
+   "vectorstore",
+   "rerank"
+  ],
+  "imports": [
+   "langchain",
+   "llama_index"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Retrieval-augmented generation",
+    "url": "https://en.wikipedia.org/wiki/Retrieval-augmented_generation"
+   }
+  ]
+ },
+ {
+  "id": "prompt-engineering",
+  "name": "Prompt engineering",
+  "area": "Machine learning",
+  "what": "Writing instructions and examples for a language model so it gives the output you want.",
+  "aliases": [],
+  "keywords": [
+   "prompt",
+   "systemprompt",
+   "fewshot",
+   "template",
+   "chainofthought",
+   "temperature"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Prompt engineering",
+    "url": "https://en.wikipedia.org/wiki/Prompt_engineering"
+   }
+  ]
+ },
+ {
+  "id": "beam-search",
+  "name": "Beam search",
+  "area": "Machine learning",
+  "what": "A way to generate sequences by keeping several best partial candidates at each step instead of just one.",
+  "aliases": [],
+  "keywords": [
+   "beam",
+   "numbeams",
+   "beamwidth",
+   "topk",
+   "decoding"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Beam search",
+    "url": "https://en.wikipedia.org/wiki/Beam_search"
+   }
+  ]
+ },
+ {
+  "id": "sampling-decoding",
+  "name": "Sampling and temperature",
+  "area": "Machine learning",
+  "what": "Choosing the next word from a model by probability, where temperature and top-p control how adventurous it is.",
+  "aliases": [],
+  "keywords": [
+   "temperature",
+   "topp",
+   "topk",
+   "dosample",
+   "greedy"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Large language model",
+    "url": "https://en.wikipedia.org/wiki/Large_language_model"
+   }
+  ]
+ },
+ {
+  "id": "softmax",
+  "name": "Softmax",
+  "area": "Machine learning",
+  "what": "A function that turns a list of scores into probabilities that add up to one.",
+  "aliases": [],
+  "keywords": [
+   "softmax",
+   "logits",
+   "probabilities",
+   "logsoftmax"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Softmax function",
+    "url": "https://en.wikipedia.org/wiki/Softmax_function"
+   }
+  ]
+ },
+ {
+  "id": "loss-functions",
+  "name": "Loss functions",
+  "area": "Machine learning",
+  "what": "A number measuring how wrong a model prediction is, which training tries to make smaller.",
+  "aliases": [],
+  "keywords": [
+   "loss",
+   "crossentropy",
+   "mse",
+   "criterion",
+   "hingeloss"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Loss function",
+    "url": "https://en.wikipedia.org/wiki/Loss_function"
+   }
+  ]
+ },
+ {
+  "id": "optimizers",
+  "name": "Optimizers: SGD and Adam",
+  "area": "Machine learning",
+  "what": "Algorithms that decide how to adjust model weights each step, such as stochastic gradient descent and Adam.",
+  "aliases": [],
+  "keywords": [
+   "optimizer",
+   "sgd",
+   "adam",
+   "learningrate",
+   "momentum",
+   "adamw"
+  ],
+  "apis": [
+   "optim\\.(SGD|Adam|AdamW)"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Stochastic gradient descent",
+    "url": "https://en.wikipedia.org/wiki/Stochastic_gradient_descent"
+   }
+  ]
+ },
+ {
+  "id": "batch-normalization",
+  "name": "Batch normalization",
+  "area": "Machine learning",
+  "what": "Rescaling the values inside a network layer for each batch, which stabilizes and speeds up training.",
+  "aliases": [],
+  "keywords": [
+   "batchnorm",
+   "batchnorm2d",
+   "layernorm",
+   "normalize",
+   "momentum"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Batch normalization",
+    "url": "https://en.wikipedia.org/wiki/Batch_normalization"
+   }
+  ]
+ },
+ {
+  "id": "dropout",
+  "name": "Dropout",
+  "area": "Machine learning",
+  "what": "Randomly switching off some neurons during training so a network does not rely too much on any one of them.",
+  "aliases": [],
+  "keywords": [
+   "dropout",
+   "keepprob",
+   "drop",
+   "regularize"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Dropout (neural networks)",
+    "url": "https://en.wikipedia.org/wiki/Dropout_(neural_networks)"
+   }
+  ]
+ },
+ {
+  "id": "activation-functions",
+  "name": "Activation functions",
+  "area": "Machine learning",
+  "what": "Simple functions like ReLU applied after each layer that let a neural network learn curved, non-linear patterns.",
+  "aliases": [],
+  "keywords": [
+   "relu",
+   "sigmoid",
+   "tanh",
+   "gelu",
+   "leakyrelu",
+   "activation"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Activation function",
+    "url": "https://en.wikipedia.org/wiki/Activation_function"
+   }
+  ]
+ },
+ {
+  "id": "gradient-descent",
+  "name": "Gradient descent",
+  "area": "Machine learning",
+  "what": "Improving a model by repeatedly taking small steps downhill on its error surface.",
+  "aliases": [],
+  "keywords": [
+   "gradient",
+   "descent",
+   "learningrate",
+   "epoch",
+   "minimize"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Gradient descent",
+    "url": "https://en.wikipedia.org/wiki/Gradient_descent"
+   }
+  ]
+ },
+ {
+  "id": "batching-epochs",
+  "name": "Batches and epochs",
+  "area": "Machine learning",
+  "what": "Training feeds the model small groups of examples (batches), and one full pass over the data is an epoch.",
+  "aliases": [],
+  "keywords": [
+   "batchsize",
+   "epoch",
+   "dataloader",
+   "iteration",
+   "shuffle"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Stochastic gradient descent",
+    "url": "https://en.wikipedia.org/wiki/Stochastic_gradient_descent"
+   }
+  ]
+ },
+ {
+  "id": "transfer-learning",
+  "name": "Transfer learning",
+  "area": "Machine learning",
+  "what": "Reusing a model trained on a large task as the starting point for a smaller one.",
+  "aliases": [],
+  "keywords": [
+   "pretrained",
+   "transfer",
+   "freeze",
+   "backbone",
+   "imagenet"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Transfer learning",
+    "url": "https://en.wikipedia.org/wiki/Transfer_learning"
+   }
+  ]
+ },
+ {
+  "id": "recommender-systems",
+  "name": "Recommender systems",
+  "area": "Machine learning",
+  "what": "Software that suggests items a user may like, using their history and the behavior of similar users.",
+  "aliases": [],
+  "keywords": [
+   "recommend",
+   "recommender",
+   "ranking",
+   "similarity",
+   "userid",
+   "itemid"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Recommender system",
+    "url": "https://en.wikipedia.org/wiki/Recommender_system"
+   }
+  ]
+ },
+ {
+  "id": "collaborative-filtering",
+  "name": "Collaborative filtering",
+  "area": "Machine learning",
+  "what": "Recommending things by finding users with similar tastes and suggesting what they liked.",
+  "aliases": [],
+  "keywords": [
+   "collaborative",
+   "usermatrix",
+   "ratings",
+   "factorization",
+   "als"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Collaborative filtering",
+    "url": "https://en.wikipedia.org/wiki/Collaborative_filtering"
+   }
+  ]
+ },
+ {
+  "id": "ab-testing",
+  "name": "A/B testing",
+  "area": "Data",
+  "what": "Showing two versions of something to different users and measuring which performs better.",
+  "aliases": [
+   "split testing",
+   "experiments"
+  ],
+  "keywords": [
+   "abtest",
+   "variant",
+   "experiment",
+   "control",
+   "conversion",
+   "split"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: A/B testing",
+    "url": "https://en.wikipedia.org/wiki/A/B_testing"
+   }
+  ]
+ },
+ {
+  "id": "descriptive-statistics",
+  "name": "Mean, variance and percentiles",
+  "area": "Data",
+  "what": "Basic summaries of data: the average, how spread out values are, and the value below which a given share of data falls.",
+  "aliases": [
+   "mean",
+   "median",
+   "standard deviation",
+   "p95"
+  ],
+  "keywords": [
+   "mean",
+   "variance",
+   "stddev",
+   "percentile",
+   "median",
+   "quantile"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Descriptive statistics",
+    "url": "https://en.wikipedia.org/wiki/Descriptive_statistics"
+   },
+   {
+    "title": "Wikipedia: Percentile",
+    "url": "https://en.wikipedia.org/wiki/Percentile"
+   }
+  ]
+ },
+ {
+  "id": "histograms",
+  "name": "Histograms",
+  "area": "Data",
+  "what": "A chart counting how many values fall into each range, showing the shape of the data.",
+  "aliases": [],
+  "keywords": [
+   "histogram",
+   "bins",
+   "buckets",
+   "distribution",
+   "hist"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Histogram",
+    "url": "https://en.wikipedia.org/wiki/Histogram"
+   }
+  ]
+ },
+ {
+  "id": "hypothesis-testing",
+  "name": "Hypothesis testing",
+  "area": "Data",
+  "what": "A statistical way to judge whether a difference in results is real or likely just chance, using p-values.",
+  "aliases": [],
+  "keywords": [
+   "pvalue",
+   "ttest",
+   "nullhypothesis",
+   "significance",
+   "chisquare"
+  ],
+  "imports": [
+   "scipy.stats",
+   "statsmodels"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Statistical hypothesis test",
+    "url": "https://en.wikipedia.org/wiki/Statistical_hypothesis_test"
+   }
+  ]
+ },
+ {
+  "id": "sampling",
+  "name": "Sampling",
+  "area": "Data",
+  "what": "Studying a small, well-chosen part of a large dataset to draw conclusions about the whole.",
+  "aliases": [],
+  "keywords": [
+   "sample",
+   "random",
+   "bootstrap",
+   "stratified",
+   "reservoir"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Sampling (statistics)",
+    "url": "https://en.wikipedia.org/wiki/Sampling_(statistics)"
+   }
+  ]
+ },
+ {
+  "id": "probability-distributions",
+  "name": "Probability distributions",
+  "area": "Data",
+  "what": "Mathematical shapes, like the bell curve, describing how likely different values are.",
+  "aliases": [],
+  "keywords": [
+   "normal",
+   "gaussian",
+   "distribution",
+   "poisson",
+   "uniform",
+   "randn"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Normal distribution",
+    "url": "https://en.wikipedia.org/wiki/Normal_distribution"
+   },
+   {
+    "title": "Wikipedia: Probability distribution",
+    "url": "https://en.wikipedia.org/wiki/Probability_distribution"
+   }
+  ]
+ },
+ {
+  "id": "data-cleaning",
+  "name": "Data cleaning",
+  "area": "Data",
+  "what": "Fixing or removing missing, duplicate and wrong values so analysis can be trusted.",
+  "aliases": [],
+  "keywords": [
+   "dropna",
+   "fillna",
+   "duplicates",
+   "outlier",
+   "missing",
+   "nan"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Data cleansing",
+    "url": "https://en.wikipedia.org/wiki/Data_cleansing"
+   }
+  ]
+ },
+ {
+  "id": "data-warehouse",
+  "name": "Data warehouses and lakes",
+  "area": "Data",
+  "what": "Central stores for large volumes of company data, organized for analysis rather than day-to-day transactions.",
+  "aliases": [],
+  "keywords": [
+   "warehouse",
+   "lake",
+   "snowflake",
+   "redshift",
+   "bigquery",
+   "dbt"
+  ],
+  "imports": [
+   "dbt"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Data warehouse",
+    "url": "https://en.wikipedia.org/wiki/Data_warehouse"
+   },
+   {
+    "title": "Wikipedia: Data lake",
+    "url": "https://en.wikipedia.org/wiki/Data_lake"
+   }
+  ]
+ },
+ {
+  "id": "map-reduce",
+  "name": "MapReduce",
+  "area": "Data",
+  "what": "A way to process huge data by mapping pieces in parallel across machines and then reducing results together.",
+  "aliases": [],
+  "keywords": [
+   "mapreduce",
+   "mapper",
+   "reducer",
+   "spark",
+   "hadoop",
+   "shuffle"
+  ],
+  "imports": [
+   "pyspark",
+   "mrjob"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: MapReduce",
+    "url": "https://en.wikipedia.org/wiki/MapReduce"
+   }
+  ]
+ },
+ {
+  "id": "classification-metrics",
+  "name": "Precision, recall and accuracy",
+  "area": "Machine learning",
+  "what": "Ways to score a classifier by counting its right and wrong predictions in each class.",
+  "aliases": [],
+  "keywords": [
+   "precision",
+   "recall",
+   "f1",
+   "accuracy",
+   "confusionmatrix",
+   "roc",
+   "auc"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Precision and recall",
+    "url": "https://en.wikipedia.org/wiki/Precision_and_recall"
+   },
+   {
+    "title": "Wikipedia: Confusion matrix",
+    "url": "https://en.wikipedia.org/wiki/Confusion_matrix"
+   }
+  ]
+ },
+ {
+  "id": "reinforcement-learning",
+  "name": "Reinforcement learning",
+  "area": "Machine learning",
+  "what": "Training an agent by letting it try actions and rewarding good outcomes.",
+  "aliases": [],
+  "keywords": [
+   "reward",
+   "agent",
+   "policy",
+   "qlearning",
+   "environment",
+   "episode"
+  ],
+  "imports": [
+   "gym",
+   "gymnasium",
+   "stable_baselines3"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Reinforcement learning",
+    "url": "https://en.wikipedia.org/wiki/Reinforcement_learning"
+   }
+  ]
+ },
+ {
+  "id": "gpu-computing",
+  "name": "GPU computing",
+  "area": "Machine learning",
+  "what": "Using graphics cards to run many calculations at the same time, essential for training large models.",
+  "aliases": [],
+  "keywords": [
+   "cuda",
+   "gpu",
+   "device",
+   "tensor",
+   "cudnn",
+   "tocuda"
+  ],
+  "apis": [
+   "\\.cuda\\(\\)",
+   "torch\\.cuda"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: General-purpose computing on graphics processing units",
+    "url": "https://en.wikipedia.org/wiki/General-purpose_computing_on_graphics_processing_units"
+   },
+   {
+    "title": "Wikipedia: CUDA",
+    "url": "https://en.wikipedia.org/wiki/CUDA"
+   }
+  ]
+ },
+ {
+  "id": "llm-agents",
+  "name": "LLM tool use and agents",
+  "area": "Machine learning",
+  "what": "Letting a language model call functions or tools and act on the results in a loop to complete multi-step tasks.",
+  "aliases": [],
+  "keywords": [
+   "toolcall",
+   "agent",
+   "functioncall",
+   "tools",
+   "scratchpad",
+   "mcp"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Large language model",
+    "url": "https://en.wikipedia.org/wiki/Large_language_model"
+   }
+  ]
+ },
+ {
+  "id": "model-evaluation",
+  "name": "Model evaluation",
+  "area": "Machine learning",
+  "what": "Measuring how well a model or prompt performs with test sets and metrics, including checking for made-up answers.",
+  "aliases": [],
+  "keywords": [
+   "eval",
+   "benchmark",
+   "metric",
+   "groundtruth",
+   "hallucination"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Machine learning",
+    "url": "https://en.wikipedia.org/wiki/Machine_learning"
+   }
+  ]
+ },
+ {
+  "id": "input-validation",
+  "name": "Input validation",
+  "area": "Security",
+  "what": "Checking and cleaning everything that comes from users before using it, to block malformed or malicious data.",
+  "aliases": [],
+  "keywords": [
+   "validate",
+   "sanitize",
+   "whitelist",
+   "allowlist",
+   "escape",
+   "isvalid"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Data validation",
+    "url": "https://en.wikipedia.org/wiki/Data_validation"
+   }
+  ]
+ },
+ {
+  "id": "sql-injection",
+  "name": "SQL injection",
+  "area": "Security",
+  "what": "An attack where input is crafted to alter a database query, prevented by using parameterized queries.",
+  "aliases": [],
+  "keywords": [
+   "sqlinjection",
+   "concatenate",
+   "rawquery",
+   "parameterized",
+   "escapestring"
+  ],
+  "links": [
+   {
+    "title": "OWASP: SQL Injection",
+    "url": "https://owasp.org/www-community/attacks/SQL_Injection"
+   },
+   {
+    "title": "Wikipedia: SQL injection",
+    "url": "https://en.wikipedia.org/wiki/SQL_injection"
+   }
+  ]
+ },
+ {
+  "id": "xss",
+  "name": "Cross-site scripting",
+  "area": "Security",
+  "what": "An attack that gets a site to run an attacker script in other users browsers, prevented by escaping output.",
+  "aliases": [
+   "xss"
+  ],
+  "keywords": [
+   "xss",
+   "innerhtml",
+   "sanitize",
+   "escapehtml",
+   "dangerouslysetinnerhtml",
+   "dompurify"
+  ],
+  "apis": [
+   "\\.innerHTML\\s*=",
+   "dangerouslySetInnerHTML"
+  ],
+  "imports": [
+   "dompurify",
+   "sanitize-html"
+  ],
+  "links": [
+   {
+    "title": "OWASP: xss",
+    "url": "https://owasp.org/www-community/attacks/xss/"
+   },
+   {
+    "title": "Wikipedia: Cross-site scripting",
+    "url": "https://en.wikipedia.org/wiki/Cross-site_scripting"
+   }
+  ]
+ },
+ {
+  "id": "ssrf",
+  "name": "Server-side request forgery",
+  "area": "Security",
+  "what": "An attack that tricks a server into making requests to internal or unintended addresses.",
+  "aliases": [],
+  "keywords": [
+   "ssrf",
+   "urlfetch",
+   "internalip",
+   "metadata",
+   "allowlisthost"
+  ],
+  "links": [
+   {
+    "title": "OWASP: Server Side Request Forgery",
+    "url": "https://owasp.org/www-community/attacks/Server_Side_Request_Forgery"
+   },
+   {
+    "title": "Wikipedia: Server-side request forgery",
+    "url": "https://en.wikipedia.org/wiki/Server-side_request_forgery"
+   }
+  ]
+ },
+ {
+  "id": "path-traversal",
+  "name": "Path traversal",
+  "area": "Security",
+  "what": "An attack using sequences like ../ in file paths to read files outside the intended folder.",
+  "aliases": [
+   "directory traversal"
+  ],
+  "keywords": [
+   "pathtraversal",
+   "dotdot",
+   "resolve",
+   "normalize",
+   "safejoin",
+   "basename"
+  ],
+  "links": [
+   {
+    "title": "OWASP: Path Traversal",
+    "url": "https://owasp.org/www-community/attacks/Path_Traversal"
+   },
+   {
+    "title": "Wikipedia: Directory traversal attack",
+    "url": "https://en.wikipedia.org/wiki/Directory_traversal_attack"
+   }
+  ]
+ },
+ {
+  "id": "command-injection",
+  "name": "Command injection",
+  "area": "Security",
+  "what": "An attack that sneaks extra commands into text passed to a system shell, avoided by not building commands from user input.",
+  "aliases": [],
+  "keywords": [
+   "exec",
+   "spawn",
+   "shell",
+   "child_process",
+   "system",
+   "subprocess"
+  ],
+  "apis": [
+   "child_process",
+   "os\\.system\\("
+  ],
+  "links": [
+   {
+    "title": "OWASP: Command Injection",
+    "url": "https://owasp.org/www-community/attacks/Command_Injection"
+   },
+   {
+    "title": "Wikipedia: Code injection",
+    "url": "https://en.wikipedia.org/wiki/Code_injection"
+   }
+  ]
+ },
+ {
+  "id": "password-hashing",
+  "name": "Password hashing",
+  "area": "Security",
+  "what": "Storing passwords as slow one-way hashes so a stolen database does not reveal them.",
+  "aliases": [],
+  "keywords": [
+   "bcrypt",
+   "argon2",
+   "scrypt",
+   "hash",
+   "pbkdf2",
+   "verifypassword"
+  ],
+  "imports": [
+   "bcrypt",
+   "argon2",
+   "passlib",
+   "scrypt"
+  ],
+  "links": [
+   {
+    "title": "Docs: cheatsheetseries.owasp.org",
+    "url": "https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html"
+   },
+   {
+    "title": "Wikipedia: Key derivation function",
+    "url": "https://en.wikipedia.org/wiki/Key_derivation_function"
+   }
+  ]
+ },
+ {
+  "id": "salting",
+  "name": "Salting",
+  "area": "Security",
+  "what": "Adding a random value to each password before hashing so identical passwords get different hashes.",
+  "aliases": [],
+  "keywords": [
+   "salt",
+   "pepper",
+   "rainbow",
+   "randombytes",
+   "saltrounds"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Salt (cryptography)",
+    "url": "https://en.wikipedia.org/wiki/Salt_(cryptography)"
+   }
+  ]
+ },
+ {
+  "id": "encryption-rest-transit",
+  "name": "Encryption at rest and in transit",
+  "area": "Security",
+  "what": "Scrambling stored data and data moving over networks so only holders of the key can read it.",
+  "aliases": [],
+  "keywords": [
+   "encrypt",
+   "decrypt",
+   "aes",
+   "cipher",
+   "iv",
+   "https"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Data at rest",
+    "url": "https://en.wikipedia.org/wiki/Data_at_rest"
+   },
+   {
+    "title": "Wikipedia: Transport Layer Security",
+    "url": "https://en.wikipedia.org/wiki/Transport_Layer_Security"
+   }
+  ]
+ },
+ {
+  "id": "crypto",
+  "name": "Cryptography",
+  "area": "Security",
+  "what": "Mathematical techniques for keeping data secret, verifying it and proving who sent it.",
+  "aliases": [],
+  "keywords": [
+   "crypto",
+   "hash",
+   "cipher",
+   "randombytes",
+   "createhash",
+   "sha256"
+  ],
+  "apis": [
+   "crypto\\.(createHash|randomBytes|subtle)"
+  ],
+  "imports": [
+   "crypto",
+   "cryptography",
+   "pycryptodome"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Cryptography",
+    "url": "https://en.wikipedia.org/wiki/Cryptography"
+   },
+   {
+    "title": "MDN: Web Crypto API",
+    "url": "https://developer.mozilla.org/en-US/docs/Web/API/Web_Crypto_API"
+   }
+  ]
+ },
+ {
+  "id": "tls-certificates",
+  "name": "TLS and certificates",
+  "area": "Security",
+  "what": "The protocol behind HTTPS, using certificates issued by trusted authorities to prove a server identity and encrypt traffic.",
+  "aliases": [
+   "ssl",
+   "https",
+   "x509"
+  ],
+  "keywords": [
+   "tls",
+   "ssl",
+   "certificate",
+   "https",
+   "cert",
+   "letsencrypt",
+   "x509"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Transport Layer Security",
+    "url": "https://en.wikipedia.org/wiki/Transport_Layer_Security"
+   },
+   {
+    "title": "Wikipedia: Public key certificate",
+    "url": "https://en.wikipedia.org/wiki/Public_key_certificate"
+   },
+   {
+    "title": "MDN: Transport Layer Security",
+    "url": "https://developer.mozilla.org/en-US/docs/Web/Security/Transport_Layer_Security"
+   }
+  ]
+ },
+ {
+  "id": "public-key-crypto",
+  "name": "Public key cryptography",
+  "area": "Security",
+  "what": "Using a pair of keys, one public and one private, so anyone can encrypt for you or verify your signature but only you can decrypt or sign.",
+  "aliases": [
+   "asymmetric encryption",
+   "rsa"
+  ],
+  "keywords": [
+   "publickey",
+   "privatekey",
+   "rsa",
+   "keypair",
+   "ed25519",
+   "ecdsa"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Public-key cryptography",
+    "url": "https://en.wikipedia.org/wiki/Public-key_cryptography"
+   }
+  ]
+ },
+ {
+  "id": "digital-signatures",
+  "name": "Digital signatures",
+  "area": "Security",
+  "what": "Proof, created with a private key, that a message came from a specific sender and was not altered.",
+  "aliases": [],
+  "keywords": [
+   "signature",
+   "sign",
+   "verify",
+   "ed25519",
+   "rsasign",
+   "gpg"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Digital signature",
+    "url": "https://en.wikipedia.org/wiki/Digital_signature"
+   }
+  ]
+ },
+ {
+  "id": "hmac",
+  "name": "HMAC",
+  "area": "Security",
+  "what": "A keyed hash used to check that a message is authentic and unchanged, such as when verifying webhooks.",
+  "aliases": [],
+  "keywords": [
+   "hmac",
+   "createhmac",
+   "digest",
+   "signature",
+   "timingsafeequal"
+  ],
+  "apis": [
+   "createHmac\\(",
+   "hmac\\.new\\("
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: HMAC",
+    "url": "https://en.wikipedia.org/wiki/HMAC"
+   }
+  ]
+ },
+ {
+  "id": "hashing",
+  "name": "Hash functions",
+  "area": "Security",
+  "what": "Functions that turn any input into a short fixed fingerprint, used for integrity checks, lookups and passwords.",
+  "aliases": [],
+  "keywords": [
+   "sha256",
+   "md5",
+   "digest",
+   "checksum",
+   "hashlib"
+  ],
+  "imports": [
+   "hashlib"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Hash function",
+    "url": "https://en.wikipedia.org/wiki/Hash_function"
+   },
+   {
+    "title": "Wikipedia: Cryptographic hash function",
+    "url": "https://en.wikipedia.org/wiki/Cryptographic_hash_function"
+   }
+  ]
+ },
+ {
+  "id": "secrets-rotation",
+  "name": "Secrets rotation",
+  "area": "Security",
+  "what": "Regularly replacing keys and passwords so a leaked one stops working soon.",
+  "aliases": [],
+  "keywords": [
+   "rotate",
+   "rotation",
+   "expire",
+   "keyrotation",
+   "renewal"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Key management",
+    "url": "https://en.wikipedia.org/wiki/Key_management"
+   }
+  ]
+ },
+ {
+  "id": "least-privilege",
+  "name": "Least privilege",
+  "area": "Security",
+  "what": "Giving each user or program only the permissions it needs, limiting damage when something goes wrong.",
+  "aliases": [],
+  "keywords": [
+   "privilege",
+   "leastprivilege",
+   "iam",
+   "scope",
+   "minimal"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Principle of least privilege",
+    "url": "https://en.wikipedia.org/wiki/Principle_of_least_privilege"
+   }
+  ]
+ },
+ {
+  "id": "rbac",
+  "name": "Role-based access control",
+  "area": "Security",
+  "what": "Granting permissions to roles such as admin or editor, and then assigning people to roles.",
+  "aliases": [
+   "roles"
+  ],
+  "keywords": [
+   "role",
+   "roles",
+   "rbac",
+   "hasrole",
+   "permissions",
+   "casbin"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Role-based access control",
+    "url": "https://en.wikipedia.org/wiki/Role-based_access_control"
+   }
+  ]
+ },
+ {
+  "id": "abac",
+  "name": "Attribute-based access control",
+  "area": "Security",
+  "what": "Deciding access from attributes of the user, resource and context, allowing finer rules than roles alone.",
+  "aliases": [],
+  "keywords": [
+   "abac",
+   "attribute",
+   "policy",
+   "opa",
+   "rego",
+   "condition"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Attribute-based access control",
+    "url": "https://en.wikipedia.org/wiki/Attribute-based_access_control"
+   }
+  ]
+ },
+ {
+  "id": "sandboxing",
+  "name": "Sandboxing",
+  "area": "Security",
+  "what": "Running untrusted code in a restricted environment so it cannot harm the rest of the system.",
+  "aliases": [],
+  "keywords": [
+   "sandbox",
+   "isolate",
+   "vm",
+   "seccomp",
+   "iframe",
+   "jail"
+  ],
+  "apis": [
+   "iframe.*sandbox"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Sandbox (computer security)",
+    "url": "https://en.wikipedia.org/wiki/Sandbox_(computer_security)"
+   }
+  ]
+ },
+ {
+  "id": "content-security-policy",
+  "name": "Content Security Policy",
+  "area": "Security",
+  "what": "A response header listing which sources a page may load scripts and resources from, limiting the damage of XSS.",
+  "aliases": [],
+  "keywords": [
+   "csp",
+   "content-security-policy",
+   "nonce",
+   "scriptsrc",
+   "helmet"
+  ],
+  "imports": [
+   "helmet"
+  ],
+  "links": [
+   {
+    "title": "MDN: CSP",
+    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CSP"
+   },
+   {
+    "title": "Wikipedia: Content Security Policy",
+    "url": "https://en.wikipedia.org/wiki/Content_Security_Policy"
+   }
+  ]
+ },
+ {
+  "id": "security-headers",
+  "name": "Security headers",
+  "area": "Security",
+  "what": "HTTP headers like HSTS and X-Frame-Options that tell browsers to apply extra protections.",
+  "aliases": [],
+  "keywords": [
+   "hsts",
+   "x-frame-options",
+   "nosniff",
+   "referrerpolicy",
+   "helmet"
+  ],
+  "links": [
+   {
+    "title": "MDN: Security",
+    "url": "https://developer.mozilla.org/en-US/docs/Web/Security"
+   },
+   {
+    "title": "Docs: owasp.org",
+    "url": "https://owasp.org/www-project-secure-headers/"
+   }
+  ]
+ },
+ {
+  "id": "dependency-vulnerabilities",
+  "name": "Dependency vulnerabilities",
+  "area": "Security",
+  "what": "Known security flaws in the libraries your project uses, found by scanners and fixed by updating.",
+  "aliases": [
+   "cve",
+   "dependabot"
+  ],
+  "keywords": [
+   "npmaudit",
+   "cve",
+   "dependabot",
+   "snyk",
+   "vulnerability",
+   "advisory"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Common Vulnerabilities and Exposures",
+    "url": "https://en.wikipedia.org/wiki/Common_Vulnerabilities_and_Exposures"
+   },
+   {
+    "title": "Docs: docs.github.com",
+    "url": "https://docs.github.com/en/code-security/dependabot"
+   }
+  ]
+ },
+ {
+  "id": "supply-chain-security",
+  "name": "Supply chain security",
+  "area": "Security",
+  "what": "Protecting against attacks that arrive through the packages, build tools and services your software depends on.",
+  "aliases": [
+   "sbom"
+  ],
+  "keywords": [
+   "supplychain",
+   "provenance",
+   "sbom",
+   "typosquat",
+   "lockfile",
+   "integrity"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Supply chain attack",
+    "url": "https://en.wikipedia.org/wiki/Supply_chain_attack"
+   },
+   {
+    "title": "Wikipedia: Software bill of materials",
+    "url": "https://en.wikipedia.org/wiki/Software_bill_of_materials"
+   }
+  ]
+ },
+ {
+  "id": "mfa",
+  "name": "Multi-factor authentication",
+  "area": "Security",
+  "what": "Requiring more than a password, like a code from a phone, so a stolen password alone is not enough.",
+  "aliases": [
+   "2fa",
+   "totp"
+  ],
+  "keywords": [
+   "mfa",
+   "2fa",
+   "totp",
+   "otp",
+   "authenticator",
+   "webauthn"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Multi-factor authentication",
+    "url": "https://en.wikipedia.org/wiki/Multi-factor_authentication"
+   }
+  ]
+ },
+ {
+  "id": "webauthn",
+  "name": "Passkeys and WebAuthn",
+  "area": "Security",
+  "what": "A browser standard for logging in with device-bound cryptographic keys, replacing passwords.",
+  "aliases": [],
+  "keywords": [
+   "webauthn",
+   "passkey",
+   "fido2",
+   "credentialscreate"
+  ],
+  "apis": [
+   "navigator\\.credentials"
+  ],
+  "links": [
+   {
+    "title": "MDN: Web Authentication API",
+    "url": "https://developer.mozilla.org/en-US/docs/Web/API/Web_Authentication_API"
+   },
+   {
+    "title": "Wikipedia: WebAuthn",
+    "url": "https://en.wikipedia.org/wiki/WebAuthn"
+   }
+  ]
+ },
+ {
+  "id": "sso-saml",
+  "name": "Single sign-on and SAML",
+  "area": "Security",
+  "what": "Logging in once with a company identity provider to access many apps.",
+  "aliases": [],
+  "keywords": [
+   "saml",
+   "sso",
+   "idp",
+   "assertion",
+   "serviceprovider"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Security Assertion Markup Language",
+    "url": "https://en.wikipedia.org/wiki/Security_Assertion_Markup_Language"
+   },
+   {
+    "title": "Wikipedia: Single sign-on",
+    "url": "https://en.wikipedia.org/wiki/Single_sign-on"
+   }
+  ]
+ },
+ {
+  "id": "owasp-top-ten",
+  "name": "OWASP Top 10",
+  "area": "Security",
+  "what": "A well-known list of the most common serious web application security risks, used as a checklist for developers.",
+  "aliases": [],
+  "keywords": [
+   "owasp",
+   "top10",
+   "vulnerability",
+   "injection",
+   "brokenaccess"
+  ],
+  "links": [
+   {
+    "title": "Docs: owasp.org",
+    "url": "https://owasp.org/www-project-top-ten/"
+   }
+  ]
+ },
+ {
+  "id": "clickjacking",
+  "name": "Clickjacking",
+  "area": "Security",
+  "what": "Tricking users into clicking something hidden under a visible page by embedding the target site in a frame.",
+  "aliases": [],
+  "keywords": [
+   "clickjacking",
+   "frameancestors",
+   "x-frame-options",
+   "iframe"
+  ],
+  "links": [
+   {
+    "title": "OWASP: Clickjacking",
+    "url": "https://owasp.org/www-community/attacks/Clickjacking"
+   },
+   {
+    "title": "Wikipedia: Clickjacking",
+    "url": "https://en.wikipedia.org/wiki/Clickjacking"
+   }
+  ]
+ },
+ {
+  "id": "open-redirect",
+  "name": "Open redirects",
+  "area": "Security",
+  "what": "A flaw where a site redirects to any URL given in a parameter, which attackers use for phishing.",
+  "aliases": [],
+  "keywords": [
+   "redirect",
+   "returnurl",
+   "next",
+   "redirecturl",
+   "location"
+  ],
+  "links": [
+   {
+    "title": "Docs: cheatsheetseries.owasp.org",
+    "url": "https://cheatsheetseries.owasp.org/cheatsheets/Unvalidated_Redirects_and_Forwards_Cheat_Sheet.html"
+   }
+  ]
+ },
+ {
+  "id": "deserialization-attacks",
+  "name": "Unsafe deserialization",
+  "area": "Security",
+  "what": "Rebuilding objects from untrusted data can run attacker code, so formats like pickle must never be used on outside input.",
+  "aliases": [],
+  "keywords": [
+   "pickle",
+   "yaml.load",
+   "unserialize",
+   "objectinputstream",
+   "eval"
+  ],
+  "apis": [
+   "pickle\\.loads?\\(",
+   "\\beval\\("
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Serialization",
+    "url": "https://en.wikipedia.org/wiki/Serialization"
+   }
+  ]
+ },
+ {
+  "id": "denial-of-service",
+  "name": "Denial of service",
+  "area": "Security",
+  "what": "Overwhelming a service with traffic or expensive requests so real users cannot use it, countered by limits and filtering.",
+  "aliases": [],
+  "keywords": [
+   "ddos",
+   "dos",
+   "flood",
+   "waf",
+   "captcha",
+   "blocklist"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Denial-of-service attack",
+    "url": "https://en.wikipedia.org/wiki/Denial-of-service_attack"
+   }
+  ]
+ },
+ {
+  "id": "zero-trust",
+  "name": "Zero trust",
+  "area": "Security",
+  "what": "A security approach that never trusts a request just because it is inside the network, verifying every user and device.",
+  "aliases": [],
+  "keywords": [
+   "zerotrust",
+   "mtls",
+   "identityaware",
+   "perimeter",
+   "verify"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Zero trust security model",
+    "url": "https://en.wikipedia.org/wiki/Zero_trust_security_model"
+   }
+  ]
+ },
+ {
+  "id": "unit-testing",
+  "name": "Unit testing",
+  "area": "Testing",
+  "what": "Writing small automatic checks for individual functions so you notice quickly when a change breaks them.",
+  "aliases": [],
+  "keywords": [
+   "test",
+   "describe",
+   "it",
+   "expect",
+   "assert",
+   "jest",
+   "pytest"
+  ],
+  "imports": [
+   "jest",
+   "mocha",
+   "vitest",
+   "pytest",
+   "unittest"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Unit testing",
+    "url": "https://en.wikipedia.org/wiki/Unit_testing"
+   }
+  ]
+ },
+ {
+  "id": "integration-testing",
+  "name": "Integration testing",
+  "area": "Testing",
+  "what": "Testing that several parts, like your code and a real database, work correctly together.",
+  "aliases": [],
+  "keywords": [
+   "integration",
+   "supertest",
+   "testcontainers",
+   "testdb"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Integration testing",
+    "url": "https://en.wikipedia.org/wiki/Integration_testing"
+   }
+  ]
+ },
+ {
+  "id": "e2e-testing",
+  "name": "End-to-end testing",
+  "area": "Testing",
+  "what": "Driving the whole application like a user, through a real browser, to check complete flows work.",
+  "aliases": [],
+  "keywords": [
+   "e2e",
+   "cypress",
+   "playwright",
+   "selenium",
+   "puppeteer",
+   "webdriver"
+  ],
+  "imports": [
+   "cypress",
+   "playwright",
+   "selenium",
+   "puppeteer"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Test automation",
+    "url": "https://en.wikipedia.org/wiki/Test_automation"
+   }
+  ]
+ },
+ {
+  "id": "snapshot-testing",
+  "name": "Snapshot testing",
+  "area": "Testing",
+  "what": "Saving the output of a function or component and failing a test if it later changes unexpectedly.",
+  "aliases": [],
+  "keywords": [
+   "snapshot",
+   "tomatchsnapshot",
+   "golden",
+   "inlinesnapshot"
+  ],
+  "apis": [
+   "toMatch(Inline)?Snapshot"
+  ],
+  "links": [
+   {
+    "title": "Docs: jestjs.io",
+    "url": "https://jestjs.io/docs/snapshot-testing"
+   }
+  ]
+ },
+ {
+  "id": "property-based-testing",
+  "name": "Property-based testing",
+  "area": "Testing",
+  "what": "Describing rules that should always hold and letting a tool generate many random inputs to look for counterexamples.",
+  "aliases": [],
+  "keywords": [
+   "hypothesis",
+   "fastcheck",
+   "quickcheck",
+   "property",
+   "shrink",
+   "arbitrary"
+  ],
+  "imports": [
+   "hypothesis",
+   "fast-check"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: QuickCheck",
+    "url": "https://en.wikipedia.org/wiki/QuickCheck"
+   },
+   {
+    "title": "Docs: hypothesis.readthedocs.io",
+    "url": "https://hypothesis.readthedocs.io/en/latest/"
+   }
+  ]
+ },
+ {
+  "id": "fuzzing",
+  "name": "Fuzzing",
+  "area": "Testing",
+  "what": "Feeding a program huge amounts of random or mutated input to find crashes and security bugs.",
+  "aliases": [],
+  "keywords": [
+   "fuzz",
+   "fuzzer",
+   "afl",
+   "libfuzzer",
+   "corpus",
+   "crash"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Fuzzing",
+    "url": "https://en.wikipedia.org/wiki/Fuzzing"
+   }
+  ]
+ },
+ {
+  "id": "mutation-testing",
+  "name": "Mutation testing",
+  "area": "Testing",
+  "what": "Deliberately introducing small bugs into code to check whether your tests notice them.",
+  "aliases": [],
+  "keywords": [
+   "mutant",
+   "stryker",
+   "mutmut",
+   "survived",
+   "killed"
+  ],
+  "imports": [
+   "stryker",
+   "mutmut"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Mutation testing",
+    "url": "https://en.wikipedia.org/wiki/Mutation_testing"
+   }
+  ]
+ },
+ {
+  "id": "mocking",
+  "name": "Mocking",
+  "area": "Testing",
+  "what": "Replacing a real dependency with a fake in a test so you can control its behavior and check how it was used.",
+  "aliases": [],
+  "keywords": [
+   "mock",
+   "jest.fn",
+   "spy",
+   "stub",
+   "sinon",
+   "patch"
+  ],
+  "imports": [
+   "sinon",
+   "unittest.mock",
+   "pytest-mock"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Mock object",
+    "url": "https://en.wikipedia.org/wiki/Mock_object"
+   }
+  ]
+ },
+ {
+  "id": "test-doubles",
+  "name": "Stubs, fakes and test doubles",
+  "area": "Testing",
+  "what": "Stand-in objects used in tests: stubs return canned answers, fakes are simple working versions, spies record calls.",
+  "aliases": [],
+  "keywords": [
+   "stub",
+   "fake",
+   "spy",
+   "dummy",
+   "double"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Test double",
+    "url": "https://en.wikipedia.org/wiki/Test_double"
+   }
+  ]
+ },
+ {
+  "id": "fixtures",
+  "name": "Test fixtures",
+  "area": "Testing",
+  "what": "Prepared data and setup code that gives each test a known starting state.",
+  "aliases": [],
+  "keywords": [
+   "fixture",
+   "beforeeach",
+   "setup",
+   "teardown",
+   "seed",
+   "conftest"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Test fixture",
+    "url": "https://en.wikipedia.org/wiki/Test_fixture"
+   }
+  ]
+ },
+ {
+  "id": "tdd",
+  "name": "Test-driven development",
+  "area": "Testing",
+  "what": "Writing a failing test first, then the minimal code to pass it, then tidying up.",
+  "aliases": [],
+  "keywords": [
+   "tdd",
+   "redgreen",
+   "refactor",
+   "failingtest"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Test-driven development",
+    "url": "https://en.wikipedia.org/wiki/Test-driven_development"
+   }
+  ]
+ },
+ {
+  "id": "bdd",
+  "name": "Behavior-driven development",
+  "area": "Testing",
+  "what": "Describing features as readable scenarios in plain language that double as automated tests.",
+  "aliases": [],
+  "keywords": [
+   "bdd",
+   "gherkin",
+   "cucumber",
+   "given",
+   "when",
+   "then",
+   "feature"
+  ],
+  "imports": [
+   "cucumber",
+   "behave",
+   "pytest-bdd"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Behavior-driven development",
+    "url": "https://en.wikipedia.org/wiki/Behavior-driven_development"
+   }
+  ]
+ },
+ {
+  "id": "code-coverage",
+  "name": "Code coverage",
+  "area": "Testing",
+  "what": "A measure of how much of your code runs during tests, helping spot untested areas.",
+  "aliases": [],
+  "keywords": [
+   "coverage",
+   "istanbul",
+   "nyc",
+   "c8",
+   "lcov",
+   "codecov"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Code coverage",
+    "url": "https://en.wikipedia.org/wiki/Code_coverage"
+   }
+  ]
+ },
+ {
+  "id": "flaky-tests",
+  "name": "Flaky tests",
+  "area": "Testing",
+  "what": "Tests that sometimes pass and sometimes fail without code changes, often due to timing or shared state.",
+  "aliases": [],
+  "keywords": [
+   "flaky",
+   "retry",
+   "timeout",
+   "waitfor",
+   "nondeterministic"
+  ],
+  "links": [
+   {
+    "title": "Docs: martinfowler.com",
+    "url": "https://martinfowler.com/articles/nonDeterminism.html"
+   }
+  ]
+ },
+ {
+  "id": "benchmarking",
+  "name": "Benchmarking and profiling",
+  "area": "Tooling",
+  "what": "Measuring how fast code runs and where time goes, so optimization targets the real bottleneck.",
+  "aliases": [],
+  "keywords": [
+   "benchmark",
+   "profile",
+   "timeit",
+   "flamegraph",
+   "perf",
+   "hyperfine"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Benchmark (computing)",
+    "url": "https://en.wikipedia.org/wiki/Benchmark_(computing)"
+   },
+   {
+    "title": "Wikipedia: Profiling (computer programming)",
+    "url": "https://en.wikipedia.org/wiki/Profiling_(computer_programming)"
+   }
+  ]
+ },
+ {
+  "id": "load-testing",
+  "name": "Load testing",
+  "area": "Testing",
+  "what": "Simulating many users at once to see how a system behaves under heavy traffic.",
+  "aliases": [],
+  "keywords": [
+   "loadtest",
+   "k6",
+   "locust",
+   "jmeter",
+   "artillery",
+   "throughput"
+  ],
+  "imports": [
+   "locust"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Load testing",
+    "url": "https://en.wikipedia.org/wiki/Load_testing"
+   }
+  ]
+ },
+ {
+  "id": "ci-cd",
+  "name": "CI/CD",
+  "area": "DevOps",
+  "what": "Automation that builds and tests every change (continuous integration) and ships it to users (continuous delivery).",
+  "aliases": [
+   "continuous integration",
+   "github actions"
+  ],
+  "keywords": [
+   "ci",
+   "cd",
+   "pipeline",
+   "workflow",
+   "githubactions",
+   "jenkins",
+   "build"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: CI/CD",
+    "url": "https://en.wikipedia.org/wiki/CI/CD"
+   },
+   {
+    "title": "Docs: docs.github.com",
+    "url": "https://docs.github.com/en/actions/about-github-actions/understanding-github-actions"
+   }
+  ]
+ },
+ {
+  "id": "linting",
+  "name": "Linting",
+  "area": "Tooling",
+  "what": "Automatic checks that flag suspicious or inconsistent code before it runs.",
+  "aliases": [],
+  "keywords": [
+   "lint",
+   "eslint",
+   "pylint",
+   "flake8",
+   "ruff",
+   "rule"
+  ],
+  "imports": [
+   "eslint",
+   "pylint",
+   "flake8",
+   "ruff"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Lint (software)",
+    "url": "https://en.wikipedia.org/wiki/Lint_(software)"
+   }
+  ]
+ },
+ {
+  "id": "code-formatting",
+  "name": "Code formatting",
+  "area": "Tooling",
+  "what": "Tools that rewrite code into one consistent style so teams stop arguing about spacing.",
+  "aliases": [],
+  "keywords": [
+   "prettier",
+   "black",
+   "gofmt",
+   "editorconfig",
+   "format"
+  ],
+  "imports": [
+   "prettier",
+   "black"
+  ],
+  "links": [
+   {
+    "title": "Docs: prettier.io",
+    "url": "https://prettier.io/docs/why-prettier"
+   }
+  ]
+ },
+ {
+  "id": "static-typing",
+  "name": "Static typing",
+  "area": "Tooling",
+  "what": "Checking the kinds of values (numbers, strings, objects) before the program runs, catching mistakes early.",
+  "aliases": [
+   "type checking",
+   "typescript"
+  ],
+  "keywords": [
+   "typescript",
+   "types",
+   "interface",
+   "mypy",
+   "annotation",
+   "generics"
+  ],
+  "imports": [
+   "typescript",
+   "mypy",
+   "pyright"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Type system",
+    "url": "https://en.wikipedia.org/wiki/Type_system"
+   },
+   {
+    "title": "Docs: typescriptlang.org",
+    "url": "https://www.typescriptlang.org/docs/handbook/typescript-from-scratch.html"
+   }
+  ]
+ },
+ {
+  "id": "monorepo",
+  "name": "Monorepos",
+  "area": "Tooling",
+  "what": "Keeping many projects or packages in one repository so they share tooling and change together.",
+  "aliases": [],
+  "keywords": [
+   "monorepo",
+   "workspaces",
+   "lerna",
+   "nx",
+   "turborepo",
+   "pnpm"
+  ],
+  "imports": [
+   "lerna",
+   "nx",
+   "turbo"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Monorepo",
+    "url": "https://en.wikipedia.org/wiki/Monorepo"
+   }
+  ]
+ },
+ {
+  "id": "semver",
+  "name": "Semantic versioning",
+  "area": "Tooling",
+  "what": "A version number scheme of MAJOR.MINOR.PATCH where each part signals how risky an upgrade is.",
+  "aliases": [
+   "semver"
+  ],
+  "keywords": [
+   "semver",
+   "major",
+   "minor",
+   "patch",
+   "version",
+   "changelog"
+  ],
+  "links": [
+   {
+    "title": "Docs: semver.org",
+    "url": "https://semver.org/"
+   },
+   {
+    "title": "Wikipedia: Software versioning",
+    "url": "https://en.wikipedia.org/wiki/Software_versioning"
+   }
+  ]
+ },
+ {
+  "id": "package-managers",
+  "name": "Package managers",
+  "area": "Tooling",
+  "what": "Tools that download, install and update the libraries your project depends on.",
+  "aliases": [
+   "npm",
+   "pip"
+  ],
+  "keywords": [
+   "npm",
+   "pip",
+   "yarn",
+   "pnpm",
+   "cargo",
+   "dependencies",
+   "install"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Package manager",
+    "url": "https://en.wikipedia.org/wiki/Package_manager"
+   }
+  ]
+ },
+ {
+  "id": "lockfiles",
+  "name": "Lockfiles",
+  "area": "Tooling",
+  "what": "Files that record the exact versions of every installed dependency so builds are reproducible.",
+  "aliases": [],
+  "keywords": [
+   "lockfile",
+   "package-lock",
+   "yarn.lock",
+   "poetry.lock",
+   "pinned",
+   "integrity"
+  ],
+  "links": [
+   {
+    "title": "Docs: docs.npmjs.com",
+    "url": "https://docs.npmjs.com/cli/configuring-npm/package-lock-json"
+   }
+  ]
+ },
+ {
+  "id": "docker",
+  "name": "Docker containers",
+  "area": "DevOps",
+  "what": "Packages that bundle an app with everything it needs so it runs the same on any machine.",
+  "aliases": [
+   "containers",
+   "dockerfile"
+  ],
+  "keywords": [
+   "dockerfile",
+   "container",
+   "image",
+   "compose",
+   "entrypoint",
+   "volume"
+  ],
+  "links": [
+   {
+    "title": "Docs: docs.docker.com",
+    "url": "https://docs.docker.com/get-started/docker-overview/"
+   },
+   {
+    "title": "Wikipedia: Docker (software)",
+    "url": "https://en.wikipedia.org/wiki/Docker_(software)"
+   }
+  ]
+ },
+ {
+  "id": "kubernetes",
+  "name": "Kubernetes",
+  "area": "DevOps",
+  "what": "A system that runs containers across many machines, restarting and scaling them automatically.",
+  "aliases": [
+   "k8s"
+  ],
+  "keywords": [
+   "kubernetes",
+   "k8s",
+   "pod",
+   "deployment",
+   "kubectl",
+   "helm",
+   "ingress"
+  ],
+  "links": [
+   {
+    "title": "Docs: kubernetes.io",
+    "url": "https://kubernetes.io/docs/concepts/overview/"
+   },
+   {
+    "title": "Wikipedia: Kubernetes",
+    "url": "https://en.wikipedia.org/wiki/Kubernetes"
+   }
+  ]
+ },
+ {
+  "id": "infrastructure-as-code",
+  "name": "Infrastructure as code",
+  "area": "DevOps",
+  "what": "Describing servers and cloud resources in files that are versioned and applied automatically, instead of clicking in consoles.",
+  "aliases": [
+   "iac",
+   "terraform"
+  ],
+  "keywords": [
+   "terraform",
+   "cloudformation",
+   "pulumi",
+   "ansible",
+   "provision",
+   "tfstate"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Infrastructure as code",
+    "url": "https://en.wikipedia.org/wiki/Infrastructure_as_code"
+   }
+  ]
+ },
+ {
+  "id": "feature-flags",
+  "name": "Feature flags",
+  "area": "DevOps",
+  "what": "Switches that turn features on or off at runtime so code can ship safely and be rolled out gradually.",
+  "aliases": [
+   "feature toggles"
+  ],
+  "keywords": [
+   "featureflag",
+   "toggle",
+   "launchdarkly",
+   "rollout",
+   "isenabled",
+   "flag"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Feature toggle",
+    "url": "https://en.wikipedia.org/wiki/Feature_toggle"
+   }
+  ]
+ },
+ {
+  "id": "blue-green-deployment",
+  "name": "Blue-green deployment",
+  "area": "DevOps",
+  "what": "Running two identical production environments and switching traffic from old to new for instant release and rollback.",
+  "aliases": [],
+  "keywords": [
+   "bluegreen",
+   "blue",
+   "green",
+   "switchover",
+   "rollback"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Blue–green deployment",
+    "url": "https://en.wikipedia.org/wiki/Blue–green_deployment"
+   }
+  ]
+ },
+ {
+  "id": "canary-release",
+  "name": "Canary releases",
+  "area": "DevOps",
+  "what": "Sending a new version to a small share of users first, watching for problems before releasing it to everyone.",
+  "aliases": [],
+  "keywords": [
+   "canary",
+   "rollout",
+   "percentage",
+   "progressive",
+   "traffic"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Software release life cycle",
+    "url": "https://en.wikipedia.org/wiki/Software_release_life_cycle"
+   }
+  ]
+ },
+ {
+  "id": "observability",
+  "name": "Observability",
+  "area": "DevOps",
+  "what": "Being able to understand what is happening inside a running system from its logs, metrics and traces.",
+  "aliases": [],
+  "keywords": [
+   "observability",
+   "telemetry",
+   "grafana",
+   "datadog",
+   "alerts",
+   "dashboard"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Observability (software)",
+    "url": "https://en.wikipedia.org/wiki/Observability_(software)"
+   }
+  ]
+ },
+ {
+  "id": "alerting-slo",
+  "name": "Alerts and SLOs",
+  "area": "DevOps",
+  "what": "Service level objectives set targets for reliability, and alerts notify people when a system is missing them.",
+  "aliases": [],
+  "keywords": [
+   "slo",
+   "sla",
+   "sli",
+   "alert",
+   "pagerduty",
+   "errorbudget"
+  ],
+  "links": [
+   {
+    "title": "Docs: sre.google",
+    "url": "https://sre.google/sre-book/service-level-objectives/"
+   }
+  ]
+ },
+ {
+  "id": "git-branching",
+  "name": "Git branching",
+  "area": "Tooling",
+  "what": "Working on separate lines of development in Git, then merging them back, so changes can be reviewed safely.",
+  "aliases": [
+   "git"
+  ],
+  "keywords": [
+   "branch",
+   "merge",
+   "rebase",
+   "checkout",
+   "commit",
+   "pullrequest"
+  ],
+  "links": [
+   {
+    "title": "Docs: git-scm.com",
+    "url": "https://git-scm.com/book/en/v2/Git-Branching-Branches-in-a-Nutshell"
+   },
+   {
+    "title": "Wikipedia: Git",
+    "url": "https://en.wikipedia.org/wiki/Git"
+   }
+  ]
+ },
+ {
+  "id": "code-review",
+  "name": "Code review",
+  "area": "Tooling",
+  "what": "Having teammates read changes before they are merged to catch bugs and share knowledge.",
+  "aliases": [],
+  "keywords": [
+   "review",
+   "pullrequest",
+   "codeowners",
+   "approve",
+   "lgtm"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Code review",
+    "url": "https://en.wikipedia.org/wiki/Code_review"
+   }
+  ]
+ },
+ {
+  "id": "build-systems",
+  "name": "Build systems",
+  "area": "Tooling",
+  "what": "Tools that compile and package a project, tracking what changed so only needed steps rerun.",
+  "aliases": [
+   "make"
+  ],
+  "keywords": [
+   "makefile",
+   "make",
+   "gradle",
+   "maven",
+   "bazel",
+   "cmake",
+   "build"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Build automation",
+    "url": "https://en.wikipedia.org/wiki/Build_automation"
+   }
+  ]
+ },
+ {
+  "id": "transpilers",
+  "name": "Transpilers and compilers",
+  "area": "Tooling",
+  "what": "Programs that convert code from one form to another, like TypeScript to JavaScript, or source code to machine code.",
+  "aliases": [],
+  "keywords": [
+   "babel",
+   "transpile",
+   "compile",
+   "tsc",
+   "swc",
+   "sourcemap"
+  ],
+  "imports": [
+   "@babel/core"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Source-to-source compiler",
+    "url": "https://en.wikipedia.org/wiki/Source-to-source_compiler"
+   },
+   {
+    "title": "Docs: babeljs.io",
+    "url": "https://babeljs.io/docs/"
+   }
+  ]
+ },
+ {
+  "id": "cron-scheduling",
+  "name": "Scheduled jobs",
+  "area": "DevOps",
+  "what": "Running tasks automatically at set times or intervals, such as nightly cleanups.",
+  "aliases": [
+   "cron"
+  ],
+  "keywords": [
+   "cron",
+   "schedule",
+   "crontab",
+   "scheduler",
+   "interval",
+   "node-cron"
+  ],
+  "imports": [
+   "node-cron",
+   "apscheduler",
+   "schedule"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Cron",
+    "url": "https://en.wikipedia.org/wiki/Cron"
+   }
+  ]
+ },
+ {
+  "id": "graceful-shutdown",
+  "name": "Graceful shutdown",
+  "area": "DevOps",
+  "what": "Letting a service finish in-flight work and close connections cleanly when told to stop.",
+  "aliases": [],
+  "keywords": [
+   "sigterm",
+   "sigint",
+   "shutdown",
+   "drain",
+   "close",
+   "gracefulstop"
+  ],
+  "apis": [
+   "SIGTERM",
+   "process\\.on\\(.SIGINT"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Signal (IPC)",
+    "url": "https://en.wikipedia.org/wiki/Signal_(IPC)"
+   }
+  ]
+ },
+ {
+  "id": "concurrency",
+  "name": "Concurrency and threads",
+  "area": "Tooling",
+  "what": "Making a program do several things at once with threads or async tasks, which brings speed and subtle bugs.",
+  "aliases": [
+   "race conditions"
+  ],
+  "keywords": [
+   "thread",
+   "mutex",
+   "lock",
+   "race",
+   "goroutine",
+   "asyncio",
+   "worker"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Concurrency (computer science)",
+    "url": "https://en.wikipedia.org/wiki/Concurrency_(computer_science)"
+   },
+   {
+    "title": "Wikipedia: Race condition",
+    "url": "https://en.wikipedia.org/wiki/Race_condition"
+   }
+  ]
+ },
+ {
+  "id": "api-clients-sdks",
+  "name": "API clients and SDKs",
+  "area": "Web",
+  "what": "Libraries that wrap a service API so you call functions instead of crafting HTTP requests yourself.",
+  "aliases": [],
+  "keywords": [
+   "sdk",
+   "client",
+   "axios",
+   "requests",
+   "baseurl",
+   "apiclient"
+  ],
+  "imports": [
+   "axios",
+   "requests",
+   "got",
+   "httpx"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Software development kit",
+    "url": "https://en.wikipedia.org/wiki/Software_development_kit"
+   }
+  ]
+ },
+ {
+  "id": "ide-debugging",
+  "name": "Debugging",
+  "area": "Tooling",
+  "what": "Finding and fixing the cause of a bug by pausing the program, inspecting values and stepping through the code.",
+  "aliases": [
+   "breakpoints"
+  ],
+  "keywords": [
+   "debugger",
+   "breakpoint",
+   "stacktrace",
+   "pdb",
+   "inspect"
+  ],
+  "apis": [
+   "\\bdebugger\\b",
+   "breakpoint\\(\\)"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Debugging",
+    "url": "https://en.wikipedia.org/wiki/Debugging"
+   }
+  ]
+ },
+ {
+  "id": "error-handling",
+  "name": "Error handling",
+  "area": "Tooling",
+  "what": "Planning for things that go wrong with try/catch, error codes and clear messages so failures do not crash the whole program.",
+  "aliases": [],
+  "keywords": [
+   "trycatch",
+   "exception",
+   "throw",
+   "raise",
+   "errorhandler",
+   "finally"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Exception handling",
+    "url": "https://en.wikipedia.org/wiki/Exception_handling"
+   }
+  ]
+ },
+ {
+  "id": "regular-expressions",
+  "name": "Regular expressions",
+  "area": "Tooling",
+  "what": "Compact patterns for matching and extracting pieces of text, such as emails or dates.",
+  "aliases": [
+   "regex"
+  ],
+  "keywords": [
+   "regex",
+   "regexp",
+   "match",
+   "pattern",
+   "replace",
+   "capturegroup"
+  ],
+  "links": [
+   {
+    "title": "MDN: Regular expressions",
+    "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Regular_expressions"
+   },
+   {
+    "title": "Wikipedia: Regular expression",
+    "url": "https://en.wikipedia.org/wiki/Regular_expression"
+   }
+  ]
+ },
+ {
+  "id": "command-line-cli",
+  "name": "Command-line tools",
+  "area": "Tooling",
+  "what": "Programs run from a terminal with arguments and flags, often the easiest thing to automate.",
+  "aliases": [],
+  "keywords": [
+   "argv",
+   "yargs",
+   "commander",
+   "argparse",
+   "flags",
+   "subcommand"
+  ],
+  "imports": [
+   "yargs",
+   "commander",
+   "argparse",
+   "click",
+   "cobra"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Command-line interface",
+    "url": "https://en.wikipedia.org/wiki/Command-line_interface"
+   }
+  ]
+ },
+ {
+  "id": "game-loop",
+  "name": "Game loop",
+  "area": "Graphics",
+  "what": "The endless cycle that reads input, updates the world and draws a frame, repeated many times per second.",
+  "aliases": [],
+  "keywords": [
+   "gameloop",
+   "update",
+   "render",
+   "deltatime",
+   "fixedupdate",
+   "tick",
+   "fps"
+  ],
+  "apis": [
+   "requestAnimationFrame\\("
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Video game programming",
+    "url": "https://en.wikipedia.org/wiki/Video_game_programming"
+   },
+   {
+    "title": "Docs: gameprogrammingpatterns.com",
+    "url": "https://gameprogrammingpatterns.com/game-loop.html"
+   }
+  ]
+ },
+ {
+  "id": "entity-component-system",
+  "name": "Entity component system",
+  "area": "Graphics",
+  "what": "A game design where objects are plain ids, data lives in components and systems process them, keeping things flexible and fast.",
+  "aliases": [
+   "ecs"
+  ],
+  "keywords": [
+   "ecs",
+   "entity",
+   "component",
+   "system",
+   "archetype",
+   "bevy"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Entity component system",
+    "url": "https://en.wikipedia.org/wiki/Entity_component_system"
+   }
+  ]
+ },
+ {
+  "id": "sprites",
+  "name": "Sprites",
+  "area": "Graphics",
+  "what": "2D images or animated frames drawn on screen as characters, items or effects in a game.",
+  "aliases": [],
+  "keywords": [
+   "sprite",
+   "spritesheet",
+   "atlas",
+   "frame",
+   "animationframe",
+   "texture"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Sprite (computer graphics)",
+    "url": "https://en.wikipedia.org/wiki/Sprite_(computer_graphics)"
+   }
+  ]
+ },
+ {
+  "id": "collision-detection",
+  "name": "Collision detection",
+  "area": "Graphics",
+  "what": "Working out when two game objects touch or overlap, using simple shapes like boxes and circles.",
+  "aliases": [],
+  "keywords": [
+   "collision",
+   "aabb",
+   "hitbox",
+   "overlap",
+   "intersects",
+   "raycast"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Collision detection",
+    "url": "https://en.wikipedia.org/wiki/Collision_detection"
+   }
+  ]
+ },
+ {
+  "id": "physics-integration",
+  "name": "Physics integration",
+  "area": "Graphics",
+  "what": "Moving objects each frame by adding velocity to position and forces to velocity in small time steps.",
+  "aliases": [],
+  "keywords": [
+   "velocity",
+   "acceleration",
+   "integrate",
+   "verlet",
+   "timestep",
+   "gravity"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Verlet integration",
+    "url": "https://en.wikipedia.org/wiki/Verlet_integration"
+   },
+   {
+    "title": "Wikipedia: Euler method",
+    "url": "https://en.wikipedia.org/wiki/Euler_method"
+   }
+  ]
+ },
+ {
+  "id": "scene-graph",
+  "name": "Scene graph",
+  "area": "Graphics",
+  "what": "A tree of objects where each child moves with its parent, used to organize and transform everything in a 3D or 2D scene.",
+  "aliases": [],
+  "keywords": [
+   "scenegraph",
+   "parent",
+   "children",
+   "node",
+   "transform",
+   "hierarchy"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Scene graph",
+    "url": "https://en.wikipedia.org/wiki/Scene_graph"
+   }
+  ]
+ },
+ {
+  "id": "shaders",
+  "name": "Shaders",
+  "area": "Graphics",
+  "what": "Small programs that run on the graphics card to decide the position and color of every vertex and pixel.",
+  "aliases": [],
+  "keywords": [
+   "shader",
+   "glsl",
+   "fragment",
+   "vertex",
+   "uniform",
+   "hlsl",
+   "wgsl"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Shader",
+    "url": "https://en.wikipedia.org/wiki/Shader"
+   }
+  ]
+ },
+ {
+  "id": "rasterization",
+  "name": "Rasterization",
+  "area": "Graphics",
+  "what": "Turning shapes like triangles into the pixels that fill them, the standard way real-time graphics are drawn.",
+  "aliases": [],
+  "keywords": [
+   "raster",
+   "rasterize",
+   "triangle",
+   "framebuffer",
+   "zbuffer",
+   "pixel"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Rasterisation",
+    "url": "https://en.wikipedia.org/wiki/Rasterisation"
+   }
+  ]
+ },
+ {
+  "id": "ray-tracing",
+  "name": "Ray tracing",
+  "area": "Graphics",
+  "what": "Simulating light by tracing rays through a scene to produce realistic reflections and shadows.",
+  "aliases": [],
+  "keywords": [
+   "raytrace",
+   "ray",
+   "intersect",
+   "bounce",
+   "pathtracing",
+   "raymarching"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Ray tracing (graphics)",
+    "url": "https://en.wikipedia.org/wiki/Ray_tracing_(graphics)"
+   }
+  ]
+ },
+ {
+  "id": "transform-matrices",
+  "name": "Transforms and matrices",
+  "area": "Graphics",
+  "what": "Grids of numbers that move, rotate and scale points in 2D or 3D, combined by multiplying them.",
+  "aliases": [],
+  "keywords": [
+   "matrix",
+   "mat4",
+   "transform",
+   "translate",
+   "rotate",
+   "scale",
+   "projection"
+  ],
+  "imports": [
+   "gl-matrix",
+   "glm"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Transformation matrix",
+    "url": "https://en.wikipedia.org/wiki/Transformation_matrix"
+   }
+  ]
+ },
+ {
+  "id": "quaternions",
+  "name": "Quaternions",
+  "area": "Graphics",
+  "what": "Four-number values that represent 3D rotations smoothly and without gimbal lock.",
+  "aliases": [],
+  "keywords": [
+   "quaternion",
+   "slerp",
+   "euler",
+   "rotation",
+   "quat"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Quaternions and spatial rotation",
+    "url": "https://en.wikipedia.org/wiki/Quaternions_and_spatial_rotation"
+   }
+  ]
+ },
+ {
+  "id": "easing",
+  "name": "Easing functions",
+  "area": "Graphics",
+  "what": "Curves that make motion speed up or slow down naturally instead of moving at constant speed.",
+  "aliases": [
+   "tweening",
+   "lerp"
+  ],
+  "keywords": [
+   "easing",
+   "ease",
+   "easeinout",
+   "cubicbezier",
+   "lerp",
+   "tween"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Inbetweening",
+    "url": "https://en.wikipedia.org/wiki/Inbetweening"
+   },
+   {
+    "title": "MDN: easing-function",
+    "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/easing-function"
+   }
+  ]
+ },
+ {
+  "id": "delta-time",
+  "name": "Delta time and frame rate",
+  "area": "Graphics",
+  "what": "Using the time since the last frame to scale movement so games run at the same speed on fast and slow machines.",
+  "aliases": [],
+  "keywords": [
+   "deltatime",
+   "dt",
+   "fps",
+   "framerate",
+   "elapsed",
+   "timestep"
+  ],
+  "links": [
+   {
+    "title": "Docs: gameprogrammingpatterns.com",
+    "url": "https://gameprogrammingpatterns.com/game-loop.html"
+   }
+  ]
+ },
+ {
+  "id": "pathfinding",
+  "name": "Pathfinding",
+  "area": "Graphics",
+  "what": "Algorithms such as A* that find a route for a character across a map while avoiding obstacles.",
+  "aliases": [],
+  "keywords": [
+   "pathfinding",
+   "astar",
+   "navmesh",
+   "heuristic",
+   "grid",
+   "waypoint"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Pathfinding",
+    "url": "https://en.wikipedia.org/wiki/Pathfinding"
+   },
+   {
+    "title": "Wikipedia: A* search algorithm",
+    "url": "https://en.wikipedia.org/wiki/A*_search_algorithm"
+   }
+  ]
+ },
+ {
+  "id": "procedural-generation",
+  "name": "Procedural generation",
+  "area": "Graphics",
+  "what": "Creating levels, terrain or textures with algorithms and random numbers instead of drawing them by hand.",
+  "aliases": [],
+  "keywords": [
+   "procedural",
+   "perlin",
+   "noise",
+   "seed",
+   "terrain",
+   "generate"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Procedural generation",
+    "url": "https://en.wikipedia.org/wiki/Procedural_generation"
+   },
+   {
+    "title": "Wikipedia: Perlin noise",
+    "url": "https://en.wikipedia.org/wiki/Perlin_noise"
+   }
+  ]
+ },
+ {
+  "id": "texture-mapping",
+  "name": "Textures and mipmaps",
+  "area": "Graphics",
+  "what": "Images wrapped onto 3D surfaces, with smaller prefiltered copies used at a distance to look smooth.",
+  "aliases": [],
+  "keywords": [
+   "texture",
+   "uv",
+   "mipmap",
+   "sampler",
+   "atlas"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Texture mapping",
+    "url": "https://en.wikipedia.org/wiki/Texture_mapping"
+   }
+  ]
+ },
+ {
+  "id": "camera-projection",
+  "name": "Cameras and projection",
+  "area": "Graphics",
+  "what": "The math that turns a 3D world into a 2D picture, with perspective making far objects smaller.",
+  "aliases": [],
+  "keywords": [
+   "camera",
+   "projection",
+   "perspective",
+   "orthographic",
+   "fov",
+   "viewmatrix"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: 3D projection",
+    "url": "https://en.wikipedia.org/wiki/3D_projection"
+   }
+  ]
+ },
+ {
+  "id": "lighting-models",
+  "name": "Lighting and shading",
+  "area": "Graphics",
+  "what": "Calculating how bright each surface looks from lights, using models like Phong or physically based rendering.",
+  "aliases": [],
+  "keywords": [
+   "phong",
+   "lambert",
+   "normal",
+   "specular",
+   "pbr",
+   "diffuse"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Shading",
+    "url": "https://en.wikipedia.org/wiki/Shading"
+   },
+   {
+    "title": "Wikipedia: Physically based rendering",
+    "url": "https://en.wikipedia.org/wiki/Physically_based_rendering"
+   }
+  ]
+ },
+ {
+  "id": "particle-systems",
+  "name": "Particle systems",
+  "area": "Graphics",
+  "what": "Many tiny short-lived graphics used for effects like smoke, fire and sparks.",
+  "aliases": [],
+  "keywords": [
+   "particle",
+   "emitter",
+   "lifetime",
+   "spawn",
+   "burst"
+  ],
+  "links": [
+   {
+    "title": "Wikipedia: Particle system",
+    "url": "https://en.wikipedia.org/wiki/Particle_system"
+   }
+  ]
+ },
+ {
+  "id": "input-handling",
+  "name": "Input handling",
+  "area": "Graphics",
+  "what": "Reading keyboard, mouse, touch and gamepad events and turning them into actions in an app or game.",
+  "aliases": [],
+  "keywords": [
+   "keydown",
+   "keyup",
+   "gamepad",
+   "mouse",
+   "pointer",
+   "input"
+  ],
+  "links": [
+   {
+    "title": "MDN: Pointer events",
+    "url": "https://developer.mozilla.org/en-US/docs/Web/API/Pointer_events"
+   },
+   {
+    "title": "MDN: Gamepad API",
+    "url": "https://developer.mozilla.org/en-US/docs/Web/API/Gamepad_API"
+   }
+  ]
+ }
+]

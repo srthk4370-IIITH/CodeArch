@@ -7,6 +7,13 @@ const ai = require('./ai');
 const rank = require('./rank');
 const github = require('./github');
 const repo = require('./repo');
+const providers = require('./providers');
+const { saveEnv } = require('./env');
+const local = require('./local');
+const gpu = require('./gpu');
+const zlib = require('zlib');
+const { fingerprint } = require('./fingerprint');
+const { Applied } = require('./applied');
 
 const WEB = path.join(__dirname, '..', 'web');
 const NM = path.join(__dirname, '..', 'node_modules');
@@ -36,27 +43,172 @@ function changes(root) {
   } catch { return { git: false, files: [] }; }
 }
 
+// Recent commits that touched one file: why it looks the way it does.
+function history(root, file, n = 8) {
+  try {
+    const out = require('child_process').execFileSync('git', ['-C', root, 'log', '-n', String(n), '--follow', '--format=%h%x1f%an%x1f%ar%x1f%s', '--', file], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+    return out.split('\n').filter(Boolean).map((l) => { const [sha, who, when, subject] = l.split('\x1f'); return { sha, who, when, subject }; });
+  } catch { return []; }
+}
+
+// The diff of local work (committed on this branch and not yet committed), capped for a prompt.
+function diffText(root, max = 30000) {
+  const git = (...a) => require('child_process').execFileSync('git', ['-C', root, ...a], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 32 * 1024 * 1024 });
+  let base = null;
+  for (const ref of ['origin/HEAD', 'origin/main', 'origin/master', 'main', 'master']) { try { base = git('merge-base', 'HEAD', ref).trim(); break; } catch {} }
+  let text = '';
+  try { if (base) text += git('diff', '--no-color', '-U3', base, 'HEAD'); } catch {}
+  try { text += git('diff', '--no-color', '-U3', 'HEAD'); } catch {}
+  return text.length > max ? text.slice(0, max) + `
+... diff cut at ${max} characters` : text;
+}
+
+// Setup state for the wizard. Never includes key values.
+const setupInfo = () => ({
+  done: process.env.CODEARCH_SETUP_DONE === '1' || providers.hasKey('anthropic') || providers.hasKey('openai'),
+  provider: providers.current(), model: providers.modelLabel(),
+  has: { anthropic: providers.hasKey('anthropic'), openai: providers.hasKey('openai'), github: !!github.token() },
+  local: { url: local.config().url, model: local.config().model, off: local.config().off, background: process.env.CODEARCH_LOCAL_BACKGROUND !== 'off', device: process.env.CODEARCH_LOCAL_DEVICE === 'cpu' ? 'cpu' : 'auto', gpuBusy: process.env.CODEARCH_GPU_BUSY || 'cpu', ladder: local.LADDER },
+});
+
 function startServer({ root: initialRoot = null, port }) {
   // One repo at a time. Without one the UI shows the home screen; opening another replaces this state.
   let root = null, rootAbs = null, cacheDir = null, knowledgeFile = null, graphFile = null, hasRemote = false, worker = null;
   let state = { phase: 'home', graph: null, error: null, knowledgeBuilding: false };
   let openId = 0; // only the latest open request may take effect
 
+  // Local model pass: runs after analysis, one per repo; the UI picks up summaries as they land.
+  async function startLocal(s) {
+    s.local?.abort.abort();
+    const L = s.local = { status: 'checking', model: null, reason: null, error: null, done: 0, total: 0, seq: 0, updates: [], abort: new AbortController() };
+    const dir = root, cache = cacheDir;
+    const target = await local.detect();
+    if (s !== state || L !== s.local) return;
+    if (!target.ok) { L.status = 'off'; L.reason = target.reason; return; }
+    if (target.kind === 'ollama') {
+      if (process.env.CODEARCH_LOCAL_DEVICE === 'cpu') target.cpu = true;
+      else if ((await gpuGate(L, target)) === 'skip' || L !== s.local) return;
+    }
+    L.status = 'running'; L.model = target.model; if (target.note) L.note = target.note;
+    // While it runs on the GPU, look again every minute: another program may have taken the GPU since.
+    const watch = setInterval(async () => {
+      if (L.status !== 'running' || target.cpu || L.gpuChoice === 'gpu' || target.device === 'CPU' || L.asking) return;
+      let release; target.hold = new Promise((r) => { release = r; });
+      try { if ((await gpuGate(L, target)) === 'skip') L.abort.abort(); } finally { target.hold = null; release(); }
+    }, 60000);
+    L.abort.signal.addEventListener('abort', () => clearInterval(watch), { once: true });
+    // A queue: what the learner opens goes first; the background sweep runs only where it is cheap.
+    L.target = target;
+    L.job = local.startJob({ root: dir, graph: s.graph, cacheDir: cache, target, signal: L.abort.signal,
+      onUpdate: (kind, id, v) => { const u = { seq: ++L.seq, kind, id, ...(typeof v === 'string' ? { text: v } : v) }; L.updates.push(u); s.applied?.record(s.graph, u); },
+      onProgress: (d, n) => { L.done = d; L.total = n; L.device = target.device; L.speed = target.speed; L.model = target.model; L.background = target.background; } });
+    // Changed code is read first.
+    const ch = s.graph.changes;
+    if (ch) L.job.focus([...ch.fns.changed, ...ch.fns.added].slice(0, 200));
+    try {
+      await L.job.done;
+      if (!L.abort.signal.aborted) { L.status = 'done'; ai.invalidate(s.graph); meaningFor(s, target).build(L.abort.signal).catch(() => {}); }
+    } catch (e) { if (!L.abort.signal.aborted) { L.status = 'error'; L.error = String(e.message || e); } }
+    finally { clearInterval(watch); }
+  }
+
+  // Search by meaning: one index per open repository, on the local server's embedding model.
+  function meaningFor(s, target) {
+    if (!s.meaning) s.meaning = new (require('./meaning').MeaningIndex)({ graph: s.graph, cacheDir: repo.cacheDirFor(root), target });
+    return s.meaning;
+  }
+
+  // A busy GPU (another program holds it): follow CODEARCH_GPU_BUSY, or ask in the app and wait.
+  // Returns 'gpu' (go ahead), 'cpu' (run there instead) or 'skip' (local model off for now).
+  async function gpuGate(L, target) {
+    const pol = gpu.policy();
+    if (pol === 'gpu' || L.gpuChoice === 'gpu') return 'gpu';
+    const g = await gpu.status({ ownMB: await gpu.ollamaMB(target.url) });
+    if (!g?.busy) return 'gpu';
+    let choice = pol;
+    if (choice === 'ask') {
+      const prev = L.status;
+      L.asking = true; L.status = 'gpu-busy'; L.gpu = g.text;
+      choice = await new Promise((r) => { L.decide = r; L.abort.signal.addEventListener('abort', () => r('skip'), { once: true }); });
+      L.asking = false; L.decide = null; L.gpu = null;
+      if (L.status === 'gpu-busy') L.status = prev === 'checking' ? 'checking' : 'running';
+    }
+    L.gpuChoice = choice;
+    if (choice === 'cpu') { target.cpu = true; target.device = 'CPU'; L.device = 'CPU'; L.note = 'GPU busy, running on the CPU'; }
+    if (choice === 'skip') { L.status = 'off'; L.reason = 'GPU busy, local model skipped'; }
+    return choice;
+  }
+
+  // Summaries written in earlier sessions go back onto the graph for unchanged functions.
+  function restore(s, dir) {
+    s.applied = new Applied(path.join(repo.cacheDirFor(dir), 'applied.json'), dir);
+    try { s.restored = s.applied.apply(s.graph); } catch { s.restored = 0; }
+    // What changed since the last visit (files, functions, libraries, commits).
+    try { s.graph.changes = require('./visits').track(repo.cacheDirFor(dir), s.graph, dir); } catch { s.graph.changes = null; }
+    // A concept scan the cloud model made earlier for this same code comes back for free.
+    require('./cloud').scanConcepts({ graph: s.graph, cacheDir: repo.cacheDirFor(dir), onlyCached: true }).then((r) => { if (r) applyScan(s.graph, r); }).catch(() => {});
+    require('./cloud').describeLibs({ graph: s.graph, cacheDir: repo.cacheDirFor(dir), onlyCached: true }).then((r) => { if (r) applyLibs(s.graph, r); }).catch(() => {});
+    // Libraries the AI described in other repositories.
+    try { const mem = JSON.parse(fs.readFileSync(path.join(repo.HOME, 'libraries.json'), 'utf8')); for (const l of s.graph.deps?.libs || []) if (!l.what && mem[l.id]?.what) l.ai = { what: mem[l.id].what }; } catch {}
+  }
+  // What the AI said about each library: its lines on the library, and the ideas it names join Lessons.
+  function applyLibs(graph, r) {
+    const { addFound } = require('./concepts');
+    const entries = {};
+    for (const [id, v] of Object.entries(r.libs || {})) {
+      const l = (graph.deps?.libs || []).find((x) => x.id === id); if (!l) continue;
+      l.ai = { what: v.what, usedFor: v.usedFor, names: v.names || {} };
+      const files = l.files.filter((p) => graph.files[p]);
+      if (files.length) Object.assign(entries, addFound(graph, null, (v.ids || []).map((c) => ({ id: c, files, why: `through ${l.name}` })), 'ai'));
+      l.aiConcepts = v.ids || [];
+    }
+    return entries;
+  }
+  // Concepts the cloud scan named: catalog ones join the index with their files; new ones are
+  // explained once and remembered across repositories (Lessons, "Found with AI").
+  function applyScan(graph, r) {
+    const { addFound } = require('./concepts');
+    const known = r.concepts.filter((c) => c.id);
+    graph.aiConcepts = known.map((c) => ({ id: c.id, files: c.files, why: c.why }));
+    const entries = addFound(graph, null, known.map((c) => ({ id: c.id, files: c.files, why: c.why })), 'ai');
+    for (const c of known) if (entries[c.id]) entries[c.id].aiWhy = c.why;
+    const fresh = r.concepts.filter((c) => !c.id && c.what);
+    if (fresh.length) {
+      const memFile = path.join(repo.HOME, 'concepts.json');
+      let mem = { byName: {}, byFn: {} };
+      try { mem = JSON.parse(fs.readFileSync(memFile, 'utf8')); } catch {}
+      for (const c of fresh) mem.byName[c.name] = { area: 'Found with AI', what: c.what, query: c.name, why: c.why, files: c.files, seen: (mem.byName[c.name]?.seen || 0) + 1 };
+      try { fs.mkdirSync(path.dirname(memFile), { recursive: true }); fs.writeFileSync(memFile, JSON.stringify(mem)); } catch {}
+    }
+    return { entries, fresh };
+  }
+
   // Analysis runs in a worker so the UI can load and show progress meanwhile.
   function loadRepo(dir) {
     worker?.terminate();
+    state.local?.abort.abort();
     root = dir; rootAbs = path.resolve(dir); cacheDir = repo.cacheDirFor(dir);
     knowledgeFile = path.join(cacheDir, 'knowledge.md'); graphFile = path.join(cacheDir, 'graph.json');
     hasRemote = !!github.remoteOf(dir); // runs git: once, not on every status poll
     const s = state = { phase: 'starting', graph: null, error: null, knowledgeBuilding: false };
     const file = graphFile;
-    worker = new Worker(path.join(__dirname, 'worker.js'), { workerData: { root: dir } });
+    // Unchanged repo and analyzer: serve the saved analysis at once, no parsing.
+    let fp = null;
+    try { fp = fingerprint(dir); } catch {}
+    try {
+      const saved = JSON.parse(fs.readFileSync(file, 'utf8'));
+      if (fp && saved.fp === fp && saved.graph) { s.graph = saved.graph; restore(s, dir); s.phase = 'ready'; s.cached = true; startLocal(s); return; }
+    } catch {}
+    worker = new Worker(path.join(__dirname, 'worker.js'), { workerData: { root: dir, cacheFile: path.join(cacheDir, 'files.json') } });
     worker.on('message', (m) => {
-      if (m.phase) s.phase = m.phase;
+      if (m.error) { s.error = m.error; s.phase = 'error'; return; }
+      if (m.phase) { s.phase = m.phase; s.detail = m.detail || null; }
       if (m.graph) {
         s.graph = m.graph;
+        restore(s, dir);
         s.phase = 'ready';
-        try { fs.writeFileSync(file, JSON.stringify(m.graph)); } catch {}
+        try { fs.writeFileSync(file, JSON.stringify({ fp, graph: m.graph })); } catch {}
+        startLocal(s);
       }
     });
     worker.on('error', (e) => { s.error = String(e.stack || e); s.phase = 'error'; });
@@ -65,6 +217,7 @@ function startServer({ root: initialRoot = null, port }) {
   async function openRepo(target) {
     const id = ++openId;
     worker?.terminate(); worker = null;
+    state.local?.abort.abort();
     root = null; rootAbs = null;
     const s = state = { phase: 'locating', graph: null, error: null, knowledgeBuilding: false };
     try {
@@ -78,7 +231,19 @@ function startServer({ root: initialRoot = null, port }) {
   }
   if (initialRoot) loadRepo(initialRoot);
 
-  const json = (res, code, obj) => { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(obj)); };
+  // Large answers (the graph is megabytes on big repos) are compressed: much faster to load.
+  const gzipOk = (res) => /\bgzip\b/.test(res.req?.headers['accept-encoding'] || '');
+  // What the browser does not use is left out of the graph it receives (search and AI keep it all
+  // on the server): user facing strings, full behaviour facts (only the API names are shown).
+  const SLIM = (k, v) => (k === 'strings' || k === 'strs' || k === 'usesLocalFns' || k === 'memberUses' || k === 'idCount' || k === 'algos' || k === 'kb' ? undefined
+    : k === 'behavior' && v && typeof v === 'object' ? { apis: v.apis } : v);
+  const json = (res, code, obj, replacer = null) => {
+    const body = JSON.stringify(obj, replacer);
+    if (body.length > 2048 && gzipOk(res)) { res.writeHead(code, { 'Content-Type': 'application/json', 'Content-Encoding': 'gzip', Vary: 'Accept-Encoding' }); return res.end(zlib.gzipSync(body, { level: 6 })); }
+    res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(body);
+  };
+  // Requiring JSON on every POST blocks a cross-site <form>, which can only send urlencoded or plain text.
+  const isJson = (req) => /^application\/json/.test(req.headers['content-type'] || '');
   const body = (req) => new Promise((ok) => { let s = ''; req.on('data', (d) => { s += d; }); req.on('end', () => { try { ok(JSON.parse(s || '{}')); } catch { ok({}); } }); });
   const sse = (res) => {
     res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive' });
@@ -94,10 +259,61 @@ function startServer({ root: initialRoot = null, port }) {
     if (!['127.0.0.1', 'localhost'].includes(host)) return json(res, 403, { error: 'forbidden' });
     if (req.method !== 'GET' && req.headers.origin && req.headers.origin !== `http://${req.headers.host}`) return json(res, 403, { error: 'forbidden' });
     try {
-      if (p === '/api/status') return json(res, 200, { phase: state.phase, repo: root, openError: state.openError || null, error: state.error, ai: ai.available(), model: ai.MODEL, knowledge: !!readKnowledge(), building: state.knowledgeBuilding, github: hasRemote, githubAuth: !!github.token() });
+      if (p === '/api/status') return json(res, 200, { phase: state.phase, detail: state.phase === 'ready' ? null : state.detail || null, repo: root, openError: state.openError || null, error: state.error, ai: ai.available(), provider: providers.PROVIDERS[providers.current()].name, model: providers.modelLabel(), knowledge: !!readKnowledge(), building: state.knowledgeBuilding, usage: { session: providers.usage.session, today: providers.usage.today || null }, cached: !!state.cached, github: hasRemote, githubAuth: !!github.token() });
+      if (p === '/api/setup') return json(res, 200, setupInfo());
+      if (p.startsWith('/api/setup/') && req.method === 'POST') {
+        if (!isJson(req)) return json(res, 415, { error: 'JSON only' });
+        const b = await body(req);
+        if (p === '/api/setup/reload') {
+          require('./env').loadEnv({ override: true });
+          providers.reset(); github.resetToken();
+          return json(res, 200, { ok: true });
+        }
+        if (p === '/api/setup/verify') {
+          const key = String(b.key || '').trim();
+          if (b.kind === 'github') return json(res, 200, await github.verifyToken(key));
+          if (!providers.PROVIDERS[b.kind]) return json(res, 400, { error: 'Unknown provider' });
+          return json(res, 200, await providers.verify(b.kind, key));
+        }
+        if (p === '/api/setup/local') return json(res, 200, await local.detect());
+        if (p === '/api/setup/save') {
+          const u = { CODEARCH_SETUP_DONE: '1' };
+          if (providers.PROVIDERS[b.provider]) u.CODEARCH_PROVIDER = b.provider;
+          if (b.model) u.CODEARCH_MODEL = String(b.model).trim();
+          if (b.anthropicKey) u.ANTHROPIC_API_KEY = String(b.anthropicKey).trim();
+          if (b.openaiKey) u.OPENAI_API_KEY = String(b.openaiKey).trim();
+          if (b.githubToken) u.GITHUB_TOKEN = String(b.githubToken).trim();
+          if (b.clearGithub) u.GITHUB_TOKEN = '';
+          // Local model: where it runs, which model (empty picks one), whether it reads everything on its own.
+          const lc = b.local && typeof b.local === 'object' ? b.local : null;
+          if (lc) {
+            if ('url' in lc) u.CODEARCH_LOCAL_URL = String(lc.url || '').trim();
+            if ('model' in lc) u.CODEARCH_LOCAL_MODEL = String(lc.model || '').trim();
+            if ('off' in lc) u.CODEARCH_LOCAL = lc.off ? '0' : '';
+            if ('background' in lc) u.CODEARCH_LOCAL_BACKGROUND = lc.background ? '' : 'off';
+            if ('device' in lc) u.CODEARCH_LOCAL_DEVICE = lc.device === 'cpu' ? 'cpu' : '';
+            if ('gpuBusy' in lc && ['cpu', 'ask', 'skip', 'gpu'].includes(lc.gpuBusy)) u.CODEARCH_GPU_BUSY = lc.gpuBusy;
+          }
+          try { saveEnv(u); } catch (e) { return json(res, 400, { error: e.message }); }
+          providers.reset(); github.resetToken();
+          // New local settings take effect now: the reading pass starts again with them.
+          if (lc && state.graph) startLocal(state);
+          return json(res, 200, setupInfo());
+        }
+        return json(res, 404, { error: 'not found' });
+      }
       if (p === '/api/recent') return json(res, 200, repo.recent());
+      if (p === '/api/recent/forget' && req.method === 'POST') {
+        if (!isJson(req)) return json(res, 415, { error: 'JSON only' });
+        repo.forget(String((await body(req)).root || ''));
+        return json(res, 200, repo.recent());
+      }
+      if (p === '/api/pick-folder' && req.method === 'POST') {
+        if (!isJson(req)) return json(res, 415, { error: 'JSON only' });
+        return json(res, 200, { path: await repo.pickFolder() });
+      }
       if (p === '/api/open' && req.method === 'POST') {
-        if (!/^application\/json/.test(req.headers['content-type'] || '')) return json(res, 415, { error: 'JSON only' });
+        if (!isJson(req)) return json(res, 415, { error: 'JSON only' });
         const { target } = await body(req);
         if (!String(target || '').trim()) return json(res, 400, { error: 'Enter a GitHub URL or a folder path.' });
         openRepo(target);
@@ -105,52 +321,224 @@ function startServer({ root: initialRoot = null, port }) {
       }
       if (p.startsWith('/api/') && !root) return json(res, 409, { error: 'no repository open' });
       if (p === '/api/github') return json(res, 200, state.graph ? await github.info(root, state.graph) : { github: false });
-      if (p === '/api/graph') return state.graph ? json(res, 200, state.graph) : json(res, 503, { phase: state.phase });
+      if (p === '/api/graph') return state.graph ? json(res, 200, state.graph, SLIM) : json(res, 503, { phase: state.phase });
       if (p === '/api/file') {
         const abs = path.resolve(root, url.searchParams.get('path') || '');
         if (abs !== rootAbs && !abs.startsWith(rootAbs + path.sep)) return json(res, 403, { error: 'outside repo' });
-        const st = fs.statSync(abs);
+        let st;
+        try { st = fs.statSync(abs); } catch { return json(res, 404, { error: 'file not found' }); }
+        if (!st.isFile()) return json(res, 404, { error: 'not a file' });
         if (st.size > 2_000_000) return json(res, 413, { error: 'file too large to display' });
         return json(res, 200, { text: fs.readFileSync(abs, 'utf8') });
       }
+      if (p === '/api/local') {
+        const L = state.local;
+        if (!L) return json(res, 200, { status: state.graph ? 'checking' : 'waiting', updates: [] });
+        const since = +url.searchParams.get('since') || 0;
+        return json(res, 200, { gpu: L.gpu || null, note: L.note || null, status: L.status, model: L.model, device: L.device || null, speed: L.speed || null, background: L.background ?? null, reason: L.reason, error: L.error, done: L.done, total: L.total, url: local.config().url, now: [...(L.target?.now || [])], queued: L.target?.queued || 0, updates: L.updates.filter((u) => u.seq > since) });
+      }
+      if (p === '/api/local/device' && req.method === 'POST') {
+        if (!isJson(req)) return json(res, 415, { error: 'JSON only' });
+        const { choice, remember } = await body(req);
+        if (!['cpu', 'skip', 'gpu'].includes(choice)) return json(res, 400, { error: 'choice: cpu, skip or gpu' });
+        if (remember) try { saveEnv({ CODEARCH_GPU_BUSY: choice }); } catch {}
+        if (state.local?.decide) state.local.decide(choice);
+        return json(res, 200, { ok: true });
+      }
+      if (p === '/api/local/focus' && req.method === 'POST') {
+        if (!isJson(req)) return json(res, 415, { error: 'JSON only' });
+        const { ids } = await body(req);
+        state.local?.job?.focus((Array.isArray(ids) ? ids : []).slice(0, 60).map(String));
+        return json(res, 202, { ok: true });
+      }
+      if (p === '/api/local/start' && req.method === 'POST') {
+        if (!isJson(req)) return json(res, 415, { error: 'JSON only' });
+        if (!state.graph) return json(res, 503, { error: 'analysis not ready' });
+        if (state.local?.status === 'running') return json(res, 409, { error: 'already running' });
+        startLocal(state);
+        return json(res, 202, { ok: true });
+      }
+      if (p === '/api/meaning') {
+        if (!state.graph) return json(res, 503, { error: 'analysis not ready' });
+        const q = (url.searchParams.get('q') || '').slice(0, 300).trim();
+        if (!q) return json(res, 200, { results: [] });
+        try {
+          const target = state.local?.target || await local.detect();
+          if (!target?.ok && !target?.url) return json(res, 200, { off: true, results: [] });
+          return json(res, 200, await meaningFor(state, target).search(q, +url.searchParams.get('k') || 8));
+        } catch (e) { return json(res, 200, { off: true, error: String(e.message || e), results: [] }); }
+      }
+      if (p === '/api/changes/seen' && req.method === 'POST') {
+        if (!isJson(req)) return json(res, 415, { error: 'JSON only' });
+        if (state.graph) { require('./visits').markSeen(cacheDir); state.graph.changes = null; }
+        return json(res, 200, { ok: true });
+      }
+      // What an AI button would cost before it is pressed: tokens, or nothing when a saved answer fits.
+      if (p === '/api/estimate') {
+        if (!state.graph) return json(res, 503, { error: 'analysis not ready' });
+        const kind = url.searchParams.get('kind'), cloud = require('./cloud');
+        try {
+          if (kind === 'fn') return json(res, 200, (await cloud.estimateOne({ root, graph: state.graph, cacheDir, id: url.searchParams.get('id') || '' })) || { tokens: 0 });
+          if (kind === 'libs') return json(res, 200, cloud.estimateLibs({ graph: state.graph, cacheDir }));
+        } catch (e) { return json(res, 200, { tokens: null }); }
+        return json(res, 400, { error: 'unknown kind' });
+      }
+      if (p === '/api/explain-fn' && req.method === 'POST') {
+        if (!isJson(req)) return json(res, 415, { error: 'JSON only' });
+        if (!ai.available()) return json(res, 400, { error: 'Set up AI in Settings first.' });
+        if (!state.graph) return json(res, 503, { error: 'analysis not ready' });
+        const { id } = await body(req);
+        const s = state;
+        const L = s.local || (s.local = { status: 'off', updates: [], seq: 0, abort: new AbortController() });
+        const got = [];
+        try {
+          await ai.explainOne({ root, graph: s.graph, cacheDir, id: String(id || ''), onUpdate: (kind, fid, v) => { const u = { seq: ++L.seq, kind, id: fid, ...v }; L.updates.push(u); got.push(u); s.applied?.record(s.graph, u); } });
+          ai.invalidate(s.graph);
+          return json(res, 200, { updates: got });
+        } catch (e) { return json(res, 500, { error: providers.friendlyError(e) }); }
+      }
+      if (p === '/api/concepts/explain' && req.method === 'POST') {
+        if (!isJson(req)) return json(res, 415, { error: 'JSON only' });
+        if (!ai.available()) return json(res, 400, { error: 'Set up AI in Settings first.' });
+        if (!state.graph) return json(res, 503, { error: 'analysis not ready' });
+        const { id, known } = await body(req);
+        try {
+          const cloud = require('./cloud'), { lesson } = require('./concepts');
+          const r = await cloud.explainConcepts({ root, graph: state.graph, id: String(id || ''), known: Array.isArray(known) ? known.slice(0, 30).map(String) : [], memoryFile: path.join(repo.HOME, 'concepts.json') });
+          // Concepts the catalog knows come with their full offline lesson.
+          const lang = state.graph.files[String(id).split('#')[0]]?.lang;
+          r.concepts = r.concepts.map((c) => { const k = c.id || cloud.catalogId(c.name); return k ? { ...c, id: k, lesson: lesson(k, lang) } : c; });
+          return json(res, 200, r);
+        }
+        catch (e) { return json(res, 500, { error: providers.friendlyError(e) }); }
+      }
+      if (p === '/api/concepts/apply' && req.method === 'POST') {
+        if (!isJson(req)) return json(res, 415, { error: 'JSON only' });
+        if (!ai.available()) return json(res, 400, { error: 'Set up AI in Settings first.' });
+        if (!state.graph) return json(res, 503, { error: 'analysis not ready' });
+        const { id, concept } = await body(req);
+        try { return json(res, 200, await require('./cloud').applyConcept({ root, graph: state.graph, id: String(id || ''), concept: String(concept || '').slice(0, 80), memoryFile: path.join(repo.HOME, 'concepts.json') })); }
+        catch (e) { return json(res, 500, { error: providers.friendlyError(e) }); }
+      }
+      if (p === '/api/concepts/scan' && req.method === 'POST') {
+        if (!isJson(req)) return json(res, 415, { error: 'JSON only' });
+        if (!ai.available()) return json(res, 400, { error: 'Set up AI in Settings first.' });
+        if (!state.graph) return json(res, 503, { error: 'analysis not ready' });
+        try {
+          const r = await require('./cloud').scanConcepts({ graph: state.graph, cacheDir });
+          const { entries, fresh } = applyScan(state.graph, r);
+          return json(res, 200, { entries, fresh, cached: !!r.cached, model: r.model, count: r.concepts.length });
+        } catch (e) { return json(res, 500, { error: providers.friendlyError(e) }); }
+      }
+      if (p === '/api/kb') return json(res, 200, require('./kb').stats());
+      // The lines that made the catalog suggest an idea, so a person can judge it themselves.
+      if (p === '/api/concepts/evidence') {
+        const id = url.searchParams.get('id') || '';
+        const pe = (state.graph?.possible || []).find((x) => x.id === id) || (state.graph?.concepts?.[id] ? { files: state.graph.concepts[id].files } : null);
+        if (!pe) return json(res, 200, { files: [] });
+        const kb = require('./kb');
+        const out = [];
+        for (const f of pe.files.slice(0, 4)) {
+          let lines; try { lines = fs.readFileSync(path.join(root, f), 'utf8').split('\n'); } catch { continue; }
+          const keep = kb.evidenceLines(lines, [id], 9);
+          if (keep.length) out.push({ file: f, lines: keep.map((i) => ({ n: i + 1, text: lines[i].slice(0, 200) })) });
+        }
+        return json(res, 200, { files: out });
+      }
+      if (p === '/api/deps/describe' && req.method === 'POST') {
+        if (!isJson(req)) return json(res, 415, { error: 'JSON only' });
+        if (!ai.available()) return json(res, 400, { error: 'Set up AI in Settings first.' });
+        if (!state.graph) return json(res, 503, { error: 'analysis not ready' });
+        try {
+          const r = await require('./cloud').describeLibs({ graph: state.graph, cacheDir, homeDir: repo.HOME });
+          const entries = applyLibs(state.graph, r);
+          return json(res, 200, { libs: Object.fromEntries((state.graph.deps?.libs || []).filter((l) => l.ai).map((l) => [l.id, { ai: l.ai, aiConcepts: l.aiConcepts || [] }])), entries, cached: !!r.cached, model: r.model });
+        } catch (e) { return json(res, 500, { error: providers.friendlyError(e) }); }
+      }
+      if (p === '/api/concepts/learned') {
+        try { return json(res, 200, JSON.parse(fs.readFileSync(path.join(repo.HOME, 'concepts.json'), 'utf8')).byName || {}); } catch { return json(res, 200, {}); }
+      }
       if (p === '/api/changes') return json(res, 200, changes(root));
+      if (p === '/api/history') { const f = url.searchParams.get('path') || ''; return json(res, 200, state.graph && (state.graph.files[f] || state.graph.tree?.includes(f)) ? { commits: history(root, f) } : { commits: [] }); }
+      if (p === '/api/diff') return json(res, 200, { text: diffText(root) });
       if (p === '/api/search') return json(res, 200, state.graph ? rank.search(state.graph, url.searchParams.get('q') || '') : []);
       if (p === '/api/knowledge' && req.method === 'GET') return json(res, 200, { text: readKnowledge() });
       if (p === '/api/knowledge' && req.method === 'POST') {
-        if (!ai.available()) return json(res, 400, { error: 'Set ANTHROPIC_API_KEY to enable AI.' });
+        if (!isJson(req)) return json(res, 415, { error: 'JSON only' });
+        if (!ai.available()) return json(res, 400, { error: 'Set up AI in Settings first.' });
         if (!state.graph) return json(res, 503, { error: 'analysis not ready' });
         if (state.knowledgeBuilding) return json(res, 409, { error: 'already building' });
+        const { force } = await body(req);
         const s = state;
         s.knowledgeBuilding = true;
         const send = sse(res);
         try {
-          await ai.buildKnowledge({ root, graph: state.graph, outFile: knowledgeFile, cacheDir, onText: (t) => send('text', t), onTool: (n, i) => send('tool', { name: n, input: i }), onProgress: (p) => send('progress', p) });
+          const L = s.local || (s.local = { status: 'off', updates: [], seq: 0, abort: new AbortController() });
+          await ai.buildKnowledge({ root, graph: state.graph, outFile: knowledgeFile, cacheDir, force: !!force, includeEasy: L.status !== 'done',
+            onSummary: (kind, id, v) => { const u = { seq: ++L.seq, kind, id, ...v }; L.updates.push(u); s.applied?.record(s.graph, u); }, onText: (t) => send('text', t), onTool: (n, i) => send('tool', { name: n, input: i }), onProgress: (p) => send('progress', p) });
           send('done', {});
-        } catch (e) { send('error', String(e.message || e)); }
+        } catch (e) { send('error', providers.friendlyError(e)); }
         s.knowledgeBuilding = false;
         return res.end();
       }
       if (p === '/api/ask' && req.method === 'POST') {
-        if (!ai.available()) return json(res, 400, { error: 'Set ANTHROPIC_API_KEY to enable AI.' });
+        if (!isJson(req)) return json(res, 415, { error: 'JSON only' });
+        if (!ai.available()) return json(res, 400, { error: 'Set up AI in Settings first.' });
         if (!state.graph) return json(res, 503, { error: 'analysis not ready' });
-        const { question, focus, history = [] } = await body(req);
+        const { question, focus, history = [], fresh = false } = await body(req);
         const send = sse(res);
-        const focusText = focus ? `\n\n(The user is looking at ${focus.fn ? `function ${focus.fn} in ` : ''}\`${focus.file}\`.)` : '';
-        const messages = [...history.slice(-10), { role: 'user', content: String(question || '') + focusText }];
-        try {
-          await ai.runAgent({ root, graph: state.graph, system: ai.askSystem(state.graph, readKnowledge(), root), messages,
-            onText: (t) => send('text', t), onTool: (n, i) => send('tool', { name: n, input: i }) });
+        // A first question asked again about the same place gets its saved answer: no tokens spent.
+        const answersFile = path.join(cacheDir, 'answers.json');
+        let answers = {};
+        try { answers = JSON.parse(fs.readFileSync(answersFile, 'utf8')); } catch {}
+        const key = !history.length ? require('crypto').createHash('sha1').update(JSON.stringify([String(question || '').trim().toLowerCase().replace(/\s+/g, ' '), focus?.file || '', focus?.fn || '', providers.modelLabel(), readKnowledge().length])).digest('hex').slice(0, 20) : null;
+        if (key && !fresh && answers[key]) {
+          send('text', answers[key].text);
+          send('meta', { cached: true, at: answers[key].at, model: answers[key].model });
           send('done', {});
-        } catch (e) { send('error', String(e.message || e)); }
+          return res.end();
+        }
+        // Exact questions about the code map (where defined, who calls) are answered here, free.
+        const exact = !history.length && !fresh ? require('./lookup').localAnswer(state.graph, question) : null;
+        if (exact) { send('text', exact); send('meta', { local: true }); send('done', {}); return res.end(); }
+        const route = ai.routeQuestion(question, focus, history);
+        const model = route === 'fast' ? await providers.fastModel() : null;
+        send('meta', { model: model || providers.modelLabel(), route });
+        const focusText = focus ? `\n\n(The user is looking at ${focus.fn ? `function ${focus.fn} in ` : ''}\`${focus.file}\`.)` : '';
+        // Earlier turns are clipped: a long chat should not resend whole answers every time.
+        const past = history.slice(-10).map((m) => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: String(m.content || '').slice(0, 2000) }));
+        const lean = route === 'fast';
+        const messages = [...past, { role: 'user', content: ai.askContext(state.graph, question, focus, lean ? 6000 : 20000, lean) + String(question || '') + focusText }];
+        let text = '';
+        try {
+          await ai.runAgent({ root, graph: state.graph, system: lean ? ai.askSystemLean(state.graph) : ai.askSystem(state.graph, readKnowledge(), root), messages, model,
+            onText: (t) => { text += t; send('text', t); }, onTool: (n, i) => send('tool', { name: n, input: i }) });
+          if (key && text.trim().length > 40) {
+            answers[key] = { text, at: new Date().toISOString(), model: model || providers.modelLabel() };
+            const keys = Object.keys(answers); for (const k of keys.slice(0, Math.max(0, keys.length - 300))) delete answers[k];
+            try { fs.writeFileSync(answersFile, JSON.stringify(answers)); } catch {}
+          }
+          send('done', {});
+        } catch (e) { send('error', providers.friendlyError(e)); }
         return res.end();
       }
       if (p.startsWith('/vendor/') && VENDOR[p.slice(8)]) {
-        res.writeHead(200, { 'Content-Type': 'text/javascript' });
+        // Vendored libraries never change between runs: let the browser keep them.
+        if (gzipOk(res)) {
+          res.writeHead(200, { 'Content-Type': 'text/javascript', 'Content-Encoding': 'gzip', Vary: 'Accept-Encoding', 'Cache-Control': 'max-age=86400' });
+          return fs.createReadStream(VENDOR[p.slice(8)]).on('error', () => res.end()).pipe(zlib.createGzip({ level: 6 })).pipe(res);
+        }
+        res.writeHead(200, { 'Content-Type': 'text/javascript', 'Cache-Control': 'max-age=86400' });
         return fs.createReadStream(VENDOR[p.slice(8)]).on('error', () => res.end()).pipe(res);
       }
       const file = path.join(WEB, p === '/' ? 'index.html' : path.normalize(p).replace(/^([\\/])+/, ''));
       if (file.startsWith(WEB + path.sep) && fs.existsSync(file) && fs.statSync(file).isFile()) {
-        res.writeHead(200, { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream' });
+        const type = TYPES[path.extname(file)] || 'application/octet-stream';
+        if (/text|javascript|json|svg/.test(type) && gzipOk(res)) {
+          res.writeHead(200, { 'Content-Type': type, 'Content-Encoding': 'gzip', Vary: 'Accept-Encoding', 'Cache-Control': 'no-cache' });
+          return fs.createReadStream(file).on('error', () => res.end()).pipe(zlib.createGzip({ level: 6 })).pipe(res);
+        }
+        res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'no-cache' });
         return fs.createReadStream(file).on('error', () => res.end()).pipe(res);
       }
       json(res, 404, { error: 'not found' });

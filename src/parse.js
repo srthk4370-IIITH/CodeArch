@@ -1,6 +1,7 @@
 // Extracts imports, exports, functions, calls and module state from one JS/TS file.
 // Uses the TypeScript parser (syntax only, no type check) so it is fast and handles JSX/TS.
 const ts = require('typescript');
+const { analyzeBody } = require('./behavior');
 
 function scriptKind(p) {
   if (p.endsWith('.tsx')) return ts.ScriptKind.TSX;
@@ -14,15 +15,40 @@ const hasMod = (n, k) => !!(ts.canHaveModifiers(n) && ts.getModifiers(n)?.some((
 
 function jsdoc(node, sf) {
   const ranges = ts.getLeadingCommentRanges(sf.text, node.getFullStart()) || [];
-  const last = ranges[ranges.length - 1];
-  if (!last) return '';
-  const raw = sf.text.slice(last.pos, last.end);
-  return raw.replace(/^\/\*\*?|\*\/$/g, '').replace(/^\s*\*\s?/gm, '').replace(/^\s*\/\/\s?/gm, '')
+  let first = ranges.length - 1;
+  if (first < 0) return '';
+  // A block of consecutive // lines is one comment, not just its last line.
+  while (first > 0 && ranges[first].kind === ts.SyntaxKind.SingleLineCommentTrivia && ranges[first - 1].kind === ts.SyntaxKind.SingleLineCommentTrivia
+    && /^[ \t]*\r?\n[ \t]*$/.test(sf.text.slice(ranges[first - 1].end, ranges[first].pos))) first--;
+  const raw = sf.text.slice(ranges[first].pos, ranges[ranges.length - 1].end);
+  return raw.replace(/^\/\*\*?|\*\/$/g, '').replace(/^[ \t]*\*[ \t]?/gm, '').replace(/^[ \t]*\/\/[ \t]?/gm, '')
     .split('\n').map((s) => s.trim()).filter((s) => s && !s.startsWith('@')).join(' ').slice(0, 240);
 }
 
 function paramList(fn, sf) {
   return (fn.parameters || []).map((p) => p.name.getText(sf)).join(', ');
+}
+
+// What the caller does with a call's result, read from where the call sits.
+function useOf(call) {
+  let n = call, p = call.parent;
+  // Wrappers and the value side of ?:, &&, ||, ?? pass the result through unchanged.
+  const through = (x) => ts.isAwaitExpression(x) || ts.isParenthesizedExpression(x) || ts.isAsExpression(x) || ts.isNonNullExpression(x)
+    || (ts.isConditionalExpression(x) && x.condition !== n)
+    || (ts.isBinaryExpression(x) && x.right === n && /^(&&|\|\||\?\?)$/.test(x.operatorToken.getText()));
+  while (p && through(p)) { n = p; p = p.parent; }
+  if (!p) return 'uses';
+  if (ts.isExpressionStatement(p)) return 'runs';
+  if (ts.isVariableDeclaration(p) || (ts.isBinaryExpression(p) && p.operatorToken.kind === ts.SyntaxKind.EqualsToken && p.right === n)) return 'keeps';
+  if (ts.isReturnStatement(p) || (ts.isArrowFunction(p) && p.body === n)) return 'returns';
+  if (ts.isCallExpression(p) || ts.isNewExpression(p)) return p.expression === n ? 'uses' : 'passes on';
+  if (ts.isIfStatement(p) || ts.isConditionalExpression(p) || ts.isWhileStatement(p) || (ts.isPrefixUnaryExpression(p) && p.operator === ts.SyntaxKind.ExclamationToken)
+    || (ts.isBinaryExpression(p) && /^(&&|\|\||===|!==|==|!=|<|>|<=|>=|\?\?)$/.test(p.operatorToken.getText()))) return 'checks';
+  if (ts.isForOfStatement(p) || ts.isForInStatement(p)) return 'loops over';
+  if (ts.isPropertyAccessExpression(p) || ts.isElementAccessExpression(p)) return 'reads from';
+  if (ts.isTemplateSpan(p) || (ts.isBinaryExpression(p) && p.operatorToken.kind === ts.SyntaxKind.PlusToken)) return 'builds text with';
+  if (ts.isSpreadElement(p) || ts.isArrayLiteralExpression(p) || ts.isPropertyAssignment(p) || ts.isShorthandPropertyAssignment(p)) return 'collects';
+  return 'uses';
 }
 
 function parseFile(filePath, src) {
@@ -96,7 +122,9 @@ function parseFile(filePath, src) {
         if (ts.isIdentifier(d.name) && isFnNode(d.initializer)) {
           addFn(d.name.text, d.initializer, st);
         } else {
-          for (const n of bindingNames(d.name)) state[n] = { mutable, line: line(d.getStart(sf)) };
+          const coll = d.initializer && ts.isNewExpression(d.initializer) && /^(Map|Set|WeakMap|WeakSet)$/.test(d.initializer.expression.getText(sf)) ? d.initializer.expression.getText(sf) : d.initializer && ts.isArrayLiteralExpression(d.initializer) ? 'Array' : null;
+          const inst = !coll && d.initializer && ts.isNewExpression(d.initializer) && ts.isIdentifier(d.initializer.expression) ? d.initializer.expression.text : null;
+          for (const n of bindingNames(d.name)) state[n] = { mutable, line: line(d.getStart(sf)), ...(coll ? { coll } : {}), ...(inst ? { inst } : {}) };
         }
         if (exported) bindingNames(d.name).forEach((n) => { exportsMap[n] = n; });
       }
@@ -178,40 +206,87 @@ function parseFile(filePath, src) {
     const locals = new Set();
     const calls = new Set();
     const uses = new Set();
+    const strs = new Set();
+    const callUse = {}; // call name -> what the caller does with the result
+    const instOf = new Map(); // local variable -> class it was made from
+    let returns = false, throws = false;
     const cls = f.kind === 'method' || f.kind === 'member' ? f.name.split('.')[0] : null;
     const walk = (n) => {
       if ((ts.isVariableDeclaration(n) || ts.isParameter(n) || ts.isBindingElement(n)) && n.name) bindingNames(n.name).forEach((x) => locals.add(x));
+      // const x = new Foo(): calls on x are calls of Foo's methods.
+      if (ts.isVariableDeclaration(n) && ts.isIdentifier(n.name) && n.initializer && ts.isNewExpression(n.initializer) && ts.isIdentifier(n.initializer.expression)) instOf.set(n.name.text, n.initializer.expression.text);
       if ((ts.isFunctionDeclaration(n) || ts.isClassDeclaration(n)) && n.name) locals.add(n.name.text);
       if (ts.isCallExpression(n) || ts.isNewExpression(n)) {
         let c = n.expression;
         // fn.call(...) / fn.apply(...) / fn.bind(...) are calls of fn
         if (ts.isPropertyAccessExpression(c) && /^(call|apply|bind)$/.test(c.name.text)) c = c.expression;
-        if (ts.isIdentifier(c)) calls.add(c.text);
+        let name = null;
+        if (ts.isIdentifier(c)) name = c.text;
         else if (ts.isPropertyAccessExpression(c)) {
-          if (c.expression.kind === ts.SyntaxKind.ThisKeyword && cls) calls.add(`${cls}.${c.name.text}`);
-          else if (ts.isIdentifier(c.expression)) calls.add(`${c.expression.text}.${c.name.text}`);
+          if (c.expression.kind === ts.SyntaxKind.ThisKeyword && cls) name = `${cls}.${c.name.text}`;
+          else if (ts.isIdentifier(c.expression)) {
+            const recv = c.expression.text;
+            const klass = instOf.get(recv) || (!locals.has(recv) && state[recv]?.inst);
+            name = klass ? `${klass}.${c.name.text}` : `${recv}.${c.name.text}`;
+          }
         }
+        if (name) { calls.add(name); (callUse[name] ||= new Set()).add(useOf(n)); }
       }
       if (ts.isJsxOpeningElement(n) || ts.isJsxSelfClosingElement(n)) {
         const tag = n.tagName.getText(sf);
         if (/^[A-Z]/.test(tag)) calls.add(tag);
       }
       if (ts.isIdentifier(n) && !(ts.isPropertyAccessExpression(n.parent) && n.parent.name === n)) uses.add(n.text);
+      if (ts.isReturnStatement(n) && n.expression) returns = true;
+      if (ts.isThrowStatement(n)) throws = true;
+      // Literals worth quoting in a summary: routes, messages, event names.
+      if ((ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral(n)) && strs.size < 4 && !ts.isImportDeclaration(n.parent)) {
+        const t = n.text.trim();
+        if (t.length >= 3 && t.length <= 48 && (/^\/[\w/:.-]*$/.test(t) || /^[A-Za-z][\w.,!?' -]*[a-z][\w.,!?' -]*$/.test(t) && t.includes(' '))) strs.add(t);
+      }
       ts.forEachChild(n, walk);
     };
     f.node.parameters?.forEach((p) => walk(p));
     if (f.node.body) walk(f.node.body);
     const free = (x) => !locals.has(x.split('.')[0]);
     f.calls = [...calls].filter(free);
+    f.callUse = Object.fromEntries(f.calls.filter((c) => callUse[c]).map((c) => [c, [...callUse[c]]]));
     f.usesState = [...uses].filter((u) => free(u) && state[u] && !importLocals.has(u) && !state[u].cls);
     f.usesMutable = f.usesState.filter((u) => state[u].mutable);
     f.usesLocalFns = [...uses].filter((u) => free(u) && topNames.has(u) && !state[u] && u !== f.name);
+    f.returns = returns; f.throws = throws; f.strs = [...strs];
+    const paramNames = (f.node.parameters || []).flatMap((p) => bindingNames(p.name));
+    f.behavior = analyzeBody(ts, f.node, sf, paramNames, Object.fromEntries(Object.entries(state).filter(([, v]) => v.coll).map(([k, v]) => [k, v.coll])));
+    if (!f.node.body || !ts.isBlock(f.node.body)) f.returns = true; // arrow with expression body
     delete f.node;
   }
 
   const loc = src.split('\n').length;
-  const header = jsdoc(sf.statements[0] || sf, sf);
-  return { imports, reexports, exports: exportsMap, state, functions, strings: [...strings], loc, header, idCount, memberUses, memberCount };
+  // The file's header is the first comment block at the top of the file (after a shebang). When the
+  // file has several blocks before its first statement, the first one describes the file; the
+  // last one, if it touches the first function, documents that function.
+  const st0 = sf.statements[0];
+  const shebang = ts.getShebang ? ts.getShebang(sf.text) : null;
+  const all = ts.getLeadingCommentRanges(sf.text, shebang ? shebang.length : 0) || [];
+  let header = '';
+  if (all.length) {
+    let end = 0;
+    while (end + 1 < all.length && all[end].kind === ts.SyntaxKind.SingleLineCommentTrivia && all[end + 1].kind === ts.SyntaxKind.SingleLineCommentTrivia
+      && /^[ \t]*\r?\n[ \t]*$/.test(sf.text.slice(all[end].end, all[end + 1].pos))) end++;
+    const raw = sf.text.slice(all[0].pos, all[end].end);
+    header = raw.replace(/^\/\*\*?|\*\/$/g, '').replace(/^[ \t]*\*[ \t]?/gm, '').replace(/^[ \t]*\/\/[ \t]?/gm, '')
+      .split('\n').map((x) => x.trim()).filter((x) => x && !x.startsWith('@')).join(' ').slice(0, 1000);
+    const onlyBlock = end === all.length - 1;
+    const firstFn = st0 && functions.find((fn) => fn.line === line(st0.getStart(sf)));
+    if (onlyBlock && firstFn && firstFn.doc && firstFn.doc === header.slice(0, firstFn.doc.length)) {
+      // One block touching the first function: a JSDoc block attached directly is that function's doc.
+      const isJsdoc = sf.text.startsWith('/**', all[0].pos);
+      if (!isJsdoc || /\n[ \t]*\r?\n/.test(sf.text.slice(all[end].end, st0.getStart(sf)))) firstFn.doc = '';
+      else header = '';
+    }
+  }
+  // Plain arrays, not Sets: results are cached as JSON (src/filecache.js).
+  return { imports, reexports, exports: exportsMap, state, functions, strings: [...strings], loc, header, idCount, memberUses: Object.fromEntries(Object.entries(memberUses).map(([k, v]) => [k, [...v]])), memberCount };
 }
 
 module.exports = { parseFile };

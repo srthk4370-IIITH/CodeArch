@@ -1,3 +1,7 @@
 node_modules/
 .codearch/
 .env
+onboarding/report-*.txt
+onboarding/bench-*.txt
+onboarding/ai-*.txt
+__pycache__/

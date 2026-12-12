@@ -1,0 +1,7011 @@
+[
+ {
+  "id": "go:net/http",
+  "name": "net/http",
+  "eco": "go",
+  "imports": [
+   "net/http"
+  ],
+  "category": "Standard library",
+  "what": "Go's built-in HTTP client and server, used for web services and API calls.",
+  "docs": "https://pkg.go.dev/net/http",
+  "concepts": [
+   "server",
+   "http-client",
+   "routing",
+   "network"
+  ]
+ },
+ {
+  "id": "go:context",
+  "name": "context",
+  "eco": "go",
+  "imports": [
+   "context"
+  ],
+  "category": "Standard library",
+  "what": "Carries deadlines, cancellation signals and request-scoped values across function calls and goroutines.",
+  "docs": "https://pkg.go.dev/context",
+  "concepts": [
+   "async"
+  ]
+ },
+ {
+  "id": "go:sync",
+  "name": "sync",
+  "eco": "go",
+  "imports": [
+   "sync",
+   "sync/atomic"
+  ],
+  "category": "Standard library",
+  "what": "Mutexes, wait groups and other primitives for coordinating goroutines.",
+  "docs": "https://pkg.go.dev/sync",
+  "concepts": [
+   "mutex",
+   "threads"
+  ]
+ },
+ {
+  "id": "go:encoding/json",
+  "name": "encoding/json",
+  "eco": "go",
+  "imports": [
+   "encoding/json"
+  ],
+  "category": "Standard library",
+  "what": "Converts Go values to and from JSON.",
+  "docs": "https://pkg.go.dev/encoding/json",
+  "concepts": [
+   "json",
+   "serialization"
+  ]
+ },
+ {
+  "id": "go:database/sql",
+  "name": "database/sql",
+  "eco": "go",
+  "imports": [
+   "database/sql"
+  ],
+  "category": "Standard library",
+  "what": "Generic interface for SQL databases, used together with a driver package.",
+  "docs": "https://pkg.go.dev/database/sql",
+  "concepts": [
+   "sql",
+   "connection-pooling"
+  ]
+ },
+ {
+  "id": "go:os",
+  "name": "os",
+  "eco": "go",
+  "imports": [
+   "os"
+  ],
+  "category": "Standard library",
+  "what": "Files, environment variables, process arguments and other operating system access.",
+  "docs": "https://pkg.go.dev/os",
+  "concepts": [
+   "fs",
+   "env",
+   "process"
+  ]
+ },
+ {
+  "id": "go:io",
+  "name": "io",
+  "eco": "go",
+  "imports": [
+   "io",
+   "io/ioutil"
+  ],
+  "category": "Standard library",
+  "what": "Core reader and writer interfaces and helpers for streaming data.",
+  "docs": "https://pkg.go.dev/io",
+  "concepts": [
+   "streams"
+  ]
+ },
+ {
+  "id": "go:bufio",
+  "name": "bufio",
+  "eco": "go",
+  "imports": [
+   "bufio"
+  ],
+  "category": "Standard library",
+  "what": "Buffered reading and writing, often used to read files or stdin line by line.",
+  "docs": "https://pkg.go.dev/bufio",
+  "concepts": [
+   "streams",
+   "fs"
+  ]
+ },
+ {
+  "id": "go:fmt",
+  "name": "fmt",
+  "eco": "go",
+  "imports": [
+   "fmt"
+  ],
+  "category": "Standard library",
+  "what": "Formatted printing and scanning of text.",
+  "docs": "https://pkg.go.dev/fmt",
+  "concepts": []
+ },
+ {
+  "id": "go:testing",
+  "name": "testing",
+  "eco": "go",
+  "imports": [
+   "testing"
+  ],
+  "category": "Standard library",
+  "what": "Go's built-in test and benchmark framework, used in _test.go files.",
+  "docs": "https://pkg.go.dev/testing",
+  "concepts": [
+   "unit-testing",
+   "testing"
+  ]
+ },
+ {
+  "id": "go:time",
+  "name": "time",
+  "eco": "go",
+  "imports": [
+   "time"
+  ],
+  "category": "Standard library",
+  "what": "Time, durations, timers and formatting.",
+  "docs": "https://pkg.go.dev/time",
+  "concepts": []
+ },
+ {
+  "id": "go:errors",
+  "name": "errors",
+  "eco": "go",
+  "imports": [
+   "errors"
+  ],
+  "category": "Standard library",
+  "what": "Creating, wrapping and inspecting errors.",
+  "docs": "https://pkg.go.dev/errors",
+  "concepts": []
+ },
+ {
+  "id": "go:flag",
+  "name": "flag",
+  "eco": "go",
+  "imports": [
+   "flag"
+  ],
+  "category": "Standard library",
+  "what": "Parses command line flags.",
+  "docs": "https://pkg.go.dev/flag",
+  "concepts": [
+   "cli-args",
+   "cli"
+  ]
+ },
+ {
+  "id": "go:log/slog",
+  "name": "log/slog",
+  "eco": "go",
+  "imports": [
+   "log/slog"
+  ],
+  "category": "Standard library",
+  "what": "Structured, leveled logging added in Go 1.21.",
+  "docs": "https://pkg.go.dev/log/slog",
+  "concepts": [
+   "logging"
+  ]
+ },
+ {
+  "id": "go:log",
+  "name": "log",
+  "eco": "go",
+  "imports": [
+   "log"
+  ],
+  "category": "Standard library",
+  "what": "Simple standard logger that writes timestamped messages.",
+  "docs": "https://pkg.go.dev/log",
+  "concepts": [
+   "logging"
+  ]
+ },
+ {
+  "id": "go:html/template",
+  "name": "html/template",
+  "eco": "go",
+  "imports": [
+   "html/template",
+   "text/template"
+  ],
+  "category": "Standard library",
+  "what": "HTML templating with automatic escaping to prevent injection.",
+  "docs": "https://pkg.go.dev/html/template",
+  "concepts": [
+   "server-side-rendering"
+  ]
+ },
+ {
+  "id": "go:crypto",
+  "name": "crypto/*",
+  "eco": "go",
+  "imports": [
+   "crypto/sha256",
+   "crypto/md5",
+   "crypto/rand",
+   "crypto/aes",
+   "crypto/tls",
+   "crypto/hmac",
+   "crypto/rsa",
+   "crypto/sha1",
+   "crypto/sha512",
+   "crypto/x509",
+   "crypto/ecdsa",
+   "crypto/cipher"
+  ],
+  "category": "Standard library",
+  "what": "Hashing, encryption, TLS and random number primitives.",
+  "docs": "https://pkg.go.dev/crypto",
+  "concepts": [
+   "crypto"
+  ]
+ },
+ {
+  "id": "go:os/exec",
+  "name": "os/exec",
+  "eco": "go",
+  "imports": [
+   "os/exec"
+  ],
+  "category": "Standard library",
+  "what": "Runs external commands and captures their output.",
+  "docs": "https://pkg.go.dev/os/exec",
+  "concepts": [
+   "process"
+  ]
+ },
+ {
+  "id": "go:path/filepath",
+  "name": "path/filepath",
+  "eco": "go",
+  "imports": [
+   "path/filepath",
+   "path"
+  ],
+  "category": "Standard library",
+  "what": "Manipulates file paths and walks directory trees.",
+  "docs": "https://pkg.go.dev/path/filepath",
+  "concepts": [
+   "fs"
+  ]
+ },
+ {
+  "id": "go:sort",
+  "name": "sort",
+  "eco": "go",
+  "imports": [
+   "sort",
+   "slices"
+  ],
+  "category": "Standard library",
+  "what": "Sorts slices and user-defined collections.",
+  "docs": "https://pkg.go.dev/sort",
+  "concepts": []
+ },
+ {
+  "id": "go:strings",
+  "name": "strings",
+  "eco": "go",
+  "imports": [
+   "strings",
+   "strconv",
+   "bytes",
+   "unicode"
+  ],
+  "category": "Standard library",
+  "what": "String searching, splitting, joining and building.",
+  "docs": "https://pkg.go.dev/strings",
+  "concepts": []
+ },
+ {
+  "id": "go:regexp",
+  "name": "regexp",
+  "eco": "go",
+  "imports": [
+   "regexp"
+  ],
+  "category": "Standard library",
+  "what": "Regular expression matching with RE2 syntax.",
+  "docs": "https://pkg.go.dev/regexp",
+  "concepts": [
+   "regex"
+  ]
+ },
+ {
+  "id": "go:net",
+  "name": "net",
+  "eco": "go",
+  "imports": [
+   "net"
+  ],
+  "category": "Standard library",
+  "what": "Low-level TCP, UDP and DNS networking.",
+  "docs": "https://pkg.go.dev/net",
+  "concepts": [
+   "network"
+  ]
+ },
+ {
+  "id": "go:net/http/httptest",
+  "name": "net/http/httptest",
+  "eco": "go",
+  "imports": [
+   "net/http/httptest"
+  ],
+  "category": "Testing",
+  "what": "Helpers to test HTTP handlers and servers without real network traffic.",
+  "docs": "https://pkg.go.dev/net/http/httptest",
+  "concepts": [
+   "testing",
+   "unit-testing"
+  ]
+ },
+ {
+  "id": "go:encoding",
+  "name": "encoding/*",
+  "eco": "go",
+  "imports": [
+   "encoding/xml",
+   "encoding/csv",
+   "encoding/base64",
+   "encoding/gob",
+   "encoding/binary",
+   "encoding/hex"
+  ],
+  "category": "Standard library",
+  "what": "Encoders for XML, CSV, base64, gob and binary data.",
+  "docs": "https://pkg.go.dev/encoding",
+  "concepts": [
+   "serialization"
+  ]
+ },
+ {
+  "id": "go:embed",
+  "name": "embed",
+  "eco": "go",
+  "imports": [
+   "embed"
+  ],
+  "category": "Standard library",
+  "what": "Embeds files into the compiled Go binary.",
+  "docs": "https://pkg.go.dev/embed",
+  "concepts": [
+   "fs"
+  ]
+ },
+ {
+  "id": "go:runtime",
+  "name": "runtime",
+  "eco": "go",
+  "imports": [
+   "runtime",
+   "runtime/pprof"
+  ],
+  "category": "Standard library",
+  "what": "Goroutine scheduler, garbage collector controls and runtime info.",
+  "docs": "https://pkg.go.dev/runtime",
+  "concepts": [
+   "memory-management",
+   "threads"
+  ]
+ },
+ {
+  "id": "go:os/signal",
+  "name": "os/signal",
+  "eco": "go",
+  "imports": [
+   "os/signal"
+  ],
+  "category": "Standard library",
+  "what": "Handles operating system signals such as SIGINT for graceful shutdown.",
+  "docs": "https://pkg.go.dev/os/signal",
+  "concepts": [
+   "process",
+   "events"
+  ]
+ },
+ {
+  "id": "go:compress",
+  "name": "compress/*",
+  "eco": "go",
+  "imports": [
+   "compress/gzip",
+   "compress/zlib",
+   "compress/flate"
+  ],
+  "category": "Standard library",
+  "what": "Gzip, zlib and other compression formats.",
+  "docs": "https://pkg.go.dev/compress",
+  "concepts": [
+   "compression"
+  ]
+ },
+ {
+  "id": "go:github.com/gin-gonic/gin",
+  "name": "Gin",
+  "eco": "go",
+  "imports": [
+   "github.com/gin-gonic/gin"
+  ],
+  "category": "Web framework",
+  "what": "Fast HTTP web framework with routing and middleware, very common for Go REST APIs.",
+  "docs": "https://pkg.go.dev/github.com/gin-gonic/gin",
+  "concepts": [
+   "routing",
+   "middleware",
+   "rest",
+   "server"
+  ]
+ },
+ {
+  "id": "go:github.com/labstack/echo",
+  "name": "Echo",
+  "eco": "go",
+  "imports": [
+   "github.com/labstack/echo"
+  ],
+  "category": "Web framework",
+  "what": "Minimalist, high performance Go web framework with routing and middleware.",
+  "docs": "https://pkg.go.dev/github.com/labstack/echo",
+  "concepts": [
+   "routing",
+   "middleware",
+   "rest",
+   "server"
+  ]
+ },
+ {
+  "id": "go:github.com/gofiber/fiber",
+  "name": "Fiber",
+  "eco": "go",
+  "imports": [
+   "github.com/gofiber/fiber"
+  ],
+  "category": "Web framework",
+  "what": "Express-style Go web framework built on fasthttp.",
+  "docs": "https://pkg.go.dev/github.com/gofiber/fiber",
+  "concepts": [
+   "routing",
+   "middleware",
+   "rest",
+   "server"
+  ]
+ },
+ {
+  "id": "go:github.com/go-chi/chi",
+  "name": "chi",
+  "eco": "go",
+  "imports": [
+   "github.com/go-chi/chi"
+  ],
+  "category": "Web framework",
+  "what": "Lightweight composable router for Go HTTP services.",
+  "docs": "https://pkg.go.dev/github.com/go-chi/chi",
+  "concepts": [
+   "routing",
+   "middleware"
+  ]
+ },
+ {
+  "id": "go:github.com/gorilla/mux",
+  "name": "gorilla/mux",
+  "eco": "go",
+  "imports": [
+   "github.com/gorilla/mux"
+  ],
+  "category": "Web framework",
+  "what": "Powerful URL router and dispatcher for net/http.",
+  "docs": "https://pkg.go.dev/github.com/gorilla/mux",
+  "concepts": [
+   "routing"
+  ]
+ },
+ {
+  "id": "go:github.com/gorilla/websocket",
+  "name": "gorilla/websocket",
+  "eco": "go",
+  "imports": [
+   "github.com/gorilla/websocket"
+  ],
+  "category": "Websockets",
+  "what": "Complete WebSocket implementation for Go.",
+  "docs": "https://pkg.go.dev/github.com/gorilla/websocket",
+  "concepts": [
+   "websockets",
+   "network"
+  ]
+ },
+ {
+  "id": "go:github.com/spf13/cobra",
+  "name": "Cobra",
+  "eco": "go",
+  "imports": [
+   "github.com/spf13/cobra"
+  ],
+  "category": "CLI",
+  "what": "Library for building command line apps with subcommands and flags.",
+  "docs": "https://pkg.go.dev/github.com/spf13/cobra",
+  "concepts": [
+   "cli",
+   "cli-args"
+  ]
+ },
+ {
+  "id": "go:github.com/spf13/viper",
+  "name": "Viper",
+  "eco": "go",
+  "imports": [
+   "github.com/spf13/viper"
+  ],
+  "category": "Configuration",
+  "what": "Reads configuration from files, environment variables and flags.",
+  "docs": "https://pkg.go.dev/github.com/spf13/viper",
+  "concepts": [
+   "env"
+  ]
+ },
+ {
+  "id": "go:github.com/urfave/cli",
+  "name": "urfave/cli",
+  "eco": "go",
+  "imports": [
+   "github.com/urfave/cli"
+  ],
+  "category": "CLI",
+  "what": "Declarative package for building command line tools in Go.",
+  "docs": "https://pkg.go.dev/github.com/urfave/cli",
+  "concepts": [
+   "cli",
+   "cli-args"
+  ]
+ },
+ {
+  "id": "go:gorm.io/gorm",
+  "name": "GORM",
+  "eco": "go",
+  "imports": [
+   "gorm.io/gorm"
+  ],
+  "category": "ORM",
+  "what": "Popular Go ORM with models, associations and migrations.",
+  "docs": "https://pkg.go.dev/gorm.io/gorm",
+  "concepts": [
+   "orm",
+   "sql",
+   "migrations"
+  ]
+ },
+ {
+  "id": "go:github.com/jmoiron/sqlx",
+  "name": "sqlx",
+  "eco": "go",
+  "imports": [
+   "github.com/jmoiron/sqlx"
+  ],
+  "category": "Database",
+  "what": "Extensions to database/sql for easier struct scanning.",
+  "docs": "https://pkg.go.dev/github.com/jmoiron/sqlx",
+  "concepts": [
+   "sql"
+  ]
+ },
+ {
+  "id": "go:github.com/jackc/pgx",
+  "name": "pgx",
+  "eco": "go",
+  "imports": [
+   "github.com/jackc/pgx"
+  ],
+  "category": "Database",
+  "what": "PostgreSQL driver and toolkit with connection pooling.",
+  "docs": "https://pkg.go.dev/github.com/jackc/pgx",
+  "concepts": [
+   "sql",
+   "connection-pooling"
+  ]
+ },
+ {
+  "id": "go:github.com/lib/pq",
+  "name": "pq",
+  "eco": "go",
+  "imports": [
+   "github.com/lib/pq"
+  ],
+  "category": "Database",
+  "what": "Pure Go PostgreSQL driver for database/sql.",
+  "docs": "https://pkg.go.dev/github.com/lib/pq",
+  "concepts": [
+   "sql"
+  ]
+ },
+ {
+  "id": "go:github.com/go-sql-driver/mysql",
+  "name": "go-sql-driver/mysql",
+  "eco": "go",
+  "imports": [
+   "github.com/go-sql-driver/mysql"
+  ],
+  "category": "Database",
+  "what": "MySQL driver for database/sql.",
+  "docs": "https://pkg.go.dev/github.com/go-sql-driver/mysql",
+  "concepts": [
+   "sql"
+  ]
+ },
+ {
+  "id": "go:github.com/mattn/go-sqlite3",
+  "name": "go-sqlite3",
+  "eco": "go",
+  "imports": [
+   "github.com/mattn/go-sqlite3"
+  ],
+  "category": "Database",
+  "what": "SQLite driver for database/sql using cgo.",
+  "docs": "https://pkg.go.dev/github.com/mattn/go-sqlite3",
+  "concepts": [
+   "sql"
+  ]
+ },
+ {
+  "id": "go:go.mongodb.org/mongo-driver",
+  "name": "MongoDB Go driver",
+  "eco": "go",
+  "imports": [
+   "go.mongodb.org/mongo-driver"
+  ],
+  "category": "Database",
+  "what": "Official MongoDB driver for Go.",
+  "docs": "https://pkg.go.dev/go.mongodb.org/mongo-driver",
+  "concepts": [
+   "connection-pooling"
+  ]
+ },
+ {
+  "id": "go:go.uber.org/zap",
+  "name": "zap",
+  "eco": "go",
+  "imports": [
+   "go.uber.org/zap"
+  ],
+  "category": "Logging",
+  "what": "Fast structured logging library from Uber.",
+  "docs": "https://pkg.go.dev/go.uber.org/zap",
+  "concepts": [
+   "logging"
+  ]
+ },
+ {
+  "id": "go:github.com/sirupsen/logrus",
+  "name": "logrus",
+  "eco": "go",
+  "imports": [
+   "github.com/sirupsen/logrus"
+  ],
+  "category": "Logging",
+  "what": "Structured logger with hooks and levels.",
+  "docs": "https://pkg.go.dev/github.com/sirupsen/logrus",
+  "concepts": [
+   "logging"
+  ]
+ },
+ {
+  "id": "go:github.com/rs/zerolog",
+  "name": "zerolog",
+  "eco": "go",
+  "imports": [
+   "github.com/rs/zerolog"
+  ],
+  "category": "Logging",
+  "what": "Zero allocation JSON logger.",
+  "docs": "https://pkg.go.dev/github.com/rs/zerolog",
+  "concepts": [
+   "logging"
+  ]
+ },
+ {
+  "id": "go:github.com/stretchr/testify",
+  "name": "testify",
+  "eco": "go",
+  "imports": [
+   "github.com/stretchr/testify"
+  ],
+  "category": "Testing",
+  "what": "Assertions, mocks and test suites for Go tests.",
+  "docs": "https://pkg.go.dev/github.com/stretchr/testify",
+  "concepts": [
+   "unit-testing",
+   "mocking",
+   "testing"
+  ]
+ },
+ {
+  "id": "go:google.golang.org/grpc",
+  "name": "grpc-go",
+  "eco": "go",
+  "imports": [
+   "google.golang.org/grpc"
+  ],
+  "category": "RPC",
+  "what": "Go implementation of gRPC for typed remote procedure calls.",
+  "docs": "https://pkg.go.dev/google.golang.org/grpc",
+  "concepts": [
+   "grpc",
+   "network"
+  ]
+ },
+ {
+  "id": "go:google.golang.org/protobuf",
+  "name": "protobuf",
+  "eco": "go",
+  "imports": [
+   "google.golang.org/protobuf"
+  ],
+  "category": "Serialization",
+  "what": "Go support for Protocol Buffers.",
+  "docs": "https://pkg.go.dev/google.golang.org/protobuf",
+  "concepts": [
+   "serialization"
+  ]
+ },
+ {
+  "id": "go:github.com/redis/go-redis",
+  "name": "go-redis",
+  "eco": "go",
+  "imports": [
+   "github.com/redis/go-redis",
+   "github.com/go-redis/redis"
+  ],
+  "category": "Database",
+  "what": "Redis client for Go.",
+  "docs": "https://pkg.go.dev/github.com/redis/go-redis",
+  "concepts": [
+   "caching",
+   "pub-sub"
+  ]
+ },
+ {
+  "id": "go:github.com/prometheus/client_golang",
+  "name": "Prometheus client",
+  "eco": "go",
+  "imports": [
+   "github.com/prometheus/client_golang"
+  ],
+  "category": "Monitoring",
+  "what": "Exposes application metrics for Prometheus.",
+  "docs": "https://pkg.go.dev/github.com/prometheus/client_golang",
+  "concepts": [
+   "logging"
+  ]
+ },
+ {
+  "id": "go:github.com/golang-jwt/jwt",
+  "name": "golang-jwt",
+  "eco": "go",
+  "imports": [
+   "github.com/golang-jwt/jwt",
+   "github.com/dgrijalva/jwt-go"
+  ],
+  "category": "Authentication",
+  "what": "Creates and verifies JSON Web Tokens.",
+  "docs": "https://pkg.go.dev/github.com/golang-jwt/jwt",
+  "concepts": [
+   "jwt"
+  ]
+ },
+ {
+  "id": "go:golang.org/x/crypto",
+  "name": "x/crypto",
+  "eco": "go",
+  "imports": [
+   "golang.org/x/crypto"
+  ],
+  "category": "Security",
+  "what": "Extra cryptography including bcrypt and ssh.",
+  "docs": "https://pkg.go.dev/golang.org/x/crypto",
+  "concepts": [
+   "crypto",
+   "password-hashing"
+  ]
+ },
+ {
+  "id": "go:golang.org/x/sync",
+  "name": "x/sync",
+  "eco": "go",
+  "imports": [
+   "golang.org/x/sync"
+  ],
+  "category": "Concurrency",
+  "what": "Extra sync tools such as errgroup and semaphores.",
+  "docs": "https://pkg.go.dev/golang.org/x/sync",
+  "concepts": [
+   "threads",
+   "mutex"
+  ]
+ },
+ {
+  "id": "go:github.com/google/uuid",
+  "name": "uuid",
+  "eco": "go",
+  "imports": [
+   "github.com/google/uuid"
+  ],
+  "category": "Utility",
+  "what": "Generates and parses UUIDs.",
+  "docs": "https://pkg.go.dev/github.com/google/uuid",
+  "concepts": []
+ },
+ {
+  "id": "go:github.com/go-playground/validator",
+  "name": "validator",
+  "eco": "go",
+  "imports": [
+   "github.com/go-playground/validator"
+  ],
+  "category": "Validation",
+  "what": "Struct and field validation using tags.",
+  "docs": "https://pkg.go.dev/github.com/go-playground/validator",
+  "concepts": [
+   "schema-validation"
+  ]
+ },
+ {
+  "id": "go:github.com/segmentio/kafka-go",
+  "name": "kafka-go",
+  "eco": "go",
+  "imports": [
+   "github.com/segmentio/kafka-go"
+  ],
+  "category": "Messaging",
+  "what": "Pure Go Kafka client.",
+  "docs": "https://pkg.go.dev/github.com/segmentio/kafka-go",
+  "concepts": [
+   "pub-sub",
+   "queues"
+  ]
+ },
+ {
+  "id": "go:github.com/nats-io/nats.go",
+  "name": "NATS Go client",
+  "eco": "go",
+  "imports": [
+   "github.com/nats-io/nats.go"
+  ],
+  "category": "Messaging",
+  "what": "Client for the NATS messaging system.",
+  "docs": "https://pkg.go.dev/github.com/nats-io/nats.go",
+  "concepts": [
+   "pub-sub"
+  ]
+ },
+ {
+  "id": "go:github.com/hibiken/asynq",
+  "name": "asynq",
+  "eco": "go",
+  "imports": [
+   "github.com/hibiken/asynq"
+  ],
+  "category": "Job queue",
+  "what": "Redis backed background job queue for Go.",
+  "docs": "https://pkg.go.dev/github.com/hibiken/asynq",
+  "concepts": [
+   "job-queue",
+   "queues"
+  ]
+ },
+ {
+  "id": "go:github.com/pressly/goose",
+  "name": "goose",
+  "eco": "go",
+  "imports": [
+   "github.com/pressly/goose"
+  ],
+  "category": "Migrations",
+  "what": "Database migration tool for Go.",
+  "docs": "https://pkg.go.dev/github.com/pressly/goose",
+  "concepts": [
+   "migrations"
+  ]
+ },
+ {
+  "id": "go:github.com/golang-migrate/migrate",
+  "name": "golang-migrate",
+  "eco": "go",
+  "imports": [
+   "github.com/golang-migrate/migrate"
+  ],
+  "category": "Migrations",
+  "what": "Database migrations as a CLI and library.",
+  "docs": "https://pkg.go.dev/github.com/golang-migrate/migrate",
+  "concepts": [
+   "migrations"
+  ]
+ },
+ {
+  "id": "go:github.com/go-resty/resty",
+  "name": "Resty",
+  "eco": "go",
+  "imports": [
+   "github.com/go-resty/resty"
+  ],
+  "category": "HTTP client",
+  "what": "Simple HTTP and REST client for Go.",
+  "docs": "https://pkg.go.dev/github.com/go-resty/resty",
+  "concepts": [
+   "http-client"
+  ]
+ },
+ {
+  "id": "go:github.com/gin-contrib/cors",
+  "name": "gin cors",
+  "eco": "go",
+  "imports": [
+   "github.com/gin-contrib/cors"
+  ],
+  "category": "Middleware",
+  "what": "CORS middleware for Gin.",
+  "docs": "https://pkg.go.dev/github.com/gin-contrib/cors",
+  "concepts": [
+   "middleware"
+  ]
+ },
+ {
+  "id": "go:github.com/99designs/gqlgen",
+  "name": "gqlgen",
+  "eco": "go",
+  "imports": [
+   "github.com/99designs/gqlgen"
+  ],
+  "category": "GraphQL",
+  "what": "Schema-first GraphQL server generator for Go.",
+  "docs": "https://pkg.go.dev/github.com/99designs/gqlgen",
+  "concepts": [
+   "graphql"
+  ]
+ },
+ {
+  "id": "go:github.com/spf13/pflag",
+  "name": "pflag",
+  "eco": "go",
+  "imports": [
+   "github.com/spf13/pflag"
+  ],
+  "category": "CLI",
+  "what": "POSIX style command line flag parsing.",
+  "docs": "https://pkg.go.dev/github.com/spf13/pflag",
+  "concepts": [
+   "cli-args"
+  ]
+ },
+ {
+  "id": "go:github.com/fsnotify/fsnotify",
+  "name": "fsnotify",
+  "eco": "go",
+  "imports": [
+   "github.com/fsnotify/fsnotify"
+  ],
+  "category": "Filesystem",
+  "what": "Watches files and directories for changes.",
+  "docs": "https://pkg.go.dev/github.com/fsnotify/fsnotify",
+  "concepts": [
+   "fs",
+   "events"
+  ]
+ },
+ {
+  "id": "go:github.com/robfig/cron",
+  "name": "cron",
+  "eco": "go",
+  "imports": [
+   "github.com/robfig/cron"
+  ],
+  "category": "Scheduling",
+  "what": "Runs functions on cron schedules.",
+  "docs": "https://pkg.go.dev/github.com/robfig/cron",
+  "concepts": [
+   "job-queue"
+  ]
+ },
+ {
+  "id": "go:github.com/gorilla/sessions",
+  "name": "gorilla/sessions",
+  "eco": "go",
+  "imports": [
+   "github.com/gorilla/sessions"
+  ],
+  "category": "Sessions",
+  "what": "Cookie and filesystem session management.",
+  "docs": "https://pkg.go.dev/github.com/gorilla/sessions",
+  "concepts": [
+   "sessions"
+  ]
+ },
+ {
+  "id": "go:github.com/swaggo/swag",
+  "name": "swag",
+  "eco": "go",
+  "imports": [
+   "github.com/swaggo/swag"
+  ],
+  "category": "Documentation",
+  "what": "Generates Swagger docs from Go comments.",
+  "docs": "https://pkg.go.dev/github.com/swaggo/swag",
+  "concepts": [
+   "rest"
+  ]
+ },
+ {
+  "id": "go:github.com/valyala/fasthttp",
+  "name": "fasthttp",
+  "eco": "go",
+  "imports": [
+   "github.com/valyala/fasthttp"
+  ],
+  "category": "HTTP",
+  "what": "High performance HTTP server and client.",
+  "docs": "https://pkg.go.dev/github.com/valyala/fasthttp",
+  "concepts": [
+   "server",
+   "http-client"
+  ]
+ },
+ {
+  "id": "go:github.com/bwmarrin/discordgo",
+  "name": "discordgo",
+  "eco": "go",
+  "imports": [
+   "github.com/bwmarrin/discordgo"
+  ],
+  "category": "Bot framework",
+  "what": "Discord API bindings for Go.",
+  "docs": "https://pkg.go.dev/github.com/bwmarrin/discordgo",
+  "concepts": [
+   "events"
+  ]
+ },
+ {
+  "id": "go:github.com/charmbracelet/bubbletea",
+  "name": "Bubble Tea",
+  "eco": "go",
+  "imports": [
+   "github.com/charmbracelet/bubbletea"
+  ],
+  "category": "UI framework",
+  "what": "Terminal UI framework based on the Elm architecture.",
+  "docs": "https://pkg.go.dev/github.com/charmbracelet/bubbletea",
+  "concepts": [
+   "state-management",
+   "cli"
+  ]
+ },
+ {
+  "id": "go:github.com/hashicorp/terraform-plugin-sdk",
+  "name": "Terraform plugin SDK",
+  "eco": "go",
+  "imports": [
+   "github.com/hashicorp/terraform-plugin-sdk",
+   "github.com/hashicorp/terraform-plugin-framework"
+  ],
+  "category": "Infrastructure",
+  "what": "Build Terraform providers in Go.",
+  "docs": "https://pkg.go.dev/github.com/hashicorp/terraform-plugin-sdk/v2",
+  "concepts": []
+ },
+ {
+  "id": "go:k8s.io/client-go",
+  "name": "client-go",
+  "eco": "go",
+  "imports": [
+   "k8s.io/client-go"
+  ],
+  "category": "Infrastructure",
+  "what": "Official Kubernetes client for Go.",
+  "docs": "https://pkg.go.dev/k8s.io/client-go",
+  "concepts": [
+   "http-client"
+  ]
+ },
+ {
+  "id": "go:entgo.io/ent",
+  "name": "ent",
+  "eco": "go",
+  "imports": [
+   "entgo.io/ent"
+  ],
+  "category": "ORM",
+  "what": "Entity framework with code generation for Go.",
+  "docs": "https://pkg.go.dev/entgo.io/ent",
+  "concepts": [
+   "orm",
+   "schema"
+  ]
+ },
+ {
+  "id": "go:github.com/uptrace/bun",
+  "name": "Bun",
+  "eco": "go",
+  "imports": [
+   "github.com/uptrace/bun"
+  ],
+  "category": "ORM",
+  "what": "SQL-first ORM for Go.",
+  "docs": "https://pkg.go.dev/github.com/uptrace/bun",
+  "concepts": [
+   "orm",
+   "sql"
+  ]
+ },
+ {
+  "id": "go:github.com/Masterminds/squirrel",
+  "name": "squirrel",
+  "eco": "go",
+  "imports": [
+   "github.com/Masterminds/squirrel"
+  ],
+  "category": "Database",
+  "what": "Fluent SQL query builder.",
+  "docs": "https://pkg.go.dev/github.com/Masterminds/squirrel",
+  "concepts": [
+   "sql"
+  ]
+ },
+ {
+  "id": "go:github.com/golang/mock",
+  "name": "gomock",
+  "eco": "go",
+  "imports": [
+   "github.com/golang/mock",
+   "go.uber.org/mock"
+  ],
+  "category": "Testing",
+  "what": "Mock generation framework for Go.",
+  "docs": "https://pkg.go.dev/github.com/golang/mock/gomock",
+  "concepts": [
+   "mocking"
+  ]
+ },
+ {
+  "id": "crates:std::collections",
+  "name": "Rust std collections",
+  "eco": "crates",
+  "imports": [
+   "std::collections"
+  ],
+  "category": "Standard library",
+  "what": "HashMap, Vec-like and set collections in Rust's standard library.",
+  "docs": "https://doc.rust-lang.org/std/collections/index.html",
+  "concepts": []
+ },
+ {
+  "id": "crates:std::sync",
+  "name": "Rust std sync",
+  "eco": "crates",
+  "imports": [
+   "std::sync"
+  ],
+  "category": "Standard library",
+  "what": "Arc, Mutex, RwLock and channels for safe shared state between threads.",
+  "docs": "https://doc.rust-lang.org/std/sync/index.html",
+  "concepts": [
+   "mutex",
+   "threads",
+   "channels"
+  ]
+ },
+ {
+  "id": "crates:std::thread",
+  "name": "Rust std thread",
+  "eco": "crates",
+  "imports": [
+   "std::thread"
+  ],
+  "category": "Standard library",
+  "what": "Spawns and joins operating system threads.",
+  "docs": "https://doc.rust-lang.org/std/thread/index.html",
+  "concepts": [
+   "threads"
+  ]
+ },
+ {
+  "id": "crates:std::fs",
+  "name": "Rust std fs",
+  "eco": "crates",
+  "imports": [
+   "std::fs"
+  ],
+  "category": "Standard library",
+  "what": "Reads, writes and inspects files and directories.",
+  "docs": "https://doc.rust-lang.org/std/fs/index.html",
+  "concepts": [
+   "fs"
+  ]
+ },
+ {
+  "id": "crates:std::io",
+  "name": "Rust std io",
+  "eco": "crates",
+  "imports": [
+   "std::io"
+  ],
+  "category": "Standard library",
+  "what": "Read and Write traits plus stdin, stdout and buffered I/O.",
+  "docs": "https://doc.rust-lang.org/std/io/index.html",
+  "concepts": [
+   "streams"
+  ]
+ },
+ {
+  "id": "crates:std::net",
+  "name": "Rust std net",
+  "eco": "crates",
+  "imports": [
+   "std::net"
+  ],
+  "category": "Standard library",
+  "what": "TCP and UDP sockets.",
+  "docs": "https://doc.rust-lang.org/std/net/index.html",
+  "concepts": [
+   "network"
+  ]
+ },
+ {
+  "id": "crates:std::env",
+  "name": "Rust std env",
+  "eco": "crates",
+  "imports": [
+   "std::env"
+  ],
+  "category": "Standard library",
+  "what": "Command line arguments and environment variables.",
+  "docs": "https://doc.rust-lang.org/std/env/index.html",
+  "concepts": [
+   "env",
+   "cli-args"
+  ]
+ },
+ {
+  "id": "crates:std::process",
+  "name": "Rust std process",
+  "eco": "crates",
+  "imports": [
+   "std::process"
+  ],
+  "category": "Standard library",
+  "what": "Spawns child processes and exits the program.",
+  "docs": "https://doc.rust-lang.org/std/process/index.html",
+  "concepts": [
+   "process"
+  ]
+ },
+ {
+  "id": "crates:std::path",
+  "name": "Rust std path",
+  "eco": "crates",
+  "imports": [
+   "std::path"
+  ],
+  "category": "Standard library",
+  "what": "Path and PathBuf types for file paths.",
+  "docs": "https://doc.rust-lang.org/std/path/index.html",
+  "concepts": [
+   "fs"
+  ]
+ },
+ {
+  "id": "crates:std::fmt",
+  "name": "Rust std fmt",
+  "eco": "crates",
+  "imports": [
+   "std::fmt"
+  ],
+  "category": "Standard library",
+  "what": "Formatting traits such as Display and Debug.",
+  "docs": "https://doc.rust-lang.org/std/fmt/index.html",
+  "concepts": []
+ },
+ {
+  "id": "crates:std::rc",
+  "name": "Rust std rc",
+  "eco": "crates",
+  "imports": [
+   "std::rc"
+  ],
+  "category": "Standard library",
+  "what": "Single-threaded reference counted pointers.",
+  "docs": "https://doc.rust-lang.org/std/rc/index.html",
+  "concepts": [
+   "memory-management",
+   "ownership-borrowing"
+  ]
+ },
+ {
+  "id": "crates:std::cell",
+  "name": "Rust std cell",
+  "eco": "crates",
+  "imports": [
+   "std::cell"
+  ],
+  "category": "Standard library",
+  "what": "Interior mutability with Cell and RefCell.",
+  "docs": "https://doc.rust-lang.org/std/cell/index.html",
+  "concepts": [
+   "ownership-borrowing"
+  ]
+ },
+ {
+  "id": "crates:std::time",
+  "name": "Rust std time",
+  "eco": "crates",
+  "imports": [
+   "std::time"
+  ],
+  "category": "Standard library",
+  "what": "Instants, durations and system time.",
+  "docs": "https://doc.rust-lang.org/std/time/index.html",
+  "concepts": []
+ },
+ {
+  "id": "crates:std::mem",
+  "name": "Rust std mem",
+  "eco": "crates",
+  "imports": [
+   "std::mem"
+  ],
+  "category": "Standard library",
+  "what": "Swapping, replacing and inspecting memory.",
+  "docs": "https://doc.rust-lang.org/std/mem/index.html",
+  "concepts": [
+   "memory-management"
+  ]
+ },
+ {
+  "id": "crates:std::error",
+  "name": "Rust std error",
+  "eco": "crates",
+  "imports": [
+   "std::error"
+  ],
+  "category": "Standard library",
+  "what": "The Error trait for error handling.",
+  "docs": "https://doc.rust-lang.org/std/error/index.html",
+  "concepts": []
+ },
+ {
+  "id": "crates:std::future",
+  "name": "Rust std future",
+  "eco": "crates",
+  "imports": [
+   "std::future"
+  ],
+  "category": "Standard library",
+  "what": "The Future trait that powers async code.",
+  "docs": "https://doc.rust-lang.org/std/future/index.html",
+  "concepts": [
+   "futures",
+   "async"
+  ]
+ },
+ {
+  "id": "crates:tokio",
+  "name": "Tokio",
+  "eco": "crates",
+  "imports": [
+   "tokio"
+  ],
+  "category": "Async runtime",
+  "what": "The most widely used async runtime for Rust, with tasks, timers and networking.",
+  "docs": "https://docs.rs/tokio",
+  "concepts": [
+   "async",
+   "futures",
+   "network"
+  ]
+ },
+ {
+  "id": "crates:serde",
+  "name": "Serde",
+  "eco": "crates",
+  "imports": [
+   "serde"
+  ],
+  "category": "Serialization",
+  "what": "Framework for serializing and deserializing Rust data structures.",
+  "docs": "https://docs.rs/serde",
+  "concepts": [
+   "serialization"
+  ]
+ },
+ {
+  "id": "crates:serde_json",
+  "name": "serde_json",
+  "eco": "crates",
+  "imports": [
+   "serde_json"
+  ],
+  "category": "Serialization",
+  "what": "JSON support for Serde.",
+  "docs": "https://docs.rs/serde_json",
+  "concepts": [
+   "json",
+   "serialization"
+  ]
+ },
+ {
+  "id": "crates:actix-web",
+  "name": "Actix Web",
+  "eco": "crates",
+  "imports": [
+   "actix_web"
+  ],
+  "category": "Web framework",
+  "what": "Fast, actor-influenced web framework for Rust.",
+  "docs": "https://docs.rs/actix-web",
+  "concepts": [
+   "routing",
+   "middleware",
+   "server"
+  ]
+ },
+ {
+  "id": "crates:axum",
+  "name": "axum",
+  "eco": "crates",
+  "imports": [
+   "axum"
+  ],
+  "category": "Web framework",
+  "what": "Ergonomic web framework built on tokio, tower and hyper.",
+  "docs": "https://docs.rs/axum",
+  "concepts": [
+   "routing",
+   "middleware",
+   "server"
+  ]
+ },
+ {
+  "id": "crates:rocket",
+  "name": "Rocket",
+  "eco": "crates",
+  "imports": [
+   "rocket"
+  ],
+  "category": "Web framework",
+  "what": "Web framework with a focus on usability and type safety.",
+  "docs": "https://docs.rs/rocket",
+  "concepts": [
+   "routing",
+   "server"
+  ]
+ },
+ {
+  "id": "crates:warp",
+  "name": "warp",
+  "eco": "crates",
+  "imports": [
+   "warp"
+  ],
+  "category": "Web framework",
+  "what": "Composable web server framework based on filters.",
+  "docs": "https://docs.rs/warp",
+  "concepts": [
+   "routing",
+   "server"
+  ]
+ },
+ {
+  "id": "crates:hyper",
+  "name": "hyper",
+  "eco": "crates",
+  "imports": [
+   "hyper"
+  ],
+  "category": "HTTP",
+  "what": "Low-level fast HTTP client and server library.",
+  "docs": "https://docs.rs/hyper",
+  "concepts": [
+   "server",
+   "http-client",
+   "network"
+  ]
+ },
+ {
+  "id": "crates:reqwest",
+  "name": "reqwest",
+  "eco": "crates",
+  "imports": [
+   "reqwest"
+  ],
+  "category": "HTTP client",
+  "what": "Ergonomic HTTP client for Rust.",
+  "docs": "https://docs.rs/reqwest",
+  "concepts": [
+   "http-client"
+  ]
+ },
+ {
+  "id": "crates:clap",
+  "name": "clap",
+  "eco": "crates",
+  "imports": [
+   "clap"
+  ],
+  "category": "CLI",
+  "what": "Command line argument parser with derive support.",
+  "docs": "https://docs.rs/clap",
+  "concepts": [
+   "cli",
+   "cli-args"
+  ]
+ },
+ {
+  "id": "crates:anyhow",
+  "name": "anyhow",
+  "eco": "crates",
+  "imports": [
+   "anyhow"
+  ],
+  "category": "Error handling",
+  "what": "Flexible error type for applications.",
+  "docs": "https://docs.rs/anyhow",
+  "concepts": []
+ },
+ {
+  "id": "crates:thiserror",
+  "name": "thiserror",
+  "eco": "crates",
+  "imports": [
+   "thiserror"
+  ],
+  "category": "Error handling",
+  "what": "Derive macro for custom error types.",
+  "docs": "https://docs.rs/thiserror",
+  "concepts": []
+ },
+ {
+  "id": "crates:tracing",
+  "name": "tracing",
+  "eco": "crates",
+  "imports": [
+   "tracing"
+  ],
+  "category": "Logging",
+  "what": "Structured, async-aware instrumentation and logging.",
+  "docs": "https://docs.rs/tracing",
+  "concepts": [
+   "logging"
+  ]
+ },
+ {
+  "id": "crates:log",
+  "name": "log",
+  "eco": "crates",
+  "imports": [
+   "log"
+  ],
+  "category": "Logging",
+  "what": "Logging facade used by many crates.",
+  "docs": "https://docs.rs/log",
+  "concepts": [
+   "logging"
+  ]
+ },
+ {
+  "id": "crates:env_logger",
+  "name": "env_logger",
+  "eco": "crates",
+  "imports": [
+   "env_logger"
+  ],
+  "category": "Logging",
+  "what": "Logger configured with the RUST_LOG variable.",
+  "docs": "https://docs.rs/env_logger",
+  "concepts": [
+   "logging",
+   "env"
+  ]
+ },
+ {
+  "id": "crates:rayon",
+  "name": "Rayon",
+  "eco": "crates",
+  "imports": [
+   "rayon"
+  ],
+  "category": "Concurrency",
+  "what": "Data parallelism by turning iterators into parallel ones.",
+  "docs": "https://docs.rs/rayon",
+  "concepts": [
+   "threads"
+  ]
+ },
+ {
+  "id": "crates:crossbeam",
+  "name": "crossbeam",
+  "eco": "crates",
+  "imports": [
+   "crossbeam",
+   "crossbeam_channel"
+  ],
+  "category": "Concurrency",
+  "what": "Channels and concurrent data structures.",
+  "docs": "https://docs.rs/crossbeam",
+  "concepts": [
+   "channels",
+   "threads"
+  ]
+ },
+ {
+  "id": "crates:diesel",
+  "name": "Diesel",
+  "eco": "crates",
+  "imports": [
+   "diesel"
+  ],
+  "category": "ORM",
+  "what": "Type-safe ORM and query builder for Rust.",
+  "docs": "https://docs.rs/diesel",
+  "concepts": [
+   "orm",
+   "sql",
+   "migrations"
+  ]
+ },
+ {
+  "id": "crates:sqlx",
+  "name": "SQLx",
+  "eco": "crates",
+  "imports": [
+   "sqlx"
+  ],
+  "category": "Database",
+  "what": "Async SQL toolkit with compile-time checked queries.",
+  "docs": "https://docs.rs/sqlx",
+  "concepts": [
+   "sql",
+   "connection-pooling"
+  ]
+ },
+ {
+  "id": "crates:sea-orm",
+  "name": "SeaORM",
+  "eco": "crates",
+  "imports": [
+   "sea_orm"
+  ],
+  "category": "ORM",
+  "what": "Async, dynamic ORM built on SQLx.",
+  "docs": "https://docs.rs/sea-orm",
+  "concepts": [
+   "orm",
+   "sql"
+  ]
+ },
+ {
+  "id": "crates:rand",
+  "name": "rand",
+  "eco": "crates",
+  "imports": [
+   "rand"
+  ],
+  "category": "Utility",
+  "what": "Random number generation.",
+  "docs": "https://docs.rs/rand",
+  "concepts": []
+ },
+ {
+  "id": "crates:regex",
+  "name": "regex",
+  "eco": "crates",
+  "imports": [
+   "regex"
+  ],
+  "category": "Utility",
+  "what": "Fast regular expressions.",
+  "docs": "https://docs.rs/regex",
+  "concepts": [
+   "regex"
+  ]
+ },
+ {
+  "id": "crates:chrono",
+  "name": "chrono",
+  "eco": "crates",
+  "imports": [
+   "chrono"
+  ],
+  "category": "Utility",
+  "what": "Dates and times.",
+  "docs": "https://docs.rs/chrono",
+  "concepts": []
+ },
+ {
+  "id": "crates:time",
+  "name": "time",
+  "eco": "crates",
+  "imports": [
+   "time"
+  ],
+  "category": "Utility",
+  "what": "Date and time library.",
+  "docs": "https://docs.rs/time",
+  "concepts": []
+ },
+ {
+  "id": "crates:uuid",
+  "name": "uuid",
+  "eco": "crates",
+  "imports": [
+   "uuid"
+  ],
+  "category": "Utility",
+  "what": "Generates and parses UUIDs.",
+  "docs": "https://docs.rs/uuid",
+  "concepts": []
+ },
+ {
+  "id": "crates:tonic",
+  "name": "tonic",
+  "eco": "crates",
+  "imports": [
+   "tonic"
+  ],
+  "category": "RPC",
+  "what": "gRPC client and server implementation.",
+  "docs": "https://docs.rs/tonic",
+  "concepts": [
+   "grpc",
+   "network"
+  ]
+ },
+ {
+  "id": "crates:prost",
+  "name": "prost",
+  "eco": "crates",
+  "imports": [
+   "prost"
+  ],
+  "category": "Serialization",
+  "what": "Protocol Buffers implementation for Rust.",
+  "docs": "https://docs.rs/prost",
+  "concepts": [
+   "serialization"
+  ]
+ },
+ {
+  "id": "crates:wasm-bindgen",
+  "name": "wasm-bindgen",
+  "eco": "crates",
+  "imports": [
+   "wasm_bindgen"
+  ],
+  "category": "WebAssembly",
+  "what": "Bridges Rust and JavaScript in WebAssembly builds.",
+  "docs": "https://docs.rs/wasm-bindgen",
+  "concepts": []
+ },
+ {
+  "id": "crates:bevy",
+  "name": "Bevy",
+  "eco": "crates",
+  "imports": [
+   "bevy"
+  ],
+  "category": "Game engine",
+  "what": "Data-driven game engine using an entity component system.",
+  "docs": "https://docs.rs/bevy",
+  "concepts": [
+   "game-loop"
+  ]
+ },
+ {
+  "id": "crates:tower",
+  "name": "tower",
+  "eco": "crates",
+  "imports": [
+   "tower"
+  ],
+  "category": "Middleware",
+  "what": "Modular service and middleware abstractions.",
+  "docs": "https://docs.rs/tower",
+  "concepts": [
+   "middleware"
+  ]
+ },
+ {
+  "id": "crates:futures",
+  "name": "futures",
+  "eco": "crates",
+  "imports": [
+   "futures"
+  ],
+  "category": "Async",
+  "what": "Core future and stream utilities.",
+  "docs": "https://docs.rs/futures",
+  "concepts": [
+   "futures",
+   "async",
+   "streams"
+  ]
+ },
+ {
+  "id": "crates:async-std",
+  "name": "async-std",
+  "eco": "crates",
+  "imports": [
+   "async_std"
+  ],
+  "category": "Async runtime",
+  "what": "Async version of the standard library.",
+  "docs": "https://docs.rs/async-std",
+  "concepts": [
+   "async",
+   "futures"
+  ]
+ },
+ {
+  "id": "crates:itertools",
+  "name": "itertools",
+  "eco": "crates",
+  "imports": [
+   "itertools"
+  ],
+  "category": "Utility",
+  "what": "Extra iterator adaptors.",
+  "docs": "https://docs.rs/itertools",
+  "concepts": []
+ },
+ {
+  "id": "crates:once_cell",
+  "name": "once_cell",
+  "eco": "crates",
+  "imports": [
+   "once_cell"
+  ],
+  "category": "Utility",
+  "what": "Lazy and one-time initialized values.",
+  "docs": "https://docs.rs/once_cell",
+  "concepts": []
+ },
+ {
+  "id": "crates:lazy_static",
+  "name": "lazy_static",
+  "eco": "crates",
+  "imports": [
+   "lazy_static"
+  ],
+  "category": "Utility",
+  "what": "Macro for lazily evaluated statics.",
+  "docs": "https://docs.rs/lazy_static",
+  "concepts": []
+ },
+ {
+  "id": "crates:bytes",
+  "name": "bytes",
+  "eco": "crates",
+  "imports": [
+   "bytes"
+  ],
+  "category": "Utility",
+  "what": "Efficient byte buffer types for networking.",
+  "docs": "https://docs.rs/bytes",
+  "concepts": [
+   "streams"
+  ]
+ },
+ {
+  "id": "crates:tokio-tungstenite",
+  "name": "tokio-tungstenite",
+  "eco": "crates",
+  "imports": [
+   "tokio_tungstenite"
+  ],
+  "category": "Websockets",
+  "what": "Async WebSocket client and server.",
+  "docs": "https://docs.rs/tokio-tungstenite",
+  "concepts": [
+   "websockets"
+  ]
+ },
+ {
+  "id": "crates:tungstenite",
+  "name": "tungstenite",
+  "eco": "crates",
+  "imports": [
+   "tungstenite"
+  ],
+  "category": "Websockets",
+  "what": "WebSocket protocol implementation.",
+  "docs": "https://docs.rs/tungstenite",
+  "concepts": [
+   "websockets"
+  ]
+ },
+ {
+  "id": "crates:redis",
+  "name": "redis-rs",
+  "eco": "crates",
+  "imports": [
+   "redis"
+  ],
+  "category": "Database",
+  "what": "Redis client for Rust.",
+  "docs": "https://docs.rs/redis",
+  "concepts": [
+   "caching"
+  ]
+ },
+ {
+  "id": "crates:mongodb",
+  "name": "mongodb",
+  "eco": "crates",
+  "imports": [
+   "mongodb"
+  ],
+  "category": "Database",
+  "what": "Official MongoDB driver for Rust.",
+  "docs": "https://docs.rs/mongodb",
+  "concepts": []
+ },
+ {
+  "id": "crates:rusqlite",
+  "name": "rusqlite",
+  "eco": "crates",
+  "imports": [
+   "rusqlite"
+  ],
+  "category": "Database",
+  "what": "Ergonomic SQLite bindings.",
+  "docs": "https://docs.rs/rusqlite",
+  "concepts": [
+   "sql"
+  ]
+ },
+ {
+  "id": "crates:jsonwebtoken",
+  "name": "jsonwebtoken",
+  "eco": "crates",
+  "imports": [
+   "jsonwebtoken"
+  ],
+  "category": "Authentication",
+  "what": "Create and validate JWTs.",
+  "docs": "https://docs.rs/jsonwebtoken",
+  "concepts": [
+   "jwt"
+  ]
+ },
+ {
+  "id": "crates:argon2",
+  "name": "argon2",
+  "eco": "crates",
+  "imports": [
+   "argon2"
+  ],
+  "category": "Security",
+  "what": "Argon2 password hashing.",
+  "docs": "https://docs.rs/argon2",
+  "concepts": [
+   "password-hashing",
+   "crypto"
+  ]
+ },
+ {
+  "id": "crates:sha2",
+  "name": "sha2",
+  "eco": "crates",
+  "imports": [
+   "sha2"
+  ],
+  "category": "Security",
+  "what": "SHA-2 hash functions.",
+  "docs": "https://docs.rs/sha2",
+  "concepts": [
+   "crypto"
+  ]
+ },
+ {
+  "id": "crates:tempfile",
+  "name": "tempfile",
+  "eco": "crates",
+  "imports": [
+   "tempfile"
+  ],
+  "category": "Testing",
+  "what": "Temporary files and directories.",
+  "docs": "https://docs.rs/tempfile",
+  "concepts": [
+   "fs",
+   "testing"
+  ]
+ },
+ {
+  "id": "crates:criterion",
+  "name": "Criterion",
+  "eco": "crates",
+  "imports": [
+   "criterion"
+  ],
+  "category": "Testing",
+  "what": "Statistics-driven benchmarking.",
+  "docs": "https://docs.rs/criterion",
+  "concepts": [
+   "testing"
+  ]
+ },
+ {
+  "id": "crates:proptest",
+  "name": "proptest",
+  "eco": "crates",
+  "imports": [
+   "proptest"
+  ],
+  "category": "Testing",
+  "what": "Property-based testing.",
+  "docs": "https://docs.rs/proptest",
+  "concepts": [
+   "testing"
+  ]
+ },
+ {
+  "id": "crates:mockall",
+  "name": "mockall",
+  "eco": "crates",
+  "imports": [
+   "mockall"
+  ],
+  "category": "Testing",
+  "what": "Mock object library.",
+  "docs": "https://docs.rs/mockall",
+  "concepts": [
+   "mocking"
+  ]
+ },
+ {
+  "id": "crates:tauri",
+  "name": "Tauri",
+  "eco": "crates",
+  "imports": [
+   "tauri"
+  ],
+  "category": "UI framework",
+  "what": "Desktop apps with a web frontend and Rust backend.",
+  "docs": "https://docs.rs/tauri",
+  "concepts": [
+   "components"
+  ]
+ },
+ {
+  "id": "crates:yew",
+  "name": "Yew",
+  "eco": "crates",
+  "imports": [
+   "yew"
+  ],
+  "category": "UI framework",
+  "what": "Rust and WebAssembly frontend framework.",
+  "docs": "https://docs.rs/yew",
+  "concepts": [
+   "components",
+   "reactivity"
+  ]
+ },
+ {
+  "id": "crates:leptos",
+  "name": "Leptos",
+  "eco": "crates",
+  "imports": [
+   "leptos"
+  ],
+  "category": "UI framework",
+  "what": "Full-stack reactive web framework.",
+  "docs": "https://docs.rs/leptos",
+  "concepts": [
+   "reactivity",
+   "components"
+  ]
+ },
+ {
+  "id": "crates:ratatui",
+  "name": "ratatui",
+  "eco": "crates",
+  "imports": [
+   "ratatui"
+  ],
+  "category": "UI framework",
+  "what": "Terminal user interface library.",
+  "docs": "https://docs.rs/ratatui",
+  "concepts": [
+   "cli"
+  ]
+ },
+ {
+  "id": "crates:egui",
+  "name": "egui",
+  "eco": "crates",
+  "imports": [
+   "egui"
+  ],
+  "category": "UI framework",
+  "what": "Immediate mode GUI library.",
+  "docs": "https://docs.rs/egui",
+  "concepts": [
+   "components"
+  ]
+ },
+ {
+  "id": "crates:nom",
+  "name": "nom",
+  "eco": "crates",
+  "imports": [
+   "nom"
+  ],
+  "category": "Parsing",
+  "what": "Parser combinator library.",
+  "docs": "https://docs.rs/nom",
+  "concepts": [
+   "parsing"
+  ]
+ },
+ {
+  "id": "crates:syn",
+  "name": "syn",
+  "eco": "crates",
+  "imports": [
+   "syn"
+  ],
+  "category": "Parsing",
+  "what": "Parser for Rust source used in procedural macros.",
+  "docs": "https://docs.rs/syn",
+  "concepts": [
+   "ast",
+   "parsing"
+  ]
+ },
+ {
+  "id": "crates:quote",
+  "name": "quote",
+  "eco": "crates",
+  "imports": [
+   "quote"
+  ],
+  "category": "Parsing",
+  "what": "Quasi-quoting for generating Rust code.",
+  "docs": "https://docs.rs/quote",
+  "concepts": [
+   "ast"
+  ]
+ },
+ {
+  "id": "crates:image",
+  "name": "image",
+  "eco": "crates",
+  "imports": [
+   "image"
+  ],
+  "category": "Image processing",
+  "what": "Image encoding, decoding and basic processing.",
+  "docs": "https://docs.rs/image",
+  "concepts": [
+   "image-processing"
+  ]
+ },
+ {
+  "id": "crates:ndarray",
+  "name": "ndarray",
+  "eco": "crates",
+  "imports": [
+   "ndarray"
+  ],
+  "category": "Numerics",
+  "what": "N-dimensional arrays.",
+  "docs": "https://docs.rs/ndarray",
+  "concepts": []
+ },
+ {
+  "id": "crates:toml",
+  "name": "toml",
+  "eco": "crates",
+  "imports": [
+   "toml"
+  ],
+  "category": "Serialization",
+  "what": "TOML parser and serializer.",
+  "docs": "https://docs.rs/toml",
+  "concepts": [
+   "serialization"
+  ]
+ },
+ {
+  "id": "crates:config",
+  "name": "config",
+  "eco": "crates",
+  "imports": [
+   "config"
+  ],
+  "category": "Configuration",
+  "what": "Layered configuration from files and environment.",
+  "docs": "https://docs.rs/config",
+  "concepts": [
+   "env"
+  ]
+ },
+ {
+  "id": "crates:dashmap",
+  "name": "dashmap",
+  "eco": "crates",
+  "imports": [
+   "dashmap"
+  ],
+  "category": "Concurrency",
+  "what": "Concurrent hash map.",
+  "docs": "https://docs.rs/dashmap",
+  "concepts": [
+   "mutex"
+  ]
+ },
+ {
+  "id": "crates:parking_lot",
+  "name": "parking_lot",
+  "eco": "crates",
+  "imports": [
+   "parking_lot"
+  ],
+  "category": "Concurrency",
+  "what": "Faster mutexes and locks.",
+  "docs": "https://docs.rs/parking_lot",
+  "concepts": [
+   "mutex"
+  ]
+ },
+ {
+  "id": "maven:java.util",
+  "name": "java.util",
+  "eco": "maven",
+  "imports": [
+   "java.util"
+  ],
+  "category": "Standard library",
+  "what": "Collections, dates helpers, Optional and other core utilities.",
+  "docs": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/package-summary.html",
+  "concepts": []
+ },
+ {
+  "id": "maven:java.util.concurrent",
+  "name": "java.util.concurrent",
+  "eco": "maven",
+  "imports": [
+   "java.util.concurrent"
+  ],
+  "category": "Standard library",
+  "what": "Executors, futures, concurrent collections and locks.",
+  "docs": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/package-summary.html",
+  "concepts": [
+   "threads",
+   "futures",
+   "mutex"
+  ]
+ },
+ {
+  "id": "maven:java.util.stream",
+  "name": "java.util.stream",
+  "eco": "maven",
+  "imports": [
+   "java.util.stream"
+  ],
+  "category": "Standard library",
+  "what": "Functional style stream pipelines over collections.",
+  "docs": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/stream/package-summary.html",
+  "concepts": [
+   "streams"
+  ]
+ },
+ {
+  "id": "maven:java.io",
+  "name": "java.io",
+  "eco": "maven",
+  "imports": [
+   "java.io"
+  ],
+  "category": "Standard library",
+  "what": "Classic stream based file and data input and output.",
+  "docs": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/io/package-summary.html",
+  "concepts": [
+   "streams",
+   "fs"
+  ]
+ },
+ {
+  "id": "maven:java.nio",
+  "name": "java.nio",
+  "eco": "maven",
+  "imports": [
+   "java.nio"
+  ],
+  "category": "Standard library",
+  "what": "Buffers, channels and the Files API for fast I/O.",
+  "docs": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/nio/package-summary.html",
+  "concepts": [
+   "fs",
+   "streams"
+  ]
+ },
+ {
+  "id": "maven:java.net.http",
+  "name": "java.net.http",
+  "eco": "maven",
+  "imports": [
+   "java.net.http"
+  ],
+  "category": "HTTP client",
+  "what": "The built-in HTTP client, supporting HTTP/2 and async calls.",
+  "docs": "https://docs.oracle.com/en/java/javase/21/docs/api/java.net.http/java/net/http/package-summary.html",
+  "concepts": [
+   "http-client"
+  ]
+ },
+ {
+  "id": "maven:java.sql",
+  "name": "java.sql",
+  "eco": "maven",
+  "imports": [
+   "java.sql"
+  ],
+  "category": "Standard library",
+  "what": "JDBC, the standard Java API for talking to SQL databases.",
+  "docs": "https://docs.oracle.com/en/java/javase/21/docs/api/java.sql/java/sql/package-summary.html",
+  "concepts": [
+   "sql"
+  ]
+ },
+ {
+  "id": "maven:java.time",
+  "name": "java.time",
+  "eco": "maven",
+  "imports": [
+   "java.time"
+  ],
+  "category": "Standard library",
+  "what": "Modern date and time API.",
+  "docs": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/time/package-summary.html",
+  "concepts": []
+ },
+ {
+  "id": "maven:java.net",
+  "name": "java.net",
+  "eco": "maven",
+  "imports": [
+   "java.net"
+  ],
+  "category": "Standard library",
+  "what": "Sockets, URLs and networking primitives.",
+  "docs": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/net/package-summary.html",
+  "concepts": [
+   "network"
+  ]
+ },
+ {
+  "id": "maven:java.security",
+  "name": "java.security",
+  "eco": "maven",
+  "imports": [
+   "java.security"
+  ],
+  "category": "Standard library",
+  "what": "Security providers, keys, signatures and digests.",
+  "docs": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/security/package-summary.html",
+  "concepts": [
+   "crypto"
+  ]
+ },
+ {
+  "id": "maven:java.util.regex",
+  "name": "java.util.regex",
+  "eco": "maven",
+  "imports": [
+   "java.util.regex"
+  ],
+  "category": "Standard library",
+  "what": "Regular expression matching.",
+  "docs": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/regex/package-summary.html",
+  "concepts": [
+   "regex"
+  ]
+ },
+ {
+  "id": "maven:java.util.logging",
+  "name": "java.util.logging",
+  "eco": "maven",
+  "imports": [
+   "java.util.logging"
+  ],
+  "category": "Logging",
+  "what": "The JDK's built-in logging framework.",
+  "docs": "https://docs.oracle.com/en/java/javase/21/docs/api/java.logging/java/util/logging/package-summary.html",
+  "concepts": [
+   "logging"
+  ]
+ },
+ {
+  "id": "maven:javax.crypto",
+  "name": "javax.crypto",
+  "eco": "maven",
+  "imports": [
+   "javax.crypto"
+  ],
+  "category": "Standard library",
+  "what": "Encryption and message authentication.",
+  "docs": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/javax/crypto/package-summary.html",
+  "concepts": [
+   "crypto"
+  ]
+ },
+ {
+  "id": "maven:javax.swing",
+  "name": "Swing",
+  "eco": "maven",
+  "imports": [
+   "javax.swing"
+  ],
+  "category": "UI framework",
+  "what": "Legacy desktop GUI toolkit bundled with Java.",
+  "docs": "https://docs.oracle.com/en/java/javase/21/docs/api/java.desktop/javax/swing/package-summary.html",
+  "concepts": [
+   "components"
+  ]
+ },
+ {
+  "id": "maven:javafx",
+  "name": "JavaFX",
+  "eco": "maven",
+  "imports": [
+   "javafx"
+  ],
+  "category": "UI framework",
+  "what": "Modern Java desktop GUI toolkit.",
+  "docs": "https://openjfx.io",
+  "concepts": [
+   "components"
+  ]
+ },
+ {
+  "id": "maven:org.springframework.boot",
+  "name": "Spring Boot",
+  "eco": "maven",
+  "imports": [
+   "org.springframework.boot"
+  ],
+  "category": "Web framework",
+  "what": "Opinionated Spring setup with auto-configuration, the standard way to build Java services.",
+  "docs": "https://spring.io/projects/spring-boot",
+  "concepts": [
+   "dependency-injection",
+   "server",
+   "rest"
+  ]
+ },
+ {
+  "id": "maven:org.springframework.web",
+  "name": "Spring MVC",
+  "eco": "maven",
+  "imports": [
+   "org.springframework.web"
+  ],
+  "category": "Web framework",
+  "what": "Spring's web layer with controllers and request mapping.",
+  "docs": "https://docs.spring.io/spring-framework/reference/web/webmvc.html",
+  "concepts": [
+   "routing",
+   "rest",
+   "middleware"
+  ]
+ },
+ {
+  "id": "maven:org.springframework.data.jpa",
+  "name": "Spring Data JPA",
+  "eco": "maven",
+  "imports": [
+   "org.springframework.data.jpa"
+  ],
+  "category": "ORM",
+  "what": "Repository abstraction over JPA that removes most database boilerplate.",
+  "docs": "https://spring.io/projects/spring-data-jpa",
+  "concepts": [
+   "orm",
+   "sql"
+  ]
+ },
+ {
+  "id": "maven:org.springframework.security",
+  "name": "Spring Security",
+  "eco": "maven",
+  "imports": [
+   "org.springframework.security"
+  ],
+  "category": "Security",
+  "what": "Authentication and authorization for Spring apps.",
+  "docs": "https://spring.io/projects/spring-security",
+  "concepts": [
+   "jwt",
+   "oauth",
+   "sessions",
+   "password-hashing"
+  ]
+ },
+ {
+  "id": "maven:org.springframework.webflux",
+  "name": "Spring WebFlux",
+  "eco": "maven",
+  "imports": [
+   "org.springframework.web.reactive"
+  ],
+  "category": "Web framework",
+  "what": "Reactive, non-blocking web stack for Spring.",
+  "docs": "https://docs.spring.io/spring-framework/reference/web/webflux.html",
+  "concepts": [
+   "async",
+   "streams",
+   "server"
+  ]
+ },
+ {
+  "id": "maven:org.springframework.cloud",
+  "name": "Spring Cloud",
+  "eco": "maven",
+  "imports": [
+   "org.springframework.cloud"
+  ],
+  "category": "Infrastructure",
+  "what": "Tools for building distributed Spring microservices.",
+  "docs": "https://spring.io/projects/spring-cloud",
+  "concepts": []
+ },
+ {
+  "id": "maven:org.springframework.kafka",
+  "name": "Spring for Apache Kafka",
+  "eco": "maven",
+  "imports": [
+   "org.springframework.kafka"
+  ],
+  "category": "Messaging",
+  "what": "Kafka integration for Spring.",
+  "docs": "https://spring.io/projects/spring-kafka",
+  "concepts": [
+   "pub-sub",
+   "queues"
+  ]
+ },
+ {
+  "id": "maven:org.springframework.test",
+  "name": "Spring Test",
+  "eco": "maven",
+  "imports": [
+   "org.springframework.test"
+  ],
+  "category": "Testing",
+  "what": "Test support for Spring applications.",
+  "docs": "https://docs.spring.io/spring-framework/reference/testing.html",
+  "concepts": [
+   "testing",
+   "unit-testing"
+  ]
+ },
+ {
+  "id": "maven:org.springframework",
+  "name": "Spring Framework",
+  "eco": "maven",
+  "imports": [
+   "org.springframework"
+  ],
+  "category": "Web framework",
+  "what": "Core dependency injection container and utilities behind the Spring ecosystem.",
+  "docs": "https://spring.io/projects/spring-framework",
+  "concepts": [
+   "dependency-injection"
+  ]
+ },
+ {
+  "id": "maven:org.hibernate",
+  "name": "Hibernate",
+  "eco": "maven",
+  "imports": [
+   "org.hibernate"
+  ],
+  "category": "ORM",
+  "what": "The classic Java ORM and JPA implementation.",
+  "docs": "https://hibernate.org/orm/",
+  "concepts": [
+   "orm",
+   "sql"
+  ]
+ },
+ {
+  "id": "maven:jakarta.persistence",
+  "name": "Jakarta Persistence",
+  "eco": "maven",
+  "imports": [
+   "jakarta.persistence",
+   "javax.persistence"
+  ],
+  "category": "ORM",
+  "what": "The JPA annotations and API for mapping classes to tables.",
+  "docs": "https://jakarta.ee/specifications/persistence/",
+  "concepts": [
+   "orm",
+   "annotations"
+  ]
+ },
+ {
+  "id": "maven:jakarta.servlet",
+  "name": "Jakarta Servlet",
+  "eco": "maven",
+  "imports": [
+   "jakarta.servlet",
+   "javax.servlet"
+  ],
+  "category": "Web framework",
+  "what": "Servlet API, the base for Java web containers.",
+  "docs": "https://jakarta.ee/specifications/servlet/",
+  "concepts": [
+   "server"
+  ]
+ },
+ {
+  "id": "maven:jakarta.ws.rs",
+  "name": "Jakarta REST",
+  "eco": "maven",
+  "imports": [
+   "jakarta.ws.rs",
+   "javax.ws.rs"
+  ],
+  "category": "Web framework",
+  "what": "JAX-RS API for building REST services.",
+  "docs": "https://jakarta.ee/specifications/restful-ws/",
+  "concepts": [
+   "rest",
+   "routing"
+  ]
+ },
+ {
+  "id": "maven:jakarta.validation",
+  "name": "Jakarta Validation",
+  "eco": "maven",
+  "imports": [
+   "jakarta.validation",
+   "javax.validation"
+  ],
+  "category": "Validation",
+  "what": "Bean Validation annotations such as @NotNull.",
+  "docs": "https://jakarta.ee/specifications/bean-validation/",
+  "concepts": [
+   "schema-validation",
+   "annotations"
+  ]
+ },
+ {
+  "id": "maven:org.junit",
+  "name": "JUnit",
+  "eco": "maven",
+  "imports": [
+   "org.junit"
+  ],
+  "category": "Testing",
+  "what": "Standard Java unit testing framework.",
+  "docs": "https://junit.org/junit5/",
+  "concepts": [
+   "unit-testing",
+   "testing"
+  ]
+ },
+ {
+  "id": "maven:org.mockito",
+  "name": "Mockito",
+  "eco": "maven",
+  "imports": [
+   "org.mockito"
+  ],
+  "category": "Testing",
+  "what": "Mocking framework for Java tests.",
+  "docs": "https://site.mockito.org",
+  "concepts": [
+   "mocking",
+   "testing"
+  ]
+ },
+ {
+  "id": "maven:org.assertj",
+  "name": "AssertJ",
+  "eco": "maven",
+  "imports": [
+   "org.assertj"
+  ],
+  "category": "Testing",
+  "what": "Fluent assertions for tests.",
+  "docs": "https://assertj.github.io/doc/",
+  "concepts": [
+   "testing"
+  ]
+ },
+ {
+  "id": "maven:org.testng",
+  "name": "TestNG",
+  "eco": "maven",
+  "imports": [
+   "org.testng"
+  ],
+  "category": "Testing",
+  "what": "Testing framework with grouping and parallel runs.",
+  "docs": "https://testng.org",
+  "concepts": [
+   "testing",
+   "unit-testing"
+  ]
+ },
+ {
+  "id": "maven:org.hamcrest",
+  "name": "Hamcrest",
+  "eco": "maven",
+  "imports": [
+   "org.hamcrest"
+  ],
+  "category": "Testing",
+  "what": "Matcher library used in assertions.",
+  "docs": "https://hamcrest.org/JavaHamcrest/",
+  "concepts": [
+   "testing"
+  ]
+ },
+ {
+  "id": "maven:org.testcontainers",
+  "name": "Testcontainers",
+  "eco": "maven",
+  "imports": [
+   "org.testcontainers"
+  ],
+  "category": "Testing",
+  "what": "Runs throwaway Docker containers for integration tests.",
+  "docs": "https://testcontainers.com",
+  "concepts": [
+   "testing"
+  ]
+ },
+ {
+  "id": "maven:com.fasterxml.jackson",
+  "name": "Jackson",
+  "eco": "maven",
+  "imports": [
+   "com.fasterxml.jackson"
+  ],
+  "category": "Serialization",
+  "what": "The most common JSON library for Java.",
+  "docs": "https://github.com/FasterXML/jackson",
+  "concepts": [
+   "json",
+   "serialization"
+  ]
+ },
+ {
+  "id": "maven:com.google.gson",
+  "name": "Gson",
+  "eco": "maven",
+  "imports": [
+   "com.google.gson"
+  ],
+  "category": "Serialization",
+  "what": "Google's JSON library for Java objects.",
+  "docs": "https://github.com/google/gson",
+  "concepts": [
+   "json",
+   "serialization"
+  ]
+ },
+ {
+  "id": "maven:lombok",
+  "name": "Lombok",
+  "eco": "maven",
+  "imports": [
+   "lombok"
+  ],
+  "category": "Code generation",
+  "what": "Generates getters, builders and boilerplate through annotations.",
+  "docs": "https://projectlombok.org",
+  "concepts": [
+   "annotations"
+  ]
+ },
+ {
+  "id": "maven:com.google.common",
+  "name": "Guava",
+  "eco": "maven",
+  "imports": [
+   "com.google.common"
+  ],
+  "category": "Utility",
+  "what": "Google's core libraries for collections, caching and utilities.",
+  "docs": "https://github.com/google/guava",
+  "concepts": [
+   "caching"
+  ]
+ },
+ {
+  "id": "maven:org.apache.commons",
+  "name": "Apache Commons",
+  "eco": "maven",
+  "imports": [
+   "org.apache.commons"
+  ],
+  "category": "Utility",
+  "what": "Collection of reusable utility libraries such as lang, io and collections.",
+  "docs": "https://commons.apache.org",
+  "concepts": []
+ },
+ {
+  "id": "maven:org.slf4j",
+  "name": "SLF4J",
+  "eco": "maven",
+  "imports": [
+   "org.slf4j"
+  ],
+  "category": "Logging",
+  "what": "Logging facade used by most Java libraries.",
+  "docs": "https://www.slf4j.org",
+  "concepts": [
+   "logging"
+  ]
+ },
+ {
+  "id": "maven:ch.qos.logback",
+  "name": "Logback",
+  "eco": "maven",
+  "imports": [
+   "ch.qos.logback"
+  ],
+  "category": "Logging",
+  "what": "Popular logging backend for SLF4J.",
+  "docs": "https://logback.qos.ch",
+  "concepts": [
+   "logging"
+  ]
+ },
+ {
+  "id": "maven:org.apache.logging.log4j",
+  "name": "Log4j",
+  "eco": "maven",
+  "imports": [
+   "org.apache.logging.log4j",
+   "org.apache.log4j"
+  ],
+  "category": "Logging",
+  "what": "Apache logging framework.",
+  "docs": "https://logging.apache.org/log4j/2.x/",
+  "concepts": [
+   "logging"
+  ]
+ },
+ {
+  "id": "maven:io.netty",
+  "name": "Netty",
+  "eco": "maven",
+  "imports": [
+   "io.netty"
+  ],
+  "category": "Network",
+  "what": "Asynchronous event-driven network framework.",
+  "docs": "https://netty.io",
+  "concepts": [
+   "network",
+   "async",
+   "server"
+  ]
+ },
+ {
+  "id": "maven:io.vertx",
+  "name": "Vert.x",
+  "eco": "maven",
+  "imports": [
+   "io.vertx"
+  ],
+  "category": "Web framework",
+  "what": "Reactive toolkit for building event-driven applications on the JVM.",
+  "docs": "https://vertx.io",
+  "concepts": [
+   "async",
+   "server",
+   "events"
+  ]
+ },
+ {
+  "id": "maven:io.micronaut",
+  "name": "Micronaut",
+  "eco": "maven",
+  "imports": [
+   "io.micronaut"
+  ],
+  "category": "Web framework",
+  "what": "JVM framework with compile-time dependency injection.",
+  "docs": "https://micronaut.io",
+  "concepts": [
+   "dependency-injection",
+   "server"
+  ]
+ },
+ {
+  "id": "maven:io.quarkus",
+  "name": "Quarkus",
+  "eco": "maven",
+  "imports": [
+   "io.quarkus"
+  ],
+  "category": "Web framework",
+  "what": "Kubernetes-native Java framework with fast startup.",
+  "docs": "https://quarkus.io",
+  "concepts": [
+   "server",
+   "dependency-injection"
+  ]
+ },
+ {
+  "id": "maven:retrofit2",
+  "name": "Retrofit",
+  "eco": "maven",
+  "imports": [
+   "retrofit2"
+  ],
+  "category": "HTTP client",
+  "what": "Type-safe REST client for Java and Android.",
+  "docs": "https://square.github.io/retrofit/",
+  "concepts": [
+   "http-client",
+   "rest"
+  ]
+ },
+ {
+  "id": "maven:okhttp3",
+  "name": "OkHttp",
+  "eco": "maven",
+  "imports": [
+   "okhttp3"
+  ],
+  "category": "HTTP client",
+  "what": "Efficient HTTP client used across Java and Android.",
+  "docs": "https://square.github.io/okhttp/",
+  "concepts": [
+   "http-client"
+  ]
+ },
+ {
+  "id": "maven:io.reactivex",
+  "name": "RxJava",
+  "eco": "maven",
+  "imports": [
+   "io.reactivex",
+   "io.reactivex.rxjava3"
+  ],
+  "category": "Async",
+  "what": "Reactive extensions for composing asynchronous streams.",
+  "docs": "https://github.com/ReactiveX/RxJava",
+  "concepts": [
+   "async",
+   "streams",
+   "observer"
+  ]
+ },
+ {
+  "id": "maven:reactor.core",
+  "name": "Project Reactor",
+  "eco": "maven",
+  "imports": [
+   "reactor.core"
+  ],
+  "category": "Async",
+  "what": "Reactive streams library used by Spring WebFlux.",
+  "docs": "https://projectreactor.io",
+  "concepts": [
+   "async",
+   "streams"
+  ]
+ },
+ {
+  "id": "maven:org.apache.kafka",
+  "name": "Kafka clients",
+  "eco": "maven",
+  "imports": [
+   "org.apache.kafka"
+  ],
+  "category": "Messaging",
+  "what": "Java client for producing and consuming Kafka messages.",
+  "docs": "https://kafka.apache.org/documentation/",
+  "concepts": [
+   "pub-sub",
+   "queues",
+   "streams"
+  ]
+ },
+ {
+  "id": "maven:com.rabbitmq",
+  "name": "RabbitMQ client",
+  "eco": "maven",
+  "imports": [
+   "com.rabbitmq"
+  ],
+  "category": "Messaging",
+  "what": "Java client for RabbitMQ.",
+  "docs": "https://www.rabbitmq.com/client-libraries/java-api-guide",
+  "concepts": [
+   "queues",
+   "pub-sub"
+  ]
+ },
+ {
+  "id": "maven:org.apache.tomcat",
+  "name": "Apache Tomcat",
+  "eco": "maven",
+  "imports": [
+   "org.apache.catalina",
+   "org.apache.tomcat"
+  ],
+  "category": "Server",
+  "what": "Servlet container and web server.",
+  "docs": "https://tomcat.apache.org",
+  "concepts": [
+   "server"
+  ]
+ },
+ {
+  "id": "maven:org.eclipse.jetty",
+  "name": "Jetty",
+  "eco": "maven",
+  "imports": [
+   "org.eclipse.jetty"
+  ],
+  "category": "Server",
+  "what": "Embeddable HTTP server and servlet container.",
+  "docs": "https://jetty.org",
+  "concepts": [
+   "server"
+  ]
+ },
+ {
+  "id": "maven:org.apache.http",
+  "name": "Apache HttpClient",
+  "eco": "maven",
+  "imports": [
+   "org.apache.http",
+   "org.apache.hc"
+  ],
+  "category": "HTTP client",
+  "what": "Apache's HTTP client library.",
+  "docs": "https://hc.apache.org",
+  "concepts": [
+   "http-client"
+  ]
+ },
+ {
+  "id": "maven:org.mybatis",
+  "name": "MyBatis",
+  "eco": "maven",
+  "imports": [
+   "org.apache.ibatis",
+   "org.mybatis"
+  ],
+  "category": "ORM",
+  "what": "SQL mapping framework.",
+  "docs": "https://mybatis.org/mybatis-3/",
+  "concepts": [
+   "orm",
+   "sql"
+  ]
+ },
+ {
+  "id": "maven:org.jooq",
+  "name": "jOOQ",
+  "eco": "maven",
+  "imports": [
+   "org.jooq"
+  ],
+  "category": "ORM",
+  "what": "Type-safe SQL query builder generated from your schema.",
+  "docs": "https://www.jooq.org",
+  "concepts": [
+   "sql",
+   "orm"
+  ]
+ },
+ {
+  "id": "maven:com.zaxxer.hikari",
+  "name": "HikariCP",
+  "eco": "maven",
+  "imports": [
+   "com.zaxxer.hikari"
+  ],
+  "category": "Database",
+  "what": "Fast JDBC connection pool.",
+  "docs": "https://github.com/brettwooldridge/HikariCP",
+  "concepts": [
+   "connection-pooling"
+  ]
+ },
+ {
+  "id": "maven:org.flywaydb",
+  "name": "Flyway",
+  "eco": "maven",
+  "imports": [
+   "org.flywaydb"
+  ],
+  "category": "Migrations",
+  "what": "Database migration tool.",
+  "docs": "https://flywaydb.org",
+  "concepts": [
+   "migrations"
+  ]
+ },
+ {
+  "id": "maven:liquibase",
+  "name": "Liquibase",
+  "eco": "maven",
+  "imports": [
+   "liquibase"
+  ],
+  "category": "Migrations",
+  "what": "Database change management tool.",
+  "docs": "https://www.liquibase.org",
+  "concepts": [
+   "migrations"
+  ]
+ },
+ {
+  "id": "maven:io.grpc",
+  "name": "grpc-java",
+  "eco": "maven",
+  "imports": [
+   "io.grpc"
+  ],
+  "category": "RPC",
+  "what": "Java implementation of gRPC.",
+  "docs": "https://grpc.io/docs/languages/java/",
+  "concepts": [
+   "grpc",
+   "network"
+  ]
+ },
+ {
+  "id": "maven:com.google.protobuf",
+  "name": "Protocol Buffers",
+  "eco": "maven",
+  "imports": [
+   "com.google.protobuf"
+  ],
+  "category": "Serialization",
+  "what": "Protobuf runtime for Java.",
+  "docs": "https://protobuf.dev",
+  "concepts": [
+   "serialization"
+  ]
+ },
+ {
+  "id": "maven:io.jsonwebtoken",
+  "name": "jjwt",
+  "eco": "maven",
+  "imports": [
+   "io.jsonwebtoken"
+  ],
+  "category": "Authentication",
+  "what": "Java library for JSON Web Tokens.",
+  "docs": "https://github.com/jwtk/jjwt",
+  "concepts": [
+   "jwt"
+  ]
+ },
+ {
+  "id": "maven:org.apache.spark",
+  "name": "Apache Spark",
+  "eco": "maven",
+  "imports": [
+   "org.apache.spark"
+  ],
+  "category": "Data processing",
+  "what": "Distributed data processing engine.",
+  "docs": "https://spark.apache.org/docs/latest/",
+  "concepts": [
+   "streams"
+  ]
+ },
+ {
+  "id": "maven:org.apache.hadoop",
+  "name": "Apache Hadoop",
+  "eco": "maven",
+  "imports": [
+   "org.apache.hadoop"
+  ],
+  "category": "Data processing",
+  "what": "Distributed storage and batch processing.",
+  "docs": "https://hadoop.apache.org",
+  "concepts": [
+   "fs"
+  ]
+ },
+ {
+  "id": "maven:org.apache.flink",
+  "name": "Apache Flink",
+  "eco": "maven",
+  "imports": [
+   "org.apache.flink"
+  ],
+  "category": "Data processing",
+  "what": "Stateful stream processing framework.",
+  "docs": "https://flink.apache.org",
+  "concepts": [
+   "streams"
+  ]
+ },
+ {
+  "id": "maven:org.elasticsearch",
+  "name": "Elasticsearch client",
+  "eco": "maven",
+  "imports": [
+   "org.elasticsearch",
+   "co.elastic.clients"
+  ],
+  "category": "Database",
+  "what": "Java client for Elasticsearch search engine.",
+  "docs": "https://www.elastic.co/guide/en/elasticsearch/client/java-api-client/current/index.html",
+  "concepts": []
+ },
+ {
+  "id": "maven:redis.clients.jedis",
+  "name": "Jedis",
+  "eco": "maven",
+  "imports": [
+   "redis.clients.jedis"
+  ],
+  "category": "Database",
+  "what": "Redis client for Java.",
+  "docs": "https://github.com/redis/jedis",
+  "concepts": [
+   "caching"
+  ]
+ },
+ {
+  "id": "maven:io.lettuce",
+  "name": "Lettuce",
+  "eco": "maven",
+  "imports": [
+   "io.lettuce"
+  ],
+  "category": "Database",
+  "what": "Async Redis client.",
+  "docs": "https://lettuce.io",
+  "concepts": [
+   "caching",
+   "async"
+  ]
+ },
+ {
+  "id": "maven:com.mongodb",
+  "name": "MongoDB Java driver",
+  "eco": "maven",
+  "imports": [
+   "com.mongodb"
+  ],
+  "category": "Database",
+  "what": "Official MongoDB driver for Java.",
+  "docs": "https://www.mongodb.com/docs/drivers/java/sync/current/",
+  "concepts": []
+ },
+ {
+  "id": "maven:org.mapstruct",
+  "name": "MapStruct",
+  "eco": "maven",
+  "imports": [
+   "org.mapstruct"
+  ],
+  "category": "Code generation",
+  "what": "Generates type-safe bean mappers at compile time.",
+  "docs": "https://mapstruct.org",
+  "concepts": [
+   "annotations"
+  ]
+ },
+ {
+  "id": "maven:io.swagger",
+  "name": "Swagger / OpenAPI",
+  "eco": "maven",
+  "imports": [
+   "io.swagger",
+   "io.swagger.v3"
+  ],
+  "category": "Documentation",
+  "what": "Annotations and tools for documenting REST APIs.",
+  "docs": "https://swagger.io/tools/",
+  "concepts": [
+   "rest",
+   "annotations"
+  ]
+ },
+ {
+  "id": "maven:org.openapitools",
+  "name": "OpenAPI Generator",
+  "eco": "maven",
+  "imports": [
+   "org.openapitools"
+  ],
+  "category": "Code generation",
+  "what": "Generates clients and servers from OpenAPI specs.",
+  "docs": "https://openapi-generator.tech",
+  "concepts": [
+   "rest"
+  ]
+ },
+ {
+  "id": "maven:com.auth0",
+  "name": "Auth0 java-jwt",
+  "eco": "maven",
+  "imports": [
+   "com.auth0"
+  ],
+  "category": "Authentication",
+  "what": "Auth0's JWT library for Java.",
+  "docs": "https://github.com/auth0/java-jwt",
+  "concepts": [
+   "jwt"
+  ]
+ },
+ {
+  "id": "maven:org.bouncycastle",
+  "name": "Bouncy Castle",
+  "eco": "maven",
+  "imports": [
+   "org.bouncycastle"
+  ],
+  "category": "Security",
+  "what": "Extra cryptography algorithms for Java.",
+  "docs": "https://www.bouncycastle.org/java.html",
+  "concepts": [
+   "crypto"
+  ]
+ },
+ {
+  "id": "maven:org.joda.time",
+  "name": "Joda-Time",
+  "eco": "maven",
+  "imports": [
+   "org.joda.time"
+  ],
+  "category": "Utility",
+  "what": "Date and time library predating java.time.",
+  "docs": "https://www.joda.org/joda-time/",
+  "concepts": []
+ },
+ {
+  "id": "maven:org.apache.poi",
+  "name": "Apache POI",
+  "eco": "maven",
+  "imports": [
+   "org.apache.poi"
+  ],
+  "category": "Utility",
+  "what": "Reads and writes Microsoft Office files.",
+  "docs": "https://poi.apache.org",
+  "concepts": []
+ },
+ {
+  "id": "maven:org.jsoup",
+  "name": "jsoup",
+  "eco": "maven",
+  "imports": [
+   "org.jsoup"
+  ],
+  "category": "Parsing",
+  "what": "HTML parser and scraper.",
+  "docs": "https://jsoup.org",
+  "concepts": [
+   "parsing"
+  ]
+ },
+ {
+  "id": "maven:org.yaml.snakeyaml",
+  "name": "SnakeYAML",
+  "eco": "maven",
+  "imports": [
+   "org.yaml.snakeyaml"
+  ],
+  "category": "Serialization",
+  "what": "YAML parser and emitter.",
+  "docs": "https://bitbucket.org/snakeyaml/snakeyaml/wiki/Documentation",
+  "concepts": [
+   "serialization"
+  ]
+ },
+ {
+  "id": "maven:org.quartz",
+  "name": "Quartz",
+  "eco": "maven",
+  "imports": [
+   "org.quartz"
+  ],
+  "category": "Job queue",
+  "what": "Job scheduling library.",
+  "docs": "https://www.quartz-scheduler.org",
+  "concepts": [
+   "job-queue"
+  ]
+ },
+ {
+  "id": "maven:org.apache.camel",
+  "name": "Apache Camel",
+  "eco": "maven",
+  "imports": [
+   "org.apache.camel"
+  ],
+  "category": "Integration",
+  "what": "Enterprise integration patterns framework.",
+  "docs": "https://camel.apache.org",
+  "concepts": [
+   "pub-sub"
+  ]
+ },
+ {
+  "id": "maven:com.google.inject",
+  "name": "Guice",
+  "eco": "maven",
+  "imports": [
+   "com.google.inject"
+  ],
+  "category": "Dependency injection",
+  "what": "Google's dependency injection framework.",
+  "docs": "https://github.com/google/guice",
+  "concepts": [
+   "dependency-injection"
+  ]
+ },
+ {
+  "id": "maven:dagger",
+  "name": "Dagger",
+  "eco": "maven",
+  "imports": [
+   "dagger"
+  ],
+  "category": "Dependency injection",
+  "what": "Compile-time dependency injection for Java and Android.",
+  "docs": "https://dagger.dev",
+  "concepts": [
+   "dependency-injection"
+  ]
+ },
+ {
+  "id": "maven:org.apache.commons.lang3",
+  "name": "Apache Commons Lang",
+  "eco": "maven",
+  "imports": [
+   "org.apache.commons.lang3"
+  ],
+  "category": "Utility",
+  "what": "String, number and object helpers.",
+  "docs": "https://commons.apache.org/proper/commons-lang/",
+  "concepts": []
+ },
+ {
+  "id": "maven:org.apache.commons.io",
+  "name": "Apache Commons IO",
+  "eco": "maven",
+  "imports": [
+   "org.apache.commons.io"
+  ],
+  "category": "Utility",
+  "what": "File and stream helpers.",
+  "docs": "https://commons.apache.org/proper/commons-io/",
+  "concepts": [
+   "fs",
+   "streams"
+  ]
+ },
+ {
+  "id": "maven:org.apache.commons.collections4",
+  "name": "Apache Commons Collections",
+  "eco": "maven",
+  "imports": [
+   "org.apache.commons.collections4"
+  ],
+  "category": "Utility",
+  "what": "Extra collection types.",
+  "docs": "https://commons.apache.org/proper/commons-collections/",
+  "concepts": []
+ },
+ {
+  "id": "maven:com.github.benmanes.caffeine",
+  "name": "Caffeine",
+  "eco": "maven",
+  "imports": [
+   "com.github.benmanes.caffeine"
+  ],
+  "category": "Caching",
+  "what": "High performance in-memory cache.",
+  "docs": "https://github.com/ben-manes/caffeine",
+  "concepts": [
+   "caching"
+  ]
+ },
+ {
+  "id": "maven:io.github.resilience4j",
+  "name": "Resilience4j",
+  "eco": "maven",
+  "imports": [
+   "io.github.resilience4j"
+  ],
+  "category": "Resilience",
+  "what": "Circuit breaker, retry and rate limiter.",
+  "docs": "https://resilience4j.readme.io",
+  "concepts": [
+   "rate-limit"
+  ]
+ },
+ {
+  "id": "maven:io.micrometer",
+  "name": "Micrometer",
+  "eco": "maven",
+  "imports": [
+   "io.micrometer"
+  ],
+  "category": "Monitoring",
+  "what": "Metrics facade for JVM apps.",
+  "docs": "https://micrometer.io",
+  "concepts": [
+   "logging"
+  ]
+ },
+ {
+  "id": "maven:io.opentelemetry",
+  "name": "OpenTelemetry Java",
+  "eco": "maven",
+  "imports": [
+   "io.opentelemetry"
+  ],
+  "category": "Monitoring",
+  "what": "Tracing and metrics instrumentation.",
+  "docs": "https://opentelemetry.io/docs/languages/java/",
+  "concepts": [
+   "logging"
+  ]
+ },
+ {
+  "id": "maven:com.squareup.moshi",
+  "name": "Moshi",
+  "eco": "maven",
+  "imports": [
+   "com.squareup.moshi"
+  ],
+  "category": "Serialization",
+  "what": "Modern JSON library from Square.",
+  "docs": "https://github.com/square/moshi",
+  "concepts": [
+   "json",
+   "serialization"
+  ]
+ },
+ {
+  "id": "maven:org.apache.kafka.streams",
+  "name": "Kafka Streams",
+  "eco": "maven",
+  "imports": [
+   "org.apache.kafka.streams"
+  ],
+  "category": "Messaging",
+  "what": "Stream processing library on Kafka.",
+  "docs": "https://kafka.apache.org/documentation/streams/",
+  "concepts": [
+   "streams",
+   "pub-sub"
+  ]
+ },
+ {
+  "id": "maven:android",
+  "name": "Android SDK",
+  "eco": "maven",
+  "imports": [
+   "android",
+   "androidx"
+  ],
+  "category": "Mobile",
+  "what": "Android platform APIs for apps.",
+  "docs": "https://developer.android.com/reference",
+  "concepts": [
+   "components"
+  ]
+ },
+ {
+  "id": "maven:androidx.compose",
+  "name": "Jetpack Compose",
+  "eco": "maven",
+  "imports": [
+   "androidx.compose"
+  ],
+  "category": "UI framework",
+  "what": "Declarative UI toolkit for Android.",
+  "docs": "https://developer.android.com/jetpack/compose",
+  "concepts": [
+   "components",
+   "reactivity",
+   "state-management"
+  ]
+ },
+ {
+  "id": "maven:androidx.room",
+  "name": "Room",
+  "eco": "maven",
+  "imports": [
+   "androidx.room"
+  ],
+  "category": "ORM",
+  "what": "SQLite abstraction for Android.",
+  "docs": "https://developer.android.com/training/data-storage/room",
+  "concepts": [
+   "orm",
+   "sql"
+  ]
+ },
+ {
+  "id": "maven:kotlinx.coroutines",
+  "name": "Kotlin coroutines",
+  "eco": "maven",
+  "imports": [
+   "kotlinx.coroutines"
+  ],
+  "category": "Async",
+  "what": "Lightweight concurrency with suspend functions and flows.",
+  "docs": "https://kotlinlang.org/docs/coroutines-overview.html",
+  "concepts": [
+   "coroutines",
+   "async"
+  ]
+ },
+ {
+  "id": "maven:io.ktor",
+  "name": "Ktor",
+  "eco": "maven",
+  "imports": [
+   "io.ktor"
+  ],
+  "category": "Web framework",
+  "what": "Asynchronous Kotlin framework for servers and clients.",
+  "docs": "https://ktor.io",
+  "concepts": [
+   "routing",
+   "server",
+   "http-client",
+   "coroutines"
+  ]
+ },
+ {
+  "id": "maven:org.jetbrains.exposed",
+  "name": "Exposed",
+  "eco": "maven",
+  "imports": [
+   "org.jetbrains.exposed"
+  ],
+  "category": "ORM",
+  "what": "Kotlin SQL framework with a DSL and DAO.",
+  "docs": "https://github.com/JetBrains/Exposed",
+  "concepts": [
+   "orm",
+   "sql"
+  ]
+ },
+ {
+  "id": "maven:kotlinx.serialization",
+  "name": "kotlinx.serialization",
+  "eco": "maven",
+  "imports": [
+   "kotlinx.serialization"
+  ],
+  "category": "Serialization",
+  "what": "Kotlin multiplatform serialization to JSON and other formats.",
+  "docs": "https://github.com/Kotlin/kotlinx.serialization",
+  "concepts": [
+   "serialization",
+   "json"
+  ]
+ },
+ {
+  "id": "maven:kotlin.test",
+  "name": "kotlin.test",
+  "eco": "maven",
+  "imports": [
+   "kotlin.test"
+  ],
+  "category": "Testing",
+  "what": "Multiplatform test annotations and assertions for Kotlin.",
+  "docs": "https://kotlinlang.org/api/latest/kotlin.test/",
+  "concepts": [
+   "unit-testing",
+   "testing"
+  ]
+ },
+ {
+  "id": "maven:io.mockk",
+  "name": "MockK",
+  "eco": "maven",
+  "imports": [
+   "io.mockk"
+  ],
+  "category": "Testing",
+  "what": "Mocking library built for Kotlin.",
+  "docs": "https://mockk.io",
+  "concepts": [
+   "mocking",
+   "testing"
+  ]
+ },
+ {
+  "id": "maven:io.kotest",
+  "name": "Kotest",
+  "eco": "maven",
+  "imports": [
+   "io.kotest"
+  ],
+  "category": "Testing",
+  "what": "Flexible Kotlin testing framework.",
+  "docs": "https://kotest.io",
+  "concepts": [
+   "testing",
+   "unit-testing"
+  ]
+ },
+ {
+  "id": "maven:kotlinx.datetime",
+  "name": "kotlinx-datetime",
+  "eco": "maven",
+  "imports": [
+   "kotlinx.datetime"
+  ],
+  "category": "Utility",
+  "what": "Multiplatform date and time for Kotlin.",
+  "docs": "https://github.com/Kotlin/kotlinx-datetime",
+  "concepts": []
+ },
+ {
+  "id": "maven:org.koin",
+  "name": "Koin",
+  "eco": "maven",
+  "imports": [
+   "org.koin"
+  ],
+  "category": "Dependency injection",
+  "what": "Lightweight Kotlin dependency injection.",
+  "docs": "https://insert-koin.io",
+  "concepts": [
+   "dependency-injection"
+  ]
+ },
+ {
+  "id": "maven:com.squareup.sqldelight",
+  "name": "SQLDelight",
+  "eco": "maven",
+  "imports": [
+   "com.squareup.sqldelight",
+   "app.cash.sqldelight"
+  ],
+  "category": "Database",
+  "what": "Generates typesafe Kotlin APIs from SQL.",
+  "docs": "https://cashapp.github.io/sqldelight/",
+  "concepts": [
+   "sql"
+  ]
+ },
+ {
+  "id": "maven:org.jetbrains.kotlinx",
+  "name": "KotlinX libraries",
+  "eco": "maven",
+  "imports": [
+   "org.jetbrains.kotlinx"
+  ],
+  "category": "Standard library",
+  "what": "Official extension libraries for Kotlin.",
+  "docs": "https://github.com/Kotlin",
+  "concepts": []
+ },
+ {
+  "id": "maven:akka",
+  "name": "Akka",
+  "eco": "maven",
+  "imports": [
+   "akka"
+  ],
+  "category": "Actors",
+  "what": "Actor based toolkit for concurrent and distributed systems on the JVM.",
+  "docs": "https://akka.io",
+  "concepts": [
+   "actors",
+   "async"
+  ]
+ },
+ {
+  "id": "maven:org.apache.pekko",
+  "name": "Apache Pekko",
+  "eco": "maven",
+  "imports": [
+   "org.apache.pekko"
+  ],
+  "category": "Actors",
+  "what": "Open source fork of Akka.",
+  "docs": "https://pekko.apache.org",
+  "concepts": [
+   "actors"
+  ]
+ },
+ {
+  "id": "maven:org.scalatest",
+  "name": "ScalaTest",
+  "eco": "maven",
+  "imports": [
+   "org.scalatest"
+  ],
+  "category": "Testing",
+  "what": "Testing framework for Scala.",
+  "docs": "https://www.scalatest.org",
+  "concepts": [
+   "testing",
+   "unit-testing"
+  ]
+ },
+ {
+  "id": "maven:cats",
+  "name": "Cats",
+  "eco": "maven",
+  "imports": [
+   "cats"
+  ],
+  "category": "Functional",
+  "what": "Functional programming abstractions for Scala.",
+  "docs": "https://typelevel.org/cats/",
+  "concepts": [
+   "generics"
+  ]
+ },
+ {
+  "id": "maven:cats.effect",
+  "name": "Cats Effect",
+  "eco": "maven",
+  "imports": [
+   "cats.effect"
+  ],
+  "category": "Async",
+  "what": "Functional effect system for Scala.",
+  "docs": "https://typelevel.org/cats-effect/",
+  "concepts": [
+   "async",
+   "futures"
+  ]
+ },
+ {
+  "id": "maven:zio",
+  "name": "ZIO",
+  "eco": "maven",
+  "imports": [
+   "zio"
+  ],
+  "category": "Async",
+  "what": "Type-safe effect library for Scala.",
+  "docs": "https://zio.dev",
+  "concepts": [
+   "async",
+   "futures"
+  ]
+ },
+ {
+  "id": "maven:play",
+  "name": "Play Framework",
+  "eco": "maven",
+  "imports": [
+   "play",
+   "play.api"
+  ],
+  "category": "Web framework",
+  "what": "Reactive web framework for Scala and Java.",
+  "docs": "https://www.playframework.com",
+  "concepts": [
+   "routing",
+   "server"
+  ]
+ },
+ {
+  "id": "maven:org.http4s",
+  "name": "http4s",
+  "eco": "maven",
+  "imports": [
+   "org.http4s"
+  ],
+  "category": "Web framework",
+  "what": "Typeful functional HTTP for Scala.",
+  "docs": "https://http4s.org",
+  "concepts": [
+   "server",
+   "http-client",
+   "routing"
+  ]
+ },
+ {
+  "id": "maven:slick",
+  "name": "Slick",
+  "eco": "maven",
+  "imports": [
+   "slick"
+  ],
+  "category": "ORM",
+  "what": "Functional relational mapping for Scala.",
+  "docs": "https://scala-slick.org",
+  "concepts": [
+   "orm",
+   "sql"
+  ]
+ },
+ {
+  "id": "maven:io.circe",
+  "name": "circe",
+  "eco": "maven",
+  "imports": [
+   "io.circe"
+  ],
+  "category": "Serialization",
+  "what": "JSON library for Scala.",
+  "docs": "https://circe.github.io/circe/",
+  "concepts": [
+   "json",
+   "serialization"
+  ]
+ },
+ {
+  "id": "nuget:Microsoft.AspNetCore",
+  "name": "ASP.NET Core",
+  "eco": "nuget",
+  "imports": [
+   "Microsoft.AspNetCore"
+  ],
+  "category": "Web framework",
+  "what": "Microsoft's cross-platform framework for web apps and APIs.",
+  "docs": "https://learn.microsoft.com/aspnet/core/",
+  "concepts": [
+   "routing",
+   "middleware",
+   "server",
+   "rest"
+  ]
+ },
+ {
+  "id": "nuget:Microsoft.EntityFrameworkCore",
+  "name": "Entity Framework Core",
+  "eco": "nuget",
+  "imports": [
+   "Microsoft.EntityFrameworkCore"
+  ],
+  "category": "ORM",
+  "what": "Microsoft's object-relational mapper for .NET.",
+  "docs": "https://learn.microsoft.com/ef/core/",
+  "concepts": [
+   "orm",
+   "sql",
+   "migrations"
+  ]
+ },
+ {
+  "id": "nuget:System.Linq",
+  "name": "LINQ",
+  "eco": "nuget",
+  "imports": [
+   "System.Linq"
+  ],
+  "category": "Standard library",
+  "what": "Query syntax and methods for collections and data sources.",
+  "docs": "https://learn.microsoft.com/dotnet/csharp/linq/",
+  "concepts": [
+   "streams"
+  ]
+ },
+ {
+  "id": "nuget:System.Collections.Generic",
+  "name": "System.Collections.Generic",
+  "eco": "nuget",
+  "imports": [
+   "System.Collections.Generic"
+  ],
+  "category": "Standard library",
+  "what": "Generic lists, dictionaries and sets.",
+  "docs": "https://learn.microsoft.com/dotnet/api/system.collections.generic",
+  "concepts": [
+   "generics"
+  ]
+ },
+ {
+  "id": "nuget:System.Threading.Tasks",
+  "name": "System.Threading.Tasks",
+  "eco": "nuget",
+  "imports": [
+   "System.Threading.Tasks"
+  ],
+  "category": "Standard library",
+  "what": "Task based async programming with async and await.",
+  "docs": "https://learn.microsoft.com/dotnet/api/system.threading.tasks",
+  "concepts": [
+   "async",
+   "futures",
+   "threads"
+  ]
+ },
+ {
+  "id": "nuget:System.IO",
+  "name": "System.IO",
+  "eco": "nuget",
+  "imports": [
+   "System.IO"
+  ],
+  "category": "Standard library",
+  "what": "Files, directories and streams.",
+  "docs": "https://learn.microsoft.com/dotnet/api/system.io",
+  "concepts": [
+   "fs",
+   "streams"
+  ]
+ },
+ {
+  "id": "nuget:System.Net.Http",
+  "name": "System.Net.Http",
+  "eco": "nuget",
+  "imports": [
+   "System.Net.Http"
+  ],
+  "category": "HTTP client",
+  "what": "HttpClient for calling web APIs.",
+  "docs": "https://learn.microsoft.com/dotnet/api/system.net.http",
+  "concepts": [
+   "http-client"
+  ]
+ },
+ {
+  "id": "nuget:System.Text.Json",
+  "name": "System.Text.Json",
+  "eco": "nuget",
+  "imports": [
+   "System.Text.Json"
+  ],
+  "category": "Serialization",
+  "what": "Built-in high performance JSON serializer.",
+  "docs": "https://learn.microsoft.com/dotnet/api/system.text.json",
+  "concepts": [
+   "json",
+   "serialization"
+  ]
+ },
+ {
+  "id": "nuget:System.Text.RegularExpressions",
+  "name": "System.Text.RegularExpressions",
+  "eco": "nuget",
+  "imports": [
+   "System.Text.RegularExpressions"
+  ],
+  "category": "Standard library",
+  "what": "Regular expressions in .NET.",
+  "docs": "https://learn.microsoft.com/dotnet/api/system.text.regularexpressions",
+  "concepts": [
+   "regex"
+  ]
+ },
+ {
+  "id": "nuget:System.Data",
+  "name": "ADO.NET",
+  "eco": "nuget",
+  "imports": [
+   "System.Data"
+  ],
+  "category": "Database",
+  "what": "Low-level database access in .NET.",
+  "docs": "https://learn.microsoft.com/dotnet/api/system.data",
+  "concepts": [
+   "sql"
+  ]
+ },
+ {
+  "id": "nuget:System.Security.Cryptography",
+  "name": "System.Security.Cryptography",
+  "eco": "nuget",
+  "imports": [
+   "System.Security.Cryptography"
+  ],
+  "category": "Standard library",
+  "what": "Hashing and encryption APIs.",
+  "docs": "https://learn.microsoft.com/dotnet/api/system.security.cryptography",
+  "concepts": [
+   "crypto"
+  ]
+ },
+ {
+  "id": "nuget:System.Reflection",
+  "name": "System.Reflection",
+  "eco": "nuget",
+  "imports": [
+   "System.Reflection"
+  ],
+  "category": "Standard library",
+  "what": "Inspects types and members at runtime.",
+  "docs": "https://learn.microsoft.com/dotnet/api/system.reflection",
+  "concepts": [
+   "reflection"
+  ]
+ },
+ {
+  "id": "nuget:System.ComponentModel.DataAnnotations",
+  "name": "DataAnnotations",
+  "eco": "nuget",
+  "imports": [
+   "System.ComponentModel.DataAnnotations"
+  ],
+  "category": "Validation",
+  "what": "Attributes for validating models.",
+  "docs": "https://learn.microsoft.com/dotnet/api/system.componentmodel.dataannotations",
+  "concepts": [
+   "schema-validation",
+   "annotations"
+  ]
+ },
+ {
+  "id": "nuget:Microsoft.Extensions.DependencyInjection",
+  "name": "Microsoft DI",
+  "eco": "nuget",
+  "imports": [
+   "Microsoft.Extensions.DependencyInjection"
+  ],
+  "category": "Dependency injection",
+  "what": "Built-in dependency injection container for .NET.",
+  "docs": "https://learn.microsoft.com/dotnet/core/extensions/dependency-injection",
+  "concepts": [
+   "dependency-injection"
+  ]
+ },
+ {
+  "id": "nuget:Microsoft.Extensions.Logging",
+  "name": "Microsoft.Extensions.Logging",
+  "eco": "nuget",
+  "imports": [
+   "Microsoft.Extensions.Logging"
+  ],
+  "category": "Logging",
+  "what": "Logging abstraction used across .NET.",
+  "docs": "https://learn.microsoft.com/dotnet/core/extensions/logging",
+  "concepts": [
+   "logging"
+  ]
+ },
+ {
+  "id": "nuget:Microsoft.Extensions.Configuration",
+  "name": "Configuration",
+  "eco": "nuget",
+  "imports": [
+   "Microsoft.Extensions.Configuration"
+  ],
+  "category": "Configuration",
+  "what": "Reads settings from JSON, environment and other sources.",
+  "docs": "https://learn.microsoft.com/dotnet/core/extensions/configuration",
+  "concepts": [
+   "env"
+  ]
+ },
+ {
+  "id": "nuget:Microsoft.Extensions.Hosting",
+  "name": "Generic Host",
+  "eco": "nuget",
+  "imports": [
+   "Microsoft.Extensions.Hosting"
+  ],
+  "category": "Server",
+  "what": "Hosting and lifetime for apps and background services.",
+  "docs": "https://learn.microsoft.com/dotnet/core/extensions/generic-host",
+  "concepts": [
+   "server",
+   "worker"
+  ]
+ },
+ {
+  "id": "nuget:Microsoft.AspNetCore.SignalR",
+  "name": "SignalR",
+  "eco": "nuget",
+  "imports": [
+   "Microsoft.AspNetCore.SignalR"
+  ],
+  "category": "Websockets",
+  "what": "Real-time communication for ASP.NET Core.",
+  "docs": "https://learn.microsoft.com/aspnet/core/signalr/",
+  "concepts": [
+   "websockets",
+   "events"
+  ]
+ },
+ {
+  "id": "nuget:Microsoft.AspNetCore.Identity",
+  "name": "ASP.NET Core Identity",
+  "eco": "nuget",
+  "imports": [
+   "Microsoft.AspNetCore.Identity"
+  ],
+  "category": "Authentication",
+  "what": "User accounts, passwords and roles.",
+  "docs": "https://learn.microsoft.com/aspnet/core/security/authentication/identity",
+  "concepts": [
+   "sessions",
+   "password-hashing"
+  ]
+ },
+ {
+  "id": "nuget:Microsoft.AspNetCore.Mvc",
+  "name": "ASP.NET Core MVC",
+  "eco": "nuget",
+  "imports": [
+   "Microsoft.AspNetCore.Mvc"
+  ],
+  "category": "Web framework",
+  "what": "Controllers and views for ASP.NET Core.",
+  "docs": "https://learn.microsoft.com/aspnet/core/mvc/overview",
+  "concepts": [
+   "routing",
+   "server-side-rendering"
+  ]
+ },
+ {
+  "id": "nuget:Microsoft.AspNetCore.Components",
+  "name": "Blazor",
+  "eco": "nuget",
+  "imports": [
+   "Microsoft.AspNetCore.Components"
+  ],
+  "category": "UI framework",
+  "what": "Build web UI with C# components.",
+  "docs": "https://learn.microsoft.com/aspnet/core/blazor/",
+  "concepts": [
+   "components",
+   "reactivity"
+  ]
+ },
+ {
+  "id": "nuget:Xunit",
+  "name": "xUnit",
+  "eco": "nuget",
+  "imports": [
+   "Xunit",
+   "xunit"
+  ],
+  "category": "Testing",
+  "what": "Popular .NET unit test framework.",
+  "docs": "https://xunit.net",
+  "concepts": [
+   "unit-testing",
+   "testing"
+  ]
+ },
+ {
+  "id": "nuget:NUnit.Framework",
+  "name": "NUnit",
+  "eco": "nuget",
+  "imports": [
+   "NUnit.Framework"
+  ],
+  "category": "Testing",
+  "what": "Long-standing .NET unit testing framework.",
+  "docs": "https://nunit.org",
+  "concepts": [
+   "unit-testing",
+   "testing"
+  ]
+ },
+ {
+  "id": "nuget:Microsoft.VisualStudio.TestTools.UnitTesting",
+  "name": "MSTest",
+  "eco": "nuget",
+  "imports": [
+   "Microsoft.VisualStudio.TestTools.UnitTesting"
+  ],
+  "category": "Testing",
+  "what": "Microsoft's unit testing framework.",
+  "docs": "https://learn.microsoft.com/dotnet/core/testing/unit-testing-with-mstest",
+  "concepts": [
+   "unit-testing"
+  ]
+ },
+ {
+  "id": "nuget:Moq",
+  "name": "Moq",
+  "eco": "nuget",
+  "imports": [
+   "Moq"
+  ],
+  "category": "Testing",
+  "what": "Mocking library for .NET.",
+  "docs": "https://www.nuget.org/packages/Moq",
+  "concepts": [
+   "mocking",
+   "testing"
+  ]
+ },
+ {
+  "id": "nuget:NSubstitute",
+  "name": "NSubstitute",
+  "eco": "nuget",
+  "imports": [
+   "NSubstitute"
+  ],
+  "category": "Testing",
+  "what": "Friendly mocking library.",
+  "docs": "https://www.nuget.org/packages/NSubstitute",
+  "concepts": [
+   "mocking"
+  ]
+ },
+ {
+  "id": "nuget:FluentAssertions",
+  "name": "FluentAssertions",
+  "eco": "nuget",
+  "imports": [
+   "FluentAssertions"
+  ],
+  "category": "Testing",
+  "what": "Readable assertion syntax.",
+  "docs": "https://www.nuget.org/packages/FluentAssertions",
+  "concepts": [
+   "testing"
+  ]
+ },
+ {
+  "id": "nuget:Newtonsoft.Json",
+  "name": "Newtonsoft.Json",
+  "eco": "nuget",
+  "imports": [
+   "Newtonsoft.Json"
+  ],
+  "category": "Serialization",
+  "what": "The long-time standard JSON library for .NET, also called Json.NET.",
+  "docs": "https://www.newtonsoft.com/json",
+  "concepts": [
+   "json",
+   "serialization"
+  ]
+ },
+ {
+  "id": "nuget:Serilog",
+  "name": "Serilog",
+  "eco": "nuget",
+  "imports": [
+   "Serilog"
+  ],
+  "category": "Logging",
+  "what": "Structured logging for .NET.",
+  "docs": "https://serilog.net",
+  "concepts": [
+   "logging"
+  ]
+ },
+ {
+  "id": "nuget:NLog",
+  "name": "NLog",
+  "eco": "nuget",
+  "imports": [
+   "NLog"
+  ],
+  "category": "Logging",
+  "what": "Flexible .NET logging.",
+  "docs": "https://nlog-project.org",
+  "concepts": [
+   "logging"
+  ]
+ },
+ {
+  "id": "nuget:MediatR",
+  "name": "MediatR",
+  "eco": "nuget",
+  "imports": [
+   "MediatR"
+  ],
+  "category": "Pattern",
+  "what": "Mediator pattern for requests and handlers.",
+  "docs": "https://www.nuget.org/packages/MediatR",
+  "concepts": [
+   "events"
+  ]
+ },
+ {
+  "id": "nuget:AutoMapper",
+  "name": "AutoMapper",
+  "eco": "nuget",
+  "imports": [
+   "AutoMapper"
+  ],
+  "category": "Utility",
+  "what": "Maps one object type to another.",
+  "docs": "https://automapper.org",
+  "concepts": []
+ },
+ {
+  "id": "nuget:Polly",
+  "name": "Polly",
+  "eco": "nuget",
+  "imports": [
+   "Polly"
+  ],
+  "category": "Resilience",
+  "what": "Retry, circuit breaker and timeout policies.",
+  "docs": "https://www.pollydocs.org",
+  "concepts": [
+   "rate-limit"
+  ]
+ },
+ {
+  "id": "nuget:FluentValidation",
+  "name": "FluentValidation",
+  "eco": "nuget",
+  "imports": [
+   "FluentValidation"
+  ],
+  "category": "Validation",
+  "what": "Fluent rules for validating models.",
+  "docs": "https://docs.fluentvalidation.net",
+  "concepts": [
+   "schema-validation"
+  ]
+ },
+ {
+  "id": "nuget:Dapper",
+  "name": "Dapper",
+  "eco": "nuget",
+  "imports": [
+   "Dapper"
+  ],
+  "category": "ORM",
+  "what": "Lightweight micro-ORM.",
+  "docs": "https://www.nuget.org/packages/Dapper",
+  "concepts": [
+   "orm",
+   "sql"
+  ]
+ },
+ {
+  "id": "nuget:Hangfire",
+  "name": "Hangfire",
+  "eco": "nuget",
+  "imports": [
+   "Hangfire"
+  ],
+  "category": "Job queue",
+  "what": "Background jobs for .NET.",
+  "docs": "https://www.hangfire.io",
+  "concepts": [
+   "job-queue"
+  ]
+ },
+ {
+  "id": "nuget:MassTransit",
+  "name": "MassTransit",
+  "eco": "nuget",
+  "imports": [
+   "MassTransit"
+  ],
+  "category": "Messaging",
+  "what": "Distributed messaging abstraction.",
+  "docs": "https://masstransit.io",
+  "concepts": [
+   "queues",
+   "pub-sub"
+  ]
+ },
+ {
+  "id": "nuget:RestSharp",
+  "name": "RestSharp",
+  "eco": "nuget",
+  "imports": [
+   "RestSharp"
+  ],
+  "category": "HTTP client",
+  "what": "Simple REST client.",
+  "docs": "https://restsharp.dev",
+  "concepts": [
+   "http-client"
+  ]
+ },
+ {
+  "id": "nuget:Refit",
+  "name": "Refit",
+  "eco": "nuget",
+  "imports": [
+   "Refit"
+  ],
+  "category": "HTTP client",
+  "what": "Type-safe REST client from interfaces.",
+  "docs": "https://reactiveui.github.io/refit/",
+  "concepts": [
+   "http-client"
+  ]
+ },
+ {
+  "id": "nuget:Npgsql",
+  "name": "Npgsql",
+  "eco": "nuget",
+  "imports": [
+   "Npgsql"
+  ],
+  "category": "Database",
+  "what": "PostgreSQL provider for .NET.",
+  "docs": "https://www.npgsql.org",
+  "concepts": [
+   "sql"
+  ]
+ },
+ {
+  "id": "nuget:StackExchange.Redis",
+  "name": "StackExchange.Redis",
+  "eco": "nuget",
+  "imports": [
+   "StackExchange.Redis"
+  ],
+  "category": "Database",
+  "what": "Redis client for .NET.",
+  "docs": "https://stackexchange.github.io/StackExchange.Redis/",
+  "concepts": [
+   "caching"
+  ]
+ },
+ {
+  "id": "nuget:Swashbuckle",
+  "name": "Swashbuckle",
+  "eco": "nuget",
+  "imports": [
+   "Swashbuckle"
+  ],
+  "category": "Documentation",
+  "what": "Swagger generator for ASP.NET Core.",
+  "docs": "https://www.nuget.org/packages/Swashbuckle.AspNetCore",
+  "concepts": [
+   "rest"
+  ]
+ },
+ {
+  "id": "nuget:Microsoft.Azure",
+  "name": "Azure SDK",
+  "eco": "nuget",
+  "imports": [
+   "Microsoft.Azure",
+   "Azure"
+  ],
+  "category": "Cloud",
+  "what": "Libraries for Microsoft Azure services.",
+  "docs": "https://learn.microsoft.com/dotnet/azure/sdk/azure-sdk-for-dotnet",
+  "concepts": []
+ },
+ {
+  "id": "nuget:Grpc",
+  "name": "gRPC for .NET",
+  "eco": "nuget",
+  "imports": [
+   "Grpc"
+  ],
+  "category": "RPC",
+  "what": "gRPC client and server for .NET.",
+  "docs": "https://learn.microsoft.com/aspnet/core/grpc/",
+  "concepts": [
+   "grpc"
+  ]
+ },
+ {
+  "id": "nuget:System.Windows",
+  "name": "WPF",
+  "eco": "nuget",
+  "imports": [
+   "System.Windows"
+  ],
+  "category": "UI framework",
+  "what": "Windows Presentation Foundation desktop UI.",
+  "docs": "https://learn.microsoft.com/dotnet/desktop/wpf/",
+  "concepts": [
+   "components"
+  ]
+ },
+ {
+  "id": "nuget:UnityEngine",
+  "name": "Unity Engine",
+  "eco": "nuget",
+  "imports": [
+   "UnityEngine"
+  ],
+  "category": "Game engine",
+  "what": "Unity game engine API for C# scripts.",
+  "docs": "https://docs.unity3d.com/ScriptReference/",
+  "concepts": [
+   "game-loop"
+  ]
+ },
+ {
+  "id": "nuget:Microsoft.Maui",
+  "name": ".NET MAUI",
+  "eco": "nuget",
+  "imports": [
+   "Microsoft.Maui"
+  ],
+  "category": "UI framework",
+  "what": "Cross-platform mobile and desktop UI.",
+  "docs": "https://learn.microsoft.com/dotnet/maui/",
+  "concepts": [
+   "components"
+  ]
+ },
+ {
+  "id": "nuget:Microsoft.ML",
+  "name": "ML.NET",
+  "eco": "nuget",
+  "imports": [
+   "Microsoft.ML"
+  ],
+  "category": "Machine learning",
+  "what": "Machine learning for .NET.",
+  "docs": "https://learn.microsoft.com/dotnet/machine-learning/",
+  "concepts": []
+ },
+ {
+  "id": "gem:rails",
+  "name": "Ruby on Rails",
+  "eco": "gem",
+  "imports": [
+   "rails",
+   "action_controller",
+   "action_view",
+   "active_support"
+  ],
+  "category": "Web framework",
+  "what": "Full-stack web framework with MVC, ORM and conventions.",
+  "docs": "https://rubygems.org/gems/rails",
+  "concepts": [
+   "routing",
+   "orm",
+   "migrations",
+   "server"
+  ]
+ },
+ {
+  "id": "gem:activerecord",
+  "name": "ActiveRecord",
+  "eco": "gem",
+  "imports": [
+   "active_record"
+  ],
+  "category": "ORM",
+  "what": "Rails ORM that maps tables to Ruby classes.",
+  "docs": "https://rubygems.org/gems/activerecord",
+  "concepts": [
+   "orm",
+   "sql",
+   "migrations"
+  ]
+ },
+ {
+  "id": "gem:sinatra",
+  "name": "Sinatra",
+  "eco": "gem",
+  "imports": [
+   "sinatra"
+  ],
+  "category": "Web framework",
+  "what": "Minimal DSL for small web apps and APIs.",
+  "docs": "https://rubygems.org/gems/sinatra",
+  "concepts": [
+   "routing",
+   "server"
+  ]
+ },
+ {
+  "id": "gem:rspec",
+  "name": "RSpec",
+  "eco": "gem",
+  "imports": [
+   "rspec",
+   "rspec/rails"
+  ],
+  "category": "Testing",
+  "what": "Behavior driven testing framework for Ruby.",
+  "docs": "https://rubygems.org/gems/rspec",
+  "concepts": [
+   "unit-testing",
+   "testing"
+  ]
+ },
+ {
+  "id": "gem:minitest",
+  "name": "Minitest",
+  "eco": "gem",
+  "imports": [
+   "minitest",
+   "minitest/autorun"
+  ],
+  "category": "Testing",
+  "what": "Lightweight test framework included with Ruby.",
+  "docs": "https://rubygems.org/gems/minitest",
+  "concepts": [
+   "unit-testing",
+   "testing"
+  ]
+ },
+ {
+  "id": "gem:sidekiq",
+  "name": "Sidekiq",
+  "eco": "gem",
+  "imports": [
+   "sidekiq"
+  ],
+  "category": "Job queue",
+  "what": "Background jobs backed by Redis.",
+  "docs": "https://rubygems.org/gems/sidekiq",
+  "concepts": [
+   "job-queue",
+   "queues"
+  ]
+ },
+ {
+  "id": "gem:devise",
+  "name": "Devise",
+  "eco": "gem",
+  "imports": [
+   "devise"
+  ],
+  "category": "Authentication",
+  "what": "Flexible authentication for Rails.",
+  "docs": "https://rubygems.org/gems/devise",
+  "concepts": [
+   "sessions",
+   "password-hashing"
+  ]
+ },
+ {
+  "id": "gem:nokogiri",
+  "name": "Nokogiri",
+  "eco": "gem",
+  "imports": [
+   "nokogiri"
+  ],
+  "category": "Parsing",
+  "what": "HTML and XML parser.",
+  "docs": "https://rubygems.org/gems/nokogiri",
+  "concepts": [
+   "parsing"
+  ]
+ },
+ {
+  "id": "gem:rack",
+  "name": "Rack",
+  "eco": "gem",
+  "imports": [
+   "rack"
+  ],
+  "category": "Web framework",
+  "what": "Interface between Ruby web servers and apps.",
+  "docs": "https://rubygems.org/gems/rack",
+  "concepts": [
+   "middleware",
+   "server"
+  ]
+ },
+ {
+  "id": "gem:puma",
+  "name": "Puma",
+  "eco": "gem",
+  "imports": [
+   "puma"
+  ],
+  "category": "Server",
+  "what": "Concurrent web server used by Rails.",
+  "docs": "https://rubygems.org/gems/puma",
+  "concepts": [
+   "server",
+   "threads"
+  ]
+ },
+ {
+  "id": "gem:grape",
+  "name": "Grape",
+  "eco": "gem",
+  "imports": [
+   "grape"
+  ],
+  "category": "Web framework",
+  "what": "REST API framework for Ruby.",
+  "docs": "https://rubygems.org/gems/grape",
+  "concepts": [
+   "rest",
+   "routing"
+  ]
+ },
+ {
+  "id": "gem:hanami",
+  "name": "Hanami",
+  "eco": "gem",
+  "imports": [
+   "hanami"
+  ],
+  "category": "Web framework",
+  "what": "Modular Ruby web framework.",
+  "docs": "https://rubygems.org/gems/hanami",
+  "concepts": [
+   "routing"
+  ]
+ },
+ {
+  "id": "gem:faraday",
+  "name": "Faraday",
+  "eco": "gem",
+  "imports": [
+   "faraday"
+  ],
+  "category": "HTTP client",
+  "what": "HTTP client with middleware.",
+  "docs": "https://rubygems.org/gems/faraday",
+  "concepts": [
+   "http-client",
+   "middleware"
+  ]
+ },
+ {
+  "id": "gem:httparty",
+  "name": "HTTParty",
+  "eco": "gem",
+  "imports": [
+   "httparty"
+  ],
+  "category": "HTTP client",
+  "what": "Simple HTTP client.",
+  "docs": "https://rubygems.org/gems/httparty",
+  "concepts": [
+   "http-client"
+  ]
+ },
+ {
+  "id": "gem:rest-client",
+  "name": "RestClient",
+  "eco": "gem",
+  "imports": [
+   "rest-client"
+  ],
+  "category": "HTTP client",
+  "what": "Simple REST client.",
+  "docs": "https://rubygems.org/gems/rest-client",
+  "concepts": [
+   "http-client"
+  ]
+ },
+ {
+  "id": "gem:json",
+  "name": "json",
+  "eco": "gem",
+  "imports": [
+   "json"
+  ],
+  "category": "Standard library",
+  "what": "JSON parsing and generation in Ruby's standard library.",
+  "docs": "https://rubygems.org/gems/json",
+  "concepts": [
+   "json",
+   "serialization"
+  ]
+ },
+ {
+  "id": "gem:net/http",
+  "name": "Net::HTTP",
+  "eco": "gem",
+  "imports": [
+   "net/http"
+  ],
+  "category": "HTTP client",
+  "what": "Ruby's built-in HTTP client.",
+  "docs": "https://docs.ruby-lang.org/en/master/Net/HTTP.html",
+  "concepts": [
+   "http-client"
+  ]
+ },
+ {
+  "id": "gem:fileutils",
+  "name": "FileUtils",
+  "eco": "gem",
+  "imports": [
+   "fileutils"
+  ],
+  "category": "Standard library",
+  "what": "File copy, move and remove helpers.",
+  "docs": "https://docs.ruby-lang.org/en/master/FileUtils.html",
+  "concepts": [
+   "fs"
+  ]
+ },
+ {
+  "id": "gem:optparse",
+  "name": "OptionParser",
+  "eco": "gem",
+  "imports": [
+   "optparse"
+  ],
+  "category": "CLI",
+  "what": "Command line option parsing in standard library.",
+  "docs": "https://docs.ruby-lang.org/en/master/OptionParser.html",
+  "concepts": [
+   "cli",
+   "cli-args"
+  ]
+ },
+ {
+  "id": "gem:thor",
+  "name": "Thor",
+  "eco": "gem",
+  "imports": [
+   "thor"
+  ],
+  "category": "CLI",
+  "what": "Toolkit for building command line tools.",
+  "docs": "https://rubygems.org/gems/thor",
+  "concepts": [
+   "cli"
+  ]
+ },
+ {
+  "id": "gem:capybara",
+  "name": "Capybara",
+  "eco": "gem",
+  "imports": [
+   "capybara"
+  ],
+  "category": "Testing",
+  "what": "Acceptance tests driving a browser.",
+  "docs": "https://rubygems.org/gems/capybara",
+  "concepts": [
+   "testing"
+  ]
+ },
+ {
+  "id": "gem:factory_bot",
+  "name": "FactoryBot",
+  "eco": "gem",
+  "imports": [
+   "factory_bot",
+   "factory_bot_rails"
+  ],
+  "category": "Testing",
+  "what": "Test data factories.",
+  "docs": "https://rubygems.org/gems/factory_bot",
+  "concepts": [
+   "testing"
+  ]
+ },
+ {
+  "id": "gem:pundit",
+  "name": "Pundit",
+  "eco": "gem",
+  "imports": [
+   "pundit"
+  ],
+  "category": "Authorization",
+  "what": "Policy based authorization.",
+  "docs": "https://rubygems.org/gems/pundit",
+  "concepts": [
+   "sessions"
+  ]
+ },
+ {
+  "id": "gem:omniauth",
+  "name": "OmniAuth",
+  "eco": "gem",
+  "imports": [
+   "omniauth"
+  ],
+  "category": "Authentication",
+  "what": "Multi-provider login for Rack apps.",
+  "docs": "https://rubygems.org/gems/omniauth",
+  "concepts": [
+   "oauth"
+  ]
+ },
+ {
+  "id": "gem:jwt",
+  "name": "ruby-jwt",
+  "eco": "gem",
+  "imports": [
+   "jwt"
+  ],
+  "category": "Authentication",
+  "what": "JSON Web Token library.",
+  "docs": "https://rubygems.org/gems/jwt",
+  "concepts": [
+   "jwt"
+  ]
+ },
+ {
+  "id": "gem:bcrypt",
+  "name": "bcrypt",
+  "eco": "gem",
+  "imports": [
+   "bcrypt"
+  ],
+  "category": "Security",
+  "what": "Password hashing with bcrypt.",
+  "docs": "https://rubygems.org/gems/bcrypt",
+  "concepts": [
+   "password-hashing"
+  ]
+ },
+ {
+  "id": "gem:redis",
+  "name": "redis-rb",
+  "eco": "gem",
+  "imports": [
+   "redis"
+  ],
+  "category": "Database",
+  "what": "Redis client.",
+  "docs": "https://rubygems.org/gems/redis",
+  "concepts": [
+   "caching"
+  ]
+ },
+ {
+  "id": "gem:pg",
+  "name": "pg",
+  "eco": "gem",
+  "imports": [
+   "pg"
+  ],
+  "category": "Database",
+  "what": "PostgreSQL driver.",
+  "docs": "https://rubygems.org/gems/pg",
+  "concepts": [
+   "sql"
+  ]
+ },
+ {
+  "id": "gem:sequel",
+  "name": "Sequel",
+  "eco": "gem",
+  "imports": [
+   "sequel"
+  ],
+  "category": "ORM",
+  "what": "Database toolkit and ORM.",
+  "docs": "https://rubygems.org/gems/sequel",
+  "concepts": [
+   "orm",
+   "sql"
+  ]
+ },
+ {
+  "id": "gem:rubocop",
+  "name": "RuboCop",
+  "eco": "gem",
+  "imports": [
+   "rubocop"
+  ],
+  "category": "Tooling",
+  "what": "Linter and formatter.",
+  "docs": "https://rubygems.org/gems/rubocop",
+  "concepts": [
+   "ast"
+  ]
+ },
+ {
+  "id": "gem:rake",
+  "name": "Rake",
+  "eco": "gem",
+  "imports": [
+   "rake"
+  ],
+  "category": "Build",
+  "what": "Task runner for Ruby.",
+  "docs": "https://rubygems.org/gems/rake",
+  "concepts": [
+   "cli"
+  ]
+ },
+ {
+  "id": "gem:bundler",
+  "name": "Bundler",
+  "eco": "gem",
+  "imports": [
+   "bundler",
+   "bundler/setup"
+  ],
+  "category": "Build",
+  "what": "Gem dependency manager.",
+  "docs": "https://rubygems.org/gems/bundler",
+  "concepts": []
+ },
+ {
+  "id": "gem:graphql",
+  "name": "graphql-ruby",
+  "eco": "gem",
+  "imports": [
+   "graphql"
+  ],
+  "category": "GraphQL",
+  "what": "GraphQL implementation for Ruby.",
+  "docs": "https://rubygems.org/gems/graphql",
+  "concepts": [
+   "graphql"
+  ]
+ },
+ {
+  "id": "gem:kaminari",
+  "name": "Kaminari",
+  "eco": "gem",
+  "imports": [
+   "kaminari"
+  ],
+  "category": "Utility",
+  "what": "Pagination.",
+  "docs": "https://rubygems.org/gems/kaminari",
+  "concepts": []
+ },
+ {
+  "id": "gem:active_model_serializers",
+  "name": "ActiveModelSerializers",
+  "eco": "gem",
+  "imports": [
+   "active_model_serializers"
+  ],
+  "category": "Serialization",
+  "what": "JSON serializers for Rails.",
+  "docs": "https://rubygems.org/gems/active_model_serializers",
+  "concepts": [
+   "serialization"
+  ]
+ },
+ {
+  "id": "composer:laravel/framework",
+  "name": "Laravel",
+  "eco": "composer",
+  "imports": [
+   "Illuminate"
+  ],
+  "category": "Web framework",
+  "what": "Popular PHP framework with routing, Eloquent and Blade.",
+  "docs": "https://laravel.com/docs",
+  "concepts": [
+   "routing",
+   "orm",
+   "middleware",
+   "server"
+  ]
+ },
+ {
+  "id": "composer:symfony/symfony",
+  "name": "Symfony",
+  "eco": "composer",
+  "imports": [
+   "Symfony"
+  ],
+  "category": "Web framework",
+  "what": "Reusable PHP components and full-stack framework.",
+  "docs": "https://symfony.com/doc/current/index.html",
+  "concepts": [
+   "routing",
+   "dependency-injection"
+  ]
+ },
+ {
+  "id": "composer:illuminate/database",
+  "name": "Eloquent",
+  "eco": "composer",
+  "imports": [
+   "Illuminate\\Database"
+  ],
+  "category": "ORM",
+  "what": "Laravel's ActiveRecord style ORM.",
+  "docs": "https://laravel.com/docs/eloquent",
+  "concepts": [
+   "orm",
+   "sql",
+   "migrations"
+  ]
+ },
+ {
+  "id": "composer:doctrine/orm",
+  "name": "Doctrine ORM",
+  "eco": "composer",
+  "imports": [
+   "Doctrine\\ORM"
+  ],
+  "category": "ORM",
+  "what": "Data mapper ORM for PHP.",
+  "docs": "https://www.doctrine-project.org",
+  "concepts": [
+   "orm",
+   "sql"
+  ]
+ },
+ {
+  "id": "composer:doctrine/dbal",
+  "name": "Doctrine DBAL",
+  "eco": "composer",
+  "imports": [
+   "Doctrine\\DBAL"
+  ],
+  "category": "Database",
+  "what": "Database abstraction layer.",
+  "docs": "https://www.doctrine-project.org",
+  "concepts": [
+   "sql"
+  ]
+ },
+ {
+  "id": "composer:phpunit/phpunit",
+  "name": "PHPUnit",
+  "eco": "composer",
+  "imports": [
+   "PHPUnit"
+  ],
+  "category": "Testing",
+  "what": "Standard PHP unit testing framework.",
+  "docs": "https://phpunit.de",
+  "concepts": [
+   "unit-testing",
+   "testing"
+  ]
+ },
+ {
+  "id": "composer:guzzlehttp/guzzle",
+  "name": "Guzzle",
+  "eco": "composer",
+  "imports": [
+   "GuzzleHttp"
+  ],
+  "category": "HTTP client",
+  "what": "PHP HTTP client.",
+  "docs": "https://packagist.org/packages/guzzlehttp/guzzle",
+  "concepts": [
+   "http-client"
+  ]
+ },
+ {
+  "id": "composer:composer/composer",
+  "name": "Composer autoload",
+  "eco": "composer",
+  "imports": [
+   "Composer"
+  ],
+  "category": "Build",
+  "what": "Composer dependency manager and PSR-4 autoloading.",
+  "docs": "https://getcomposer.org",
+  "concepts": []
+ },
+ {
+  "id": "composer:monolog/monolog",
+  "name": "Monolog",
+  "eco": "composer",
+  "imports": [
+   "Monolog"
+  ],
+  "category": "Logging",
+  "what": "Logging library for PHP.",
+  "docs": "https://packagist.org/packages/monolog/monolog",
+  "concepts": [
+   "logging"
+  ]
+ },
+ {
+  "id": "composer:slim/slim",
+  "name": "Slim",
+  "eco": "composer",
+  "imports": [
+   "Slim"
+  ],
+  "category": "Web framework",
+  "what": "Micro framework for APIs.",
+  "docs": "https://packagist.org/packages/slim/slim",
+  "concepts": [
+   "routing",
+   "middleware"
+  ]
+ },
+ {
+  "id": "composer:livewire/livewire",
+  "name": "Livewire",
+  "eco": "composer",
+  "imports": [
+   "Livewire"
+  ],
+  "category": "UI framework",
+  "what": "Dynamic Laravel components without writing JavaScript.",
+  "docs": "https://packagist.org/packages/livewire/livewire",
+  "concepts": [
+   "components",
+   "reactivity"
+  ]
+ },
+ {
+  "id": "composer:laravel/sanctum",
+  "name": "Laravel Sanctum",
+  "eco": "composer",
+  "imports": [
+   "Laravel\\Sanctum"
+  ],
+  "category": "Authentication",
+  "what": "Token and SPA authentication for Laravel.",
+  "docs": "https://packagist.org/packages/laravel/sanctum",
+  "concepts": [
+   "sessions"
+  ]
+ },
+ {
+  "id": "composer:mockery/mockery",
+  "name": "Mockery",
+  "eco": "composer",
+  "imports": [
+   "Mockery"
+  ],
+  "category": "Testing",
+  "what": "Mock object framework.",
+  "docs": "https://packagist.org/packages/mockery/mockery",
+  "concepts": [
+   "mocking"
+  ]
+ },
+ {
+  "id": "composer:pestphp/pest",
+  "name": "Pest",
+  "eco": "composer",
+  "imports": [
+   "Pest"
+  ],
+  "category": "Testing",
+  "what": "Elegant PHP testing framework.",
+  "docs": "https://pestphp.com",
+  "concepts": [
+   "testing",
+   "unit-testing"
+  ]
+ },
+ {
+  "id": "composer:twig/twig",
+  "name": "Twig",
+  "eco": "composer",
+  "imports": [
+   "Twig"
+  ],
+  "category": "Templating",
+  "what": "Template engine used by Symfony.",
+  "docs": "https://twig.symfony.com",
+  "concepts": [
+   "server-side-rendering"
+  ]
+ },
+ {
+  "id": "composer:league/flysystem",
+  "name": "Flysystem",
+  "eco": "composer",
+  "imports": [
+   "League\\Flysystem"
+  ],
+  "category": "Filesystem",
+  "what": "Filesystem abstraction.",
+  "docs": "https://packagist.org/packages/league/flysystem",
+  "concepts": [
+   "fs"
+  ]
+ },
+ {
+  "id": "composer:nesbot/carbon",
+  "name": "Carbon",
+  "eco": "composer",
+  "imports": [
+   "Carbon"
+  ],
+  "category": "Utility",
+  "what": "Date and time helper.",
+  "docs": "https://packagist.org/packages/nesbot/carbon",
+  "concepts": []
+ },
+ {
+  "id": "composer:predis/predis",
+  "name": "Predis",
+  "eco": "composer",
+  "imports": [
+   "Predis"
+  ],
+  "category": "Database",
+  "what": "Redis client.",
+  "docs": "https://packagist.org/packages/predis/predis",
+  "concepts": [
+   "caching"
+  ]
+ },
+ {
+  "id": "composer:firebase/php-jwt",
+  "name": "php-jwt",
+  "eco": "composer",
+  "imports": [
+   "Firebase\\JWT"
+  ],
+  "category": "Authentication",
+  "what": "JWT encode and decode.",
+  "docs": "https://packagist.org/packages/firebase/php-jwt",
+  "concepts": [
+   "jwt"
+  ]
+ },
+ {
+  "id": "composer:ramsey/uuid",
+  "name": "ramsey/uuid",
+  "eco": "composer",
+  "imports": [
+   "Ramsey\\Uuid"
+  ],
+  "category": "Utility",
+  "what": "UUID generation.",
+  "docs": "https://packagist.org/packages/ramsey/uuid",
+  "concepts": []
+ },
+ {
+  "id": "swift:SwiftUI",
+  "name": "SwiftUI",
+  "eco": "swift",
+  "imports": [
+   "SwiftUI"
+  ],
+  "category": "UI framework",
+  "what": "Apple's declarative UI framework.",
+  "docs": "https://developer.apple.com/documentation/swiftui",
+  "concepts": [
+   "components",
+   "reactivity",
+   "state-management"
+  ]
+ },
+ {
+  "id": "swift:UIKit",
+  "name": "UIKit",
+  "eco": "swift",
+  "imports": [
+   "UIKit"
+  ],
+  "category": "UI framework",
+  "what": "Apple's imperative UI framework for iOS.",
+  "docs": "https://developer.apple.com/documentation/uikit",
+  "concepts": [
+   "components"
+  ]
+ },
+ {
+  "id": "swift:AppKit",
+  "name": "AppKit",
+  "eco": "swift",
+  "imports": [
+   "AppKit"
+  ],
+  "category": "UI framework",
+  "what": "UI framework for macOS apps.",
+  "docs": "https://developer.apple.com/documentation/appkit",
+  "concepts": [
+   "components"
+  ]
+ },
+ {
+  "id": "swift:Combine",
+  "name": "Combine",
+  "eco": "swift",
+  "imports": [
+   "Combine"
+  ],
+  "category": "Async",
+  "what": "Apple's reactive framework for values over time.",
+  "docs": "https://developer.apple.com/documentation/combine",
+  "concepts": [
+   "streams",
+   "observer",
+   "async"
+  ]
+ },
+ {
+  "id": "swift:Foundation",
+  "name": "Foundation",
+  "eco": "swift",
+  "imports": [
+   "Foundation"
+  ],
+  "category": "Standard library",
+  "what": "Core types such as strings, dates, URLs and JSON.",
+  "docs": "https://developer.apple.com/documentation/foundation",
+  "concepts": [
+   "json",
+   "fs",
+   "network"
+  ]
+ },
+ {
+  "id": "swift:CoreData",
+  "name": "Core Data",
+  "eco": "swift",
+  "imports": [
+   "CoreData"
+  ],
+  "category": "Database",
+  "what": "Apple's object graph and persistence framework.",
+  "docs": "https://developer.apple.com/documentation/coredata",
+  "concepts": [
+   "orm"
+  ]
+ },
+ {
+  "id": "swift:SwiftData",
+  "name": "SwiftData",
+  "eco": "swift",
+  "imports": [
+   "SwiftData"
+  ],
+  "category": "Database",
+  "what": "Modern persistence framework for Swift.",
+  "docs": "https://developer.apple.com/documentation/swiftdata",
+  "concepts": [
+   "orm"
+  ]
+ },
+ {
+  "id": "swift:XCTest",
+  "name": "XCTest",
+  "eco": "swift",
+  "imports": [
+   "XCTest"
+  ],
+  "category": "Testing",
+  "what": "Apple's unit testing framework.",
+  "docs": "https://developer.apple.com/documentation/xctest",
+  "concepts": [
+   "unit-testing",
+   "testing"
+  ]
+ },
+ {
+  "id": "swift:Testing",
+  "name": "Swift Testing",
+  "eco": "swift",
+  "imports": [
+   "Testing"
+  ],
+  "category": "Testing",
+  "what": "Modern macro based testing framework.",
+  "docs": "https://developer.apple.com/documentation/testing",
+  "concepts": [
+   "testing"
+  ]
+ },
+ {
+  "id": "swift:Alamofire",
+  "name": "Alamofire",
+  "eco": "swift",
+  "imports": [
+   "Alamofire"
+  ],
+  "category": "HTTP client",
+  "what": "Popular Swift HTTP networking library.",
+  "docs": "https://github.com/Alamofire/Alamofire",
+  "concepts": [
+   "http-client"
+  ]
+ },
+ {
+  "id": "swift:Vapor",
+  "name": "Vapor",
+  "eco": "swift",
+  "imports": [
+   "Vapor"
+  ],
+  "category": "Web framework",
+  "what": "Server side Swift web framework.",
+  "docs": "https://vapor.codes",
+  "concepts": [
+   "routing",
+   "server"
+  ]
+ },
+ {
+  "id": "swift:SnapKit",
+  "name": "SnapKit",
+  "eco": "swift",
+  "imports": [
+   "SnapKit"
+  ],
+  "category": "UI framework",
+  "what": "Auto Layout DSL.",
+  "docs": "https://github.com/SnapKit/SnapKit",
+  "concepts": [
+   "components"
+  ]
+ },
+ {
+  "id": "swift:RxSwift",
+  "name": "RxSwift",
+  "eco": "swift",
+  "imports": [
+   "RxSwift"
+  ],
+  "category": "Async",
+  "what": "Reactive programming for Swift.",
+  "docs": "https://github.com/ReactiveX/RxSwift",
+  "concepts": [
+   "streams",
+   "observer"
+  ]
+ },
+ {
+  "id": "swift:Kingfisher",
+  "name": "Kingfisher",
+  "eco": "swift",
+  "imports": [
+   "Kingfisher"
+  ],
+  "category": "Image processing",
+  "what": "Image download and caching.",
+  "docs": "https://github.com/onevcat/Kingfisher",
+  "concepts": [
+   "image-processing",
+   "caching"
+  ]
+ },
+ {
+  "id": "swift:SwiftyJSON",
+  "name": "SwiftyJSON",
+  "eco": "swift",
+  "imports": [
+   "SwiftyJSON"
+  ],
+  "category": "Serialization",
+  "what": "JSON handling helper.",
+  "docs": "https://github.com/SwiftyJSON/SwiftyJSON",
+  "concepts": [
+   "json"
+  ]
+ },
+ {
+  "id": "swift:Realm",
+  "name": "Realm",
+  "eco": "swift",
+  "imports": [
+   "RealmSwift"
+  ],
+  "category": "Database",
+  "what": "Mobile database.",
+  "docs": "https://realm.io",
+  "concepts": [
+   "orm"
+  ]
+ },
+ {
+  "id": "swift:SpriteKit",
+  "name": "SpriteKit",
+  "eco": "swift",
+  "imports": [
+   "SpriteKit"
+  ],
+  "category": "Game engine",
+  "what": "2D game framework from Apple.",
+  "docs": "https://developer.apple.com/documentation/spritekit",
+  "concepts": [
+   "game-loop"
+  ]
+ },
+ {
+  "id": "swift:SceneKit",
+  "name": "SceneKit",
+  "eco": "swift",
+  "imports": [
+   "SceneKit"
+  ],
+  "category": "Game engine",
+  "what": "3D scene framework from Apple.",
+  "docs": "https://developer.apple.com/documentation/scenekit",
+  "concepts": [
+   "game-loop"
+  ]
+ },
+ {
+  "id": "swift:MapKit",
+  "name": "MapKit",
+  "eco": "swift",
+  "imports": [
+   "MapKit"
+  ],
+  "category": "Mapping",
+  "what": "Maps and location in Apple apps.",
+  "docs": "https://developer.apple.com/documentation/mapkit",
+  "concepts": []
+ },
+ {
+  "id": "swift:AVFoundation",
+  "name": "AVFoundation",
+  "eco": "swift",
+  "imports": [
+   "AVFoundation"
+  ],
+  "category": "Media",
+  "what": "Audio and video playback and capture.",
+  "docs": "https://developer.apple.com/documentation/avfoundation",
+  "concepts": []
+ },
+ {
+  "id": "swift:CryptoKit",
+  "name": "CryptoKit",
+  "eco": "swift",
+  "imports": [
+   "CryptoKit"
+  ],
+  "category": "Security",
+  "what": "Apple's cryptography framework.",
+  "docs": "https://developer.apple.com/documentation/cryptokit",
+  "concepts": [
+   "crypto"
+  ]
+ },
+ {
+  "id": "swift:Dispatch",
+  "name": "Grand Central Dispatch",
+  "eco": "swift",
+  "imports": [
+   "Dispatch"
+  ],
+  "category": "Concurrency",
+  "what": "Queues for concurrent work.",
+  "docs": "https://developer.apple.com/documentation/dispatch",
+  "concepts": [
+   "threads",
+   "async"
+  ]
+ },
+ {
+  "id": "swift:ComposableArchitecture",
+  "name": "The Composable Architecture",
+  "eco": "swift",
+  "imports": [
+   "ComposableArchitecture"
+  ],
+  "category": "State management",
+  "what": "Unidirectional architecture library for Swift.",
+  "docs": "https://github.com/pointfreeco/swift-composable-architecture",
+  "concepts": [
+   "state-management"
+  ]
+ },
+ {
+  "id": "pub:flutter",
+  "name": "Flutter",
+  "eco": "pub",
+  "imports": [
+   "package:flutter"
+  ],
+  "category": "UI framework",
+  "what": "Google's cross-platform UI toolkit with a widget tree.",
+  "docs": "https://docs.flutter.dev",
+  "concepts": [
+   "components",
+   "reactivity"
+  ]
+ },
+ {
+  "id": "pub:provider",
+  "name": "provider",
+  "eco": "pub",
+  "imports": [
+   "package:provider"
+  ],
+  "category": "State management",
+  "what": "Simple state management using InheritedWidget.",
+  "docs": "https://pub.dev/packages/provider",
+  "concepts": [
+   "state-management",
+   "dependency-injection"
+  ]
+ },
+ {
+  "id": "pub:flutter_riverpod",
+  "name": "Riverpod",
+  "eco": "pub",
+  "imports": [
+   "package:flutter_riverpod",
+   "package:riverpod"
+  ],
+  "category": "State management",
+  "what": "Compile-safe state management and dependency injection.",
+  "docs": "https://pub.dev/packages/flutter_riverpod",
+  "concepts": [
+   "state-management"
+  ]
+ },
+ {
+  "id": "pub:flutter_bloc",
+  "name": "bloc",
+  "eco": "pub",
+  "imports": [
+   "package:flutter_bloc",
+   "package:bloc"
+  ],
+  "category": "State management",
+  "what": "Predictable state management with events and states.",
+  "docs": "https://pub.dev/packages/flutter_bloc",
+  "concepts": [
+   "state-management",
+   "events"
+  ]
+ },
+ {
+  "id": "pub:dio",
+  "name": "Dio",
+  "eco": "pub",
+  "imports": [
+   "package:dio"
+  ],
+  "category": "HTTP client",
+  "what": "Powerful HTTP client with interceptors.",
+  "docs": "https://pub.dev/packages/dio",
+  "concepts": [
+   "http-client",
+   "middleware"
+  ]
+ },
+ {
+  "id": "pub:http",
+  "name": "http",
+  "eco": "pub",
+  "imports": [
+   "package:http"
+  ],
+  "category": "HTTP client",
+  "what": "Composable HTTP client.",
+  "docs": "https://pub.dev/packages/http",
+  "concepts": [
+   "http-client"
+  ]
+ },
+ {
+  "id": "pub:get",
+  "name": "GetX",
+  "eco": "pub",
+  "imports": [
+   "package:get"
+  ],
+  "category": "State management",
+  "what": "State, routing and dependency injection for Flutter.",
+  "docs": "https://pub.dev/packages/get",
+  "concepts": [
+   "state-management",
+   "routing"
+  ]
+ },
+ {
+  "id": "pub:go_router",
+  "name": "go_router",
+  "eco": "pub",
+  "imports": [
+   "package:go_router"
+  ],
+  "category": "Routing",
+  "what": "Declarative routing for Flutter.",
+  "docs": "https://pub.dev/packages/go_router",
+  "concepts": [
+   "routing"
+  ]
+ },
+ {
+  "id": "pub:shared_preferences",
+  "name": "shared_preferences",
+  "eco": "pub",
+  "imports": [
+   "package:shared_preferences"
+  ],
+  "category": "Storage",
+  "what": "Simple key value storage.",
+  "docs": "https://pub.dev/packages/shared_preferences",
+  "concepts": [
+   "caching"
+  ]
+ },
+ {
+  "id": "pub:sqflite",
+  "name": "sqflite",
+  "eco": "pub",
+  "imports": [
+   "package:sqflite"
+  ],
+  "category": "Database",
+  "what": "SQLite for Flutter.",
+  "docs": "https://pub.dev/packages/sqflite",
+  "concepts": [
+   "sql"
+  ]
+ },
+ {
+  "id": "pub:hive",
+  "name": "Hive",
+  "eco": "pub",
+  "imports": [
+   "package:hive"
+  ],
+  "category": "Database",
+  "what": "Lightweight key value database.",
+  "docs": "https://pub.dev/packages/hive",
+  "concepts": []
+ },
+ {
+  "id": "pub:firebase_core",
+  "name": "Firebase",
+  "eco": "pub",
+  "imports": [
+   "package:firebase_core",
+   "package:cloud_firestore",
+   "package:firebase_auth"
+  ],
+  "category": "Cloud",
+  "what": "Firebase integration for Flutter.",
+  "docs": "https://pub.dev/packages/firebase_core",
+  "concepts": []
+ },
+ {
+  "id": "pub:freezed",
+  "name": "freezed",
+  "eco": "pub",
+  "imports": [
+   "package:freezed_annotation"
+  ],
+  "category": "Code generation",
+  "what": "Immutable data classes and unions.",
+  "docs": "https://pub.dev/packages/freezed",
+  "concepts": [
+   "annotations"
+  ]
+ },
+ {
+  "id": "pub:json_serializable",
+  "name": "json_serializable",
+  "eco": "pub",
+  "imports": [
+   "package:json_annotation"
+  ],
+  "category": "Serialization",
+  "what": "Generates JSON code.",
+  "docs": "https://pub.dev/packages/json_serializable",
+  "concepts": [
+   "json",
+   "serialization"
+  ]
+ },
+ {
+  "id": "pub:get_it",
+  "name": "get_it",
+  "eco": "pub",
+  "imports": [
+   "package:get_it"
+  ],
+  "category": "Dependency injection",
+  "what": "Service locator.",
+  "docs": "https://pub.dev/packages/get_it",
+  "concepts": [
+   "dependency-injection"
+  ]
+ },
+ {
+  "id": "pub:mockito",
+  "name": "mockito",
+  "eco": "pub",
+  "imports": [
+   "package:mockito"
+  ],
+  "category": "Testing",
+  "what": "Mocking for Dart.",
+  "docs": "https://pub.dev/packages/mockito",
+  "concepts": [
+   "mocking"
+  ]
+ },
+ {
+  "id": "pub:flutter_test",
+  "name": "flutter_test",
+  "eco": "pub",
+  "imports": [
+   "package:flutter_test"
+  ],
+  "category": "Testing",
+  "what": "Flutter widget and unit tests.",
+  "docs": "https://api.flutter.dev/flutter/flutter_test/flutter_test-library.html",
+  "concepts": [
+   "unit-testing",
+   "testing"
+  ]
+ },
+ {
+  "id": "pub:cached_network_image",
+  "name": "cached_network_image",
+  "eco": "pub",
+  "imports": [
+   "package:cached_network_image"
+  ],
+  "category": "Image processing",
+  "what": "Downloads and caches images.",
+  "docs": "https://pub.dev/packages/cached_network_image",
+  "concepts": [
+   "caching",
+   "image-processing"
+  ]
+ },
+ {
+  "id": "pub:url_launcher",
+  "name": "url_launcher",
+  "eco": "pub",
+  "imports": [
+   "package:url_launcher"
+  ],
+  "category": "Utility",
+  "what": "Opens URLs and apps.",
+  "docs": "https://pub.dev/packages/url_launcher",
+  "concepts": []
+ },
+ {
+  "id": "pub:intl",
+  "name": "intl",
+  "eco": "pub",
+  "imports": [
+   "package:intl"
+  ],
+  "category": "Utility",
+  "what": "Internationalization and formatting.",
+  "docs": "https://pub.dev/packages/intl",
+  "concepts": []
+ },
+ {
+  "id": "pub:shelf",
+  "name": "shelf",
+  "eco": "pub",
+  "imports": [
+   "package:shelf"
+  ],
+  "category": "Web framework",
+  "what": "Dart web server middleware.",
+  "docs": "https://pub.dev/packages/shelf",
+  "concepts": [
+   "server",
+   "middleware"
+  ]
+ },
+ {
+  "id": "pub:dart:async",
+  "name": "dart:async",
+  "eco": "pub",
+  "imports": [
+   "dart:async"
+  ],
+  "category": "Standard library",
+  "what": "Futures and streams in Dart.",
+  "docs": "https://api.dart.dev/stable/dart-async/dart-async-library.html",
+  "concepts": [
+   "async",
+   "futures",
+   "streams"
+  ]
+ },
+ {
+  "id": "pub:dart:io",
+  "name": "dart:io",
+  "eco": "pub",
+  "imports": [
+   "dart:io"
+  ],
+  "category": "Standard library",
+  "what": "Files, sockets and HTTP.",
+  "docs": "https://api.dart.dev/stable/dart-io/dart-io-library.html",
+  "concepts": [
+   "fs",
+   "network"
+  ]
+ },
+ {
+  "id": "pub:dart:convert",
+  "name": "dart:convert",
+  "eco": "pub",
+  "imports": [
+   "dart:convert"
+  ],
+  "category": "Standard library",
+  "what": "JSON and UTF-8 encoding.",
+  "docs": "https://api.dart.dev/stable/dart-convert/dart-convert-library.html",
+  "concepts": [
+   "json",
+   "serialization"
+  ]
+ },
+ {
+  "id": "cpp:vector",
+  "name": "std::vector",
+  "eco": "cpp",
+  "imports": [
+   "vector"
+  ],
+  "category": "Standard library",
+  "what": "Dynamic array, the most used C++ container.",
+  "docs": "https://en.cppreference.com/w/cpp/container/vector",
+  "concepts": [
+   "memory-management"
+  ]
+ },
+ {
+  "id": "cpp:map",
+  "name": "std::map",
+  "eco": "cpp",
+  "imports": [
+   "map",
+   "unordered_map"
+  ],
+  "category": "Standard library",
+  "what": "Ordered key value container.",
+  "docs": "https://en.cppreference.com/w/cpp/container/map",
+  "concepts": []
+ },
+ {
+  "id": "cpp:string",
+  "name": "std::string",
+  "eco": "cpp",
+  "imports": [
+   "string",
+   "string_view"
+  ],
+  "category": "Standard library",
+  "what": "Text strings and string utilities.",
+  "docs": "https://en.cppreference.com/w/cpp/string",
+  "concepts": []
+ },
+ {
+  "id": "cpp:algorithm",
+  "name": "STL algorithms",
+  "eco": "cpp",
+  "imports": [
+   "algorithm",
+   "numeric"
+  ],
+  "category": "Standard library",
+  "what": "Sort, find, transform and other algorithms over ranges.",
+  "docs": "https://en.cppreference.com/w/cpp/algorithm",
+  "concepts": []
+ },
+ {
+  "id": "cpp:iostream",
+  "name": "iostream",
+  "eco": "cpp",
+  "imports": [
+   "iostream",
+   "iomanip"
+  ],
+  "category": "Standard library",
+  "what": "Console input and output streams.",
+  "docs": "https://en.cppreference.com/w/cpp/io",
+  "concepts": [
+   "streams"
+  ]
+ },
+ {
+  "id": "cpp:fstream",
+  "name": "fstream",
+  "eco": "cpp",
+  "imports": [
+   "fstream",
+   "sstream"
+  ],
+  "category": "Standard library",
+  "what": "File input and output streams.",
+  "docs": "https://en.cppreference.com/w/cpp/io/basic_fstream",
+  "concepts": [
+   "fs",
+   "streams"
+  ]
+ },
+ {
+  "id": "cpp:memory",
+  "name": "Smart pointers",
+  "eco": "cpp",
+  "imports": [
+   "memory"
+  ],
+  "category": "Standard library",
+  "what": "unique_ptr, shared_ptr and memory utilities.",
+  "docs": "https://en.cppreference.com/w/cpp/memory",
+  "concepts": [
+   "memory-management",
+   "ownership-borrowing"
+  ]
+ },
+ {
+  "id": "cpp:thread",
+  "name": "std::thread",
+  "eco": "cpp",
+  "imports": [
+   "thread",
+   "mutex",
+   "condition_variable",
+   "atomic"
+  ],
+  "category": "Standard library",
+  "what": "Threads, mutexes and condition variables.",
+  "docs": "https://en.cppreference.com/w/cpp/thread",
+  "concepts": [
+   "threads",
+   "mutex"
+  ]
+ },
+ {
+  "id": "cpp:future",
+  "name": "std::future",
+  "eco": "cpp",
+  "imports": [
+   "future"
+  ],
+  "category": "Standard library",
+  "what": "Futures, promises and async tasks.",
+  "docs": "https://en.cppreference.com/w/cpp/thread/future",
+  "concepts": [
+   "futures",
+   "async"
+  ]
+ },
+ {
+  "id": "cpp:chrono",
+  "name": "std::chrono",
+  "eco": "cpp",
+  "imports": [
+   "chrono"
+  ],
+  "category": "Standard library",
+  "what": "Clocks, durations and time points.",
+  "docs": "https://en.cppreference.com/w/cpp/chrono",
+  "concepts": []
+ },
+ {
+  "id": "cpp:filesystem",
+  "name": "std::filesystem",
+  "eco": "cpp",
+  "imports": [
+   "filesystem"
+  ],
+  "category": "Standard library",
+  "what": "Paths and directory operations.",
+  "docs": "https://en.cppreference.com/w/cpp/filesystem",
+  "concepts": [
+   "fs"
+  ]
+ },
+ {
+  "id": "cpp:regex",
+  "name": "std::regex",
+  "eco": "cpp",
+  "imports": [
+   "regex"
+  ],
+  "category": "Standard library",
+  "what": "Regular expressions.",
+  "docs": "https://en.cppreference.com/w/cpp/regex",
+  "concepts": [
+   "regex"
+  ]
+ },
+ {
+  "id": "cpp:functional",
+  "name": "std::function",
+  "eco": "cpp",
+  "imports": [
+   "functional"
+  ],
+  "category": "Standard library",
+  "what": "Callable wrappers and function objects.",
+  "docs": "https://en.cppreference.com/w/cpp/utility/functional",
+  "concepts": []
+ },
+ {
+  "id": "cpp:cstdio",
+  "name": "C stdio",
+  "eco": "cpp",
+  "imports": [
+   "cstdio",
+   "stdio.h"
+  ],
+  "category": "Standard library",
+  "what": "C-style input and output such as printf.",
+  "docs": "https://en.cppreference.com/w/c/io",
+  "concepts": [
+   "streams"
+  ]
+ },
+ {
+  "id": "cpp:stdlib.h",
+  "name": "C stdlib",
+  "eco": "cpp",
+  "imports": [
+   "stdlib.h",
+   "cstdlib"
+  ],
+  "category": "Standard library",
+  "what": "C memory allocation, conversion and process helpers.",
+  "docs": "https://en.cppreference.com/w/c/program",
+  "concepts": [
+   "memory-management"
+  ]
+ },
+ {
+  "id": "cpp:string.h",
+  "name": "C string.h",
+  "eco": "cpp",
+  "imports": [
+   "string.h",
+   "cstring"
+  ],
+  "category": "Standard library",
+  "what": "C string and memory functions.",
+  "docs": "https://en.cppreference.com/w/c/string/byte",
+  "concepts": []
+ },
+ {
+  "id": "cpp:pthread.h",
+  "name": "pthreads",
+  "eco": "cpp",
+  "imports": [
+   "pthread.h"
+  ],
+  "category": "Concurrency",
+  "what": "POSIX threads for C and C++.",
+  "docs": "https://pubs.opengroup.org/onlinepubs/9699919799/basedefs/pthread.h.html",
+  "concepts": [
+   "threads",
+   "mutex"
+  ]
+ },
+ {
+  "id": "cpp:sys/socket.h",
+  "name": "BSD sockets",
+  "eco": "cpp",
+  "imports": [
+   "sys/socket.h",
+   "netinet/in.h",
+   "arpa/inet.h"
+  ],
+  "category": "Network",
+  "what": "POSIX sockets API.",
+  "docs": "https://pubs.opengroup.org/onlinepubs/9699919799/basedefs/sys_socket.h.html",
+  "concepts": [
+   "network"
+  ]
+ },
+ {
+  "id": "cpp:unistd.h",
+  "name": "POSIX unistd",
+  "eco": "cpp",
+  "imports": [
+   "unistd.h"
+  ],
+  "category": "Standard library",
+  "what": "POSIX system calls such as read, write and fork.",
+  "docs": "https://pubs.opengroup.org/onlinepubs/9699919799/basedefs/unistd.h.html",
+  "concepts": [
+   "process",
+   "fs"
+  ]
+ },
+ {
+  "id": "cpp:boost",
+  "name": "Boost",
+  "eco": "cpp",
+  "imports": [
+   "boost/"
+  ],
+  "category": "Utility",
+  "what": "Large peer reviewed C++ library collection.",
+  "docs": "https://www.boost.org",
+  "concepts": []
+ },
+ {
+  "id": "cpp:qt",
+  "name": "Qt",
+  "eco": "cpp",
+  "imports": [
+   "QApplication",
+   "QWidget",
+   "QObject",
+   "QtCore",
+   "QtWidgets",
+   "QString"
+  ],
+  "category": "UI framework",
+  "what": "Cross-platform C++ GUI and application framework.",
+  "docs": "https://doc.qt.io",
+  "concepts": [
+   "components",
+   "events"
+  ]
+ },
+ {
+  "id": "cpp:opencv",
+  "name": "OpenCV",
+  "eco": "cpp",
+  "imports": [
+   "opencv2/"
+  ],
+  "category": "Image processing",
+  "what": "Computer vision and image processing library.",
+  "docs": "https://docs.opencv.org",
+  "concepts": [
+   "image-processing"
+  ]
+ },
+ {
+  "id": "cpp:eigen",
+  "name": "Eigen",
+  "eco": "cpp",
+  "imports": [
+   "Eigen/"
+  ],
+  "category": "Numerics",
+  "what": "Linear algebra templates.",
+  "docs": "https://eigen.tuxfamily.org",
+  "concepts": []
+ },
+ {
+  "id": "cpp:gtest",
+  "name": "GoogleTest",
+  "eco": "cpp",
+  "imports": [
+   "gtest/",
+   "gmock/"
+  ],
+  "category": "Testing",
+  "what": "Google's C++ test framework.",
+  "docs": "https://google.github.io/googletest/",
+  "concepts": [
+   "unit-testing",
+   "mocking",
+   "testing"
+  ]
+ },
+ {
+  "id": "cpp:catch2",
+  "name": "Catch2",
+  "eco": "cpp",
+  "imports": [
+   "catch2/",
+   "catch.hpp"
+  ],
+  "category": "Testing",
+  "what": "Header friendly C++ test framework.",
+  "docs": "https://github.com/catchorg/Catch2",
+  "concepts": [
+   "unit-testing",
+   "testing"
+  ]
+ },
+ {
+  "id": "cpp:doctest",
+  "name": "doctest",
+  "eco": "cpp",
+  "imports": [
+   "doctest/doctest.h"
+  ],
+  "category": "Testing",
+  "what": "Fast single header C++ test framework.",
+  "docs": "https://github.com/doctest/doctest",
+  "concepts": [
+   "unit-testing"
+  ]
+ },
+ {
+  "id": "cpp:fmt",
+  "name": "fmt",
+  "eco": "cpp",
+  "imports": [
+   "fmt/"
+  ],
+  "category": "Utility",
+  "what": "Modern formatting library, basis of std::format.",
+  "docs": "https://fmt.dev",
+  "concepts": []
+ },
+ {
+  "id": "cpp:spdlog",
+  "name": "spdlog",
+  "eco": "cpp",
+  "imports": [
+   "spdlog/"
+  ],
+  "category": "Logging",
+  "what": "Fast C++ logging library.",
+  "docs": "https://github.com/gabime/spdlog",
+  "concepts": [
+   "logging"
+  ]
+ },
+ {
+  "id": "cpp:nlohmann/json",
+  "name": "nlohmann/json",
+  "eco": "cpp",
+  "imports": [
+   "nlohmann/json.hpp"
+  ],
+  "category": "Serialization",
+  "what": "JSON for Modern C++.",
+  "docs": "https://json.nlohmann.me",
+  "concepts": [
+   "json",
+   "serialization"
+  ]
+ },
+ {
+  "id": "cpp:curl",
+  "name": "libcurl",
+  "eco": "cpp",
+  "imports": [
+   "curl/curl.h"
+  ],
+  "category": "HTTP client",
+  "what": "Transfer data over HTTP and other protocols.",
+  "docs": "https://curl.se/libcurl/",
+  "concepts": [
+   "http-client",
+   "network"
+  ]
+ },
+ {
+  "id": "cpp:SDL",
+  "name": "SDL",
+  "eco": "cpp",
+  "imports": [
+   "SDL2/",
+   "SDL.h",
+   "SDL3/"
+  ],
+  "category": "Game engine",
+  "what": "Cross-platform library for windows, input, audio and graphics.",
+  "docs": "https://www.libsdl.org",
+  "concepts": [
+   "game-loop"
+  ]
+ },
+ {
+  "id": "cpp:GL",
+  "name": "OpenGL",
+  "eco": "cpp",
+  "imports": [
+   "GL/",
+   "GLFW/",
+   "glad/",
+   "OpenGL/"
+  ],
+  "category": "Graphics",
+  "what": "Cross-platform graphics API.",
+  "docs": "https://www.opengl.org",
+  "concepts": [
+   "game-loop"
+  ]
+ },
+ {
+  "id": "cpp:vulkan",
+  "name": "Vulkan",
+  "eco": "cpp",
+  "imports": [
+   "vulkan/"
+  ],
+  "category": "Graphics",
+  "what": "Low-level graphics and compute API.",
+  "docs": "https://www.vulkan.org",
+  "concepts": [
+   "game-loop"
+  ]
+ },
+ {
+  "id": "cpp:grpc",
+  "name": "gRPC C++",
+  "eco": "cpp",
+  "imports": [
+   "grpcpp/"
+  ],
+  "category": "RPC",
+  "what": "C++ implementation of gRPC.",
+  "docs": "https://grpc.io/docs/languages/cpp/",
+  "concepts": [
+   "grpc"
+  ]
+ },
+ {
+  "id": "cpp:protobuf",
+  "name": "Protocol Buffers C++",
+  "eco": "cpp",
+  "imports": [
+   "google/protobuf/"
+  ],
+  "category": "Serialization",
+  "what": "Protobuf runtime for C++.",
+  "docs": "https://protobuf.dev",
+  "concepts": [
+   "serialization"
+  ]
+ },
+ {
+  "id": "cpp:sqlite3",
+  "name": "SQLite",
+  "eco": "cpp",
+  "imports": [
+   "sqlite3.h"
+  ],
+  "category": "Database",
+  "what": "Embedded SQL database library.",
+  "docs": "https://www.sqlite.org/cintro.html",
+  "concepts": [
+   "sql"
+  ]
+ },
+ {
+  "id": "cpp:openssl",
+  "name": "OpenSSL",
+  "eco": "cpp",
+  "imports": [
+   "openssl/"
+  ],
+  "category": "Security",
+  "what": "TLS and cryptography toolkit.",
+  "docs": "https://www.openssl.org",
+  "concepts": [
+   "crypto"
+  ]
+ },
+ {
+  "id": "cpp:zlib",
+  "name": "zlib",
+  "eco": "cpp",
+  "imports": [
+   "zlib.h"
+  ],
+  "category": "Compression",
+  "what": "Deflate compression library.",
+  "docs": "https://zlib.net",
+  "concepts": [
+   "compression"
+  ]
+ },
+ {
+  "id": "cpp:tbb",
+  "name": "oneTBB",
+  "eco": "cpp",
+  "imports": [
+   "tbb/"
+  ],
+  "category": "Concurrency",
+  "what": "Task based parallelism.",
+  "docs": "https://oneapi-src.github.io/oneTBB/",
+  "concepts": [
+   "threads"
+  ]
+ },
+ {
+  "id": "cpp:absl",
+  "name": "Abseil",
+  "eco": "cpp",
+  "imports": [
+   "absl/"
+  ],
+  "category": "Utility",
+  "what": "Google's C++ common libraries.",
+  "docs": "https://abseil.io",
+  "concepts": []
+ },
+ {
+  "id": "cpp:ranges",
+  "name": "std::ranges",
+  "eco": "cpp",
+  "imports": [
+   "ranges"
+  ],
+  "category": "Standard library",
+  "what": "Composable range views.",
+  "docs": "https://en.cppreference.com/w/cpp/ranges",
+  "concepts": [
+   "streams"
+  ]
+ },
+ {
+  "id": "hex:phoenix",
+  "name": "Phoenix",
+  "eco": "hex",
+  "imports": [
+   "Phoenix"
+  ],
+  "category": "Web framework",
+  "what": "Elixir web framework with channels and LiveView.",
+  "docs": "https://hex.pm/packages/phoenix",
+  "concepts": [
+   "routing",
+   "websockets",
+   "server"
+  ]
+ },
+ {
+  "id": "hex:ecto",
+  "name": "Ecto",
+  "eco": "hex",
+  "imports": [
+   "Ecto"
+  ],
+  "category": "ORM",
+  "what": "Database wrapper and query language for Elixir.",
+  "docs": "https://hex.pm/packages/ecto",
+  "concepts": [
+   "orm",
+   "sql",
+   "migrations"
+  ]
+ },
+ {
+  "id": "hex:phoenix_live_view",
+  "name": "Phoenix LiveView",
+  "eco": "hex",
+  "imports": [
+   "Phoenix.LiveView"
+  ],
+  "category": "UI framework",
+  "what": "Server rendered real-time UI.",
+  "docs": "https://hex.pm/packages/phoenix_live_view",
+  "concepts": [
+   "reactivity",
+   "server-side-rendering",
+   "websockets"
+  ]
+ },
+ {
+  "id": "hex:plug",
+  "name": "Plug",
+  "eco": "hex",
+  "imports": [
+   "Plug"
+  ],
+  "category": "Web framework",
+  "what": "Composable web modules and adapters.",
+  "docs": "https://hex.pm/packages/plug",
+  "concepts": [
+   "middleware",
+   "server"
+  ]
+ },
+ {
+  "id": "hex:GenServer",
+  "name": "GenServer",
+  "eco": "hex",
+  "imports": [
+   "GenServer"
+  ],
+  "category": "Concurrency",
+  "what": "OTP behaviour for stateful server processes.",
+  "docs": "https://hexdocs.pm/elixir/GenServer.html",
+  "concepts": [
+   "actors"
+  ]
+ },
+ {
+  "id": "hex:otp",
+  "name": "OTP",
+  "eco": "hex",
+  "imports": [
+   "Supervisor",
+   "Agent",
+   "Task",
+   ":gen_server"
+  ],
+  "category": "Concurrency",
+  "what": "Erlang's supervision and process framework.",
+  "docs": "https://www.erlang.org/doc/system/design_principles.html",
+  "concepts": [
+   "actors"
+  ]
+ },
+ {
+  "id": "hex:oban",
+  "name": "Oban",
+  "eco": "hex",
+  "imports": [
+   "Oban"
+  ],
+  "category": "Job queue",
+  "what": "Background jobs backed by PostgreSQL.",
+  "docs": "https://hex.pm/packages/oban",
+  "concepts": [
+   "job-queue"
+  ]
+ },
+ {
+  "id": "hex:absinthe",
+  "name": "Absinthe",
+  "eco": "hex",
+  "imports": [
+   "Absinthe"
+  ],
+  "category": "GraphQL",
+  "what": "GraphQL toolkit for Elixir.",
+  "docs": "https://hex.pm/packages/absinthe",
+  "concepts": [
+   "graphql"
+  ]
+ },
+ {
+  "id": "hex:tesla",
+  "name": "Tesla",
+  "eco": "hex",
+  "imports": [
+   "Tesla"
+  ],
+  "category": "HTTP client",
+  "what": "HTTP client with middleware.",
+  "docs": "https://hex.pm/packages/tesla",
+  "concepts": [
+   "http-client"
+  ]
+ },
+ {
+  "id": "hex:httpoison",
+  "name": "HTTPoison",
+  "eco": "hex",
+  "imports": [
+   "HTTPoison"
+  ],
+  "category": "HTTP client",
+  "what": "HTTP client.",
+  "docs": "https://hex.pm/packages/httpoison",
+  "concepts": [
+   "http-client"
+  ]
+ },
+ {
+  "id": "hex:jason",
+  "name": "Jason",
+  "eco": "hex",
+  "imports": [
+   "Jason"
+  ],
+  "category": "Serialization",
+  "what": "Fast JSON library.",
+  "docs": "https://hex.pm/packages/jason",
+  "concepts": [
+   "json",
+   "serialization"
+  ]
+ },
+ {
+  "id": "hex:exunit",
+  "name": "ExUnit",
+  "eco": "hex",
+  "imports": [
+   "ExUnit"
+  ],
+  "category": "Testing",
+  "what": "Elixir's built-in test framework.",
+  "docs": "https://hexdocs.pm/ex_unit/ExUnit.html",
+  "concepts": [
+   "unit-testing"
+  ]
+ },
+ {
+  "id": "hex:broadway",
+  "name": "Broadway",
+  "eco": "hex",
+  "imports": [
+   "Broadway"
+  ],
+  "category": "Messaging",
+  "what": "Concurrent data ingestion pipelines.",
+  "docs": "https://hex.pm/packages/broadway",
+  "concepts": [
+   "queues",
+   "streams"
+  ]
+ },
+ {
+  "id": "hex:nx",
+  "name": "Nx",
+  "eco": "hex",
+  "imports": [
+   "Nx"
+  ],
+  "category": "Numerics",
+  "what": "Numerical computing for Elixir.",
+  "docs": "https://hex.pm/packages/nx",
+  "concepts": []
+ },
+ {
+  "id": "lua:love",
+  "name": "LÖVE",
+  "eco": "lua",
+  "imports": [
+   "love"
+  ],
+  "category": "Game engine",
+  "what": "2D game framework for Lua.",
+  "docs": "https://love2d.org",
+  "concepts": [
+   "game-loop"
+  ]
+ },
+ {
+  "id": "lua:lapis",
+  "name": "Lapis",
+  "eco": "lua",
+  "imports": [
+   "lapis"
+  ],
+  "category": "Web framework",
+  "what": "Web framework for OpenResty.",
+  "docs": "https://leafo.net/lapis/",
+  "concepts": [
+   "routing",
+   "server"
+  ]
+ },
+ {
+  "id": "lua:busted",
+  "name": "busted",
+  "eco": "lua",
+  "imports": [
+   "busted"
+  ],
+  "category": "Testing",
+  "what": "Lua unit testing framework.",
+  "docs": "https://lunarmodules.github.io/busted/",
+  "concepts": [
+   "unit-testing"
+  ]
+ },
+ {
+  "id": "lua:luasocket",
+  "name": "LuaSocket",
+  "eco": "lua",
+  "imports": [
+   "socket"
+  ],
+  "category": "Network",
+  "what": "Network support for Lua.",
+  "docs": "https://github.com/lunarmodules/luasocket",
+  "concepts": [
+   "network"
+  ]
+ },
+ {
+  "id": "lua:lpeg",
+  "name": "LPeg",
+  "eco": "lua",
+  "imports": [
+   "lpeg"
+  ],
+  "category": "Parsing",
+  "what": "Pattern matching based on parsing expression grammars.",
+  "docs": "https://www.inf.puc-rio.br/~roberto/lpeg/",
+  "concepts": [
+   "parsing"
+  ]
+ },
+ {
+  "id": "lua:cjson",
+  "name": "lua-cjson",
+  "eco": "lua",
+  "imports": [
+   "cjson"
+  ],
+  "category": "Serialization",
+  "what": "Fast JSON for Lua.",
+  "docs": "https://github.com/openresty/lua-cjson",
+  "concepts": [
+   "json",
+   "serialization"
+  ]
+ }
+]

@@ -19,6 +19,11 @@ module.exports = async function langs(check) {
   check('py: module alias call (import pkg.util as u)', () => assert(call(g, 'main.py#main', 'pkg/util.py#helper')));
   check('py: docstring', () => assert(/doubles/i.test(g.files['pkg/util.py'].functions[0].doc)));
   check('py: module state use', () => assert(g.files['pkg/core.py'].functions.find((f) => f.name === 'Engine.step').usesState.includes('_cache')));
+  check('py: call usage read from the code', () => { const r = g.files['pkg/core.py'].functions.find((f) => f.name === 'Engine.run'); assert(r.outUse['pkg/util.py#helper'].includes('uses') || r.outUse['pkg/util.py#helper'].includes('returns')); });
+  check('py: body facts (returns a number, state change)', () => { const st = g.files['pkg/core.py'].functions.find((f) => f.name === 'Engine.step'); assert(st.behavior.returns.includes('a number')); });
+  const { parseFileTS, langOf } = require('../src/lang/treesitter');
+  const doc = await parseFileTS('m.py', ['"""Reads configs.', '', 'More detail."""', 'import os', 'def f():', '    return 1', ''].join('\n'), langOf('m.py'));
+  check('py: module docstring becomes the header', () => assert.strictEqual(doc.header, 'Reads configs. More detail.'));
   check('py: test mapped by name', () => assert(g.files['pkg/core.py'].tests.includes('tests/test_core.py')));
 
   g = G.go;

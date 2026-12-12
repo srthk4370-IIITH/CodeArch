@@ -1,7 +1,7 @@
 // Builds file + function dependency graphs, SCC condensation (DAG), metrics and findings.
 const path = require('path');
 const fs = require('fs');
-const { scan, tree } = require('./scan');
+const { scanAsync, tree } = require('./scan');
 const { parseFile } = require('./parse');
 const { makeResolver } = require('./resolve');
 const { langOf, parseFileTS } = require('./lang/treesitter');
@@ -9,6 +9,11 @@ const { link } = require('./lang/link');
 const { clusterGraph } = require('./cluster');
 const metrics = require('./metrics');
 const { collectDocs } = require('./docs');
+const { splitGraph } = require('./detach');
+const { effectsOfCalls } = require('./behavior');
+const { detectSetup } = require('./guide');
+const { FileCache } = require('./filecache');
+const algorithms = require('./algorithms');
 
 // Iterative Tarjan. adj: Map<node, Iterable<node>>. Returns array of components (arrays).
 function tarjan(nodes, adj) {
@@ -45,9 +50,11 @@ function tarjan(nodes, adj) {
   return comps;
 }
 
-async function analyze(root, { onProgress = () => {} } = {}) {
+// cacheFile (optional): per-file cache so a repeat analysis only parses files that changed.
+async function analyze(root, { onProgress = () => {}, cacheFile = null } = {}) {
   onProgress('scan');
-  const scanned = scan(root);
+  const cache = new FileCache(cacheFile);
+  const scanned = await scanAsync(root, cacheFile ? cache : null);
   const logic = scanned.filter((f) => f.kind === 'logic');
   const tests = scanned.filter((f) => f.kind === 'test' && f.src);
   const fileSet = new Set(scanned.map((f) => f.path));
@@ -56,13 +63,21 @@ async function analyze(root, { onProgress = () => {} } = {}) {
 
   onProgress('parse');
   const files = {};
+  const fresh = [];
   for (const f of logic) {
-    const lang = langOf(f.path);
-    try { files[f.path] = { path: f.path, ...(lang ? await parseFileTS(f.path, f.src, lang) : parseFile(f.path, f.src)) }; }
-    catch (e) { files[f.path] = { path: f.path, error: String(e.message), imports: [], reexports: [], exports: {}, state: {}, functions: [], strings: [], loc: 0 }; }
+    if (f.cached?.parsed) { files[f.path] = { path: f.path, ...structuredClone(f.cached.parsed) }; continue; }
+    fresh.push(f);
   }
-
-  metrics.addComplexity(files, new Map(logic.map((f) => [f.path, f.src])));
+  // Each new file: parsed, then complexity, algorithms and patterns from its code's shape, catalog
+  // concepts (API calls and words worth checking), TODO notes and style. Big first runs use several
+  // threads; a failing thread falls back to one.
+  const { parseMany, parseOne } = require('./parseone');
+  let recs;
+  try { recs = await parseMany(fresh.map((f) => ({ path: f.path, src: f.src })), (n) => onProgress('parse', { done: n, total: fresh.length })); }
+  catch { recs = []; for (const f of fresh) recs.push(await parseOne(f.path, f.src)); }
+  fresh.forEach((f, i) => { files[f.path] = recs[i]; });
+  // Remember parse results before later steps add links to them.
+  if (cacheFile) for (const f of fresh) if (f.st && !files[f.path].error) { const { path: _p, ...parsed } = files[f.path]; cache.set(f.path, f.st, { parsed: structuredClone(parsed) }); }
   onProgress('resolve');
   const externals = {};
   const broken = [];
@@ -159,7 +174,10 @@ async function analyze(root, { onProgress = () => {} } = {}) {
           target = hit;
         } else if (tail && fnIndex.has(`${f.path}#${c}`)) target = `${f.path}#${c}`;
         else if (!tail && f.state[c]?.cls && fnIndex.has(`${f.path}#${c}.constructor`)) target = `${f.path}#${c}.constructor`;
-        if (target && target !== id) { fn.out.push(target); fnEdges.push({ from: id, to: target }); }
+        if (target && target !== id) {
+          fn.out.push(target); fnEdges.push({ from: id, to: target });
+          if (fn.callUse?.[c]) (fn.outUse ||= {})[target] = [...new Set([...(fn.outUse?.[target] || []), ...fn.callUse[c]])];
+        }
       }
     }
   }
@@ -191,6 +209,14 @@ async function analyze(root, { onProgress = () => {} } = {}) {
   };
   comps.forEach((_, i) => depthOf(i));
 
+  // Refined graph: file edges split by the detachable functions they actually use.
+  const logical = splitGraph(files, fileEdges, importedNames);
+  const lNodes = [...nodes, ...Object.keys(logical.units)];
+  const lAdj = new Map(lNodes.map((n) => [n, new Set()]));
+  for (const e of logical.edges) lAdj.get(e.from)?.add(e.to);
+  const lComp = new Map();
+  tarjan(lNodes, lAdj).forEach((c, i) => c.forEach((n) => lComp.set(n, i)));
+
   const inDeg = new Map(nodes.map((n) => [n, 0]));
   for (const e of fileEdges.values()) inDeg.set(e.to, inDeg.get(e.to) + 1);
 
@@ -215,7 +241,8 @@ async function analyze(root, { onProgress = () => {} } = {}) {
   // Transitive dependents (impact) via reverse BFS.
   const rev = new Map(nodes.map((n) => [n, []]));
   for (const e of fileEdges.values()) rev.get(e.to).push(e.from);
-  const reach = (start, g) => { const seen = new Set([start]); const q = [start]; while (q.length) { for (const m of g.get(q.shift()) || []) if (!seen.has(m)) { seen.add(m); q.push(m); } } seen.delete(start); return seen; };
+  // Queue walked with an index: shift() is O(n) and this runs once per file.
+  const reach = (start, g) => { const seen = new Set([start]); const q = [start]; for (let i = 0; i < q.length; i++) for (const m of g.get(q[i]) || []) if (!seen.has(m)) { seen.add(m); q.push(m); } seen.delete(start); return seen; };
 
   // Tests that touch each file (direct import from a test file).
   const testsOf = {};
@@ -226,8 +253,13 @@ async function analyze(root, { onProgress = () => {} } = {}) {
       for (const p of Object.keys(files)) if (path.basename(p).replace(/\.[^.]+$/, '').toLowerCase() === stem) (testsOf[p] ||= []).push(t.path);
       continue;
     }
-    let parsed; try { parsed = parseFile(t.path, t.src); } catch { continue; }
-    for (const imp of parsed.imports) {
+    let specs = t.cached?.testSpecs;
+    if (!specs) {
+      let parsed; try { parsed = parseFile(t.path, t.src); } catch { continue; }
+      specs = parsed.imports.map((i) => i.spec);
+      if (cacheFile && t.st) cache.set(t.path, t.st, { testSpecs: specs });
+    }
+    for (const imp of specs.map((spec) => ({ spec }))) {
       const r = resolve(t.path, imp.spec).file;
       if (r && files[r]) (testsOf[r] ||= []).push(t.path);
     }
@@ -245,40 +277,56 @@ async function analyze(root, { onProgress = () => {} } = {}) {
     const fns = f.functions.map((fn) => ({
       name: fn.name, line: fn.line, end: fn.end, params: fn.params, complexity: fn.complexity || 1, doc: fn.doc, async: fn.async, kind: fn.kind,
       out: fn.out, in: fnIn.get(fn.id) || 0, exported: Object.values(f.exports).includes(fn.name) || Object.values(f.exports).includes(fn.name.split('.')[0]),
-      usesState: fn.usesState, usesMutable: fn.usesMutable, usesLocalFns: fn.usesLocalFns,
-      // Detachable: touches no module state, so it could live in any file.
-      detachable: fn.kind !== 'method' && fn.usesState.length === 0,
+      outUse: fn.outUse || {}, // callee id -> what this function does with its result
+      usesState: fn.usesState, usesMutable: fn.usesMutable, usesLocalFns: fn.usesLocalFns, returns: fn.returns, throws: fn.throws, strs: fn.strs || [],
+      behavior: fn.behavior || { effects: effectsOfCalls(fn.calls, f.lang), loops: [], builds: [], changesArgs: [], returns: fn.returns ? ['a value'] : [], returnKeys: [], throws: [], guards: 0, awaits: 0, catches: false },
+      // Mentions besides its own definition: passed as a callback counts as use, not only direct calls.
+      refs: f.idCount ? Math.max(0, (f.idCount[fn.name.split('.').pop()] || 0) - 1) : null,
+      // Detachable: it and its private helpers share nothing else in this file, so it could live anywhere.
+      detachable: !!logical.units[n + '#' + fn.name],
+      ...(fn.algos ? { algos: fn.algos } : {}),
     }));
     out.files[n] = {
       path: n, loc: f.loc, complexity: f.complexity || 0, maxComplexity: f.maxComplexity || 0, header: f.header, error: f.error, comp: c, layer: depthMemo[c],
       deps: [...f.deps], dependents: rev.get(n), impact: reach(n, rev).size, entry,
-      exports: f.exports, unusedExports, state: f.state, functions: fns, strings: f.strings,
+      exports: f.exports, unusedExports, state: f.state, functions: fns, strings: f.strings, kb: f.kb, todos: f.todos, style: f.style, env: f.env, ways: f.ways,
       imports: f.imports.map((i) => ({ spec: i.spec, line: i.line, target: i.target || null, names: i.names.map((x) => x.imported) })),
       tests: [...new Set(testsOf[n] || [])],
     };
   }
-  // File edges, with "incidental" flag: every function behind this edge is detachable
+  // File edges, with "incidental" flag: everything used through this edge is detachable
   // (so the file-level coupling is a placement choice, not a data dependency).
   // Go files in one directory form one package: mutual references inside it are normal, not a cycle.
   const pkgGroup = (i) => comps[i].length > 1 && comps[i].every((p) => files[p].lang === 'go' && path.posix.dirname(p) === path.posix.dirname(comps[i][0]));
   for (const e of fileEdges.values()) {
     const callers = out.files[e.from].functions.filter((fn) => fn.out.some((t) => t.startsWith(e.to + '#')));
-    const incidental = callers.length > 0 && callers.every((fn) => fn.detachable)
-      && Object.keys(files[e.from].state).length > 0;
-    out.edges.push({ from: e.from, to: e.to, names: [...e.names], typeOnly: e.typeOnly, dynamic: e.dynamic, calls: callers.map((c) => c.name), incidental, cycle: !e.typeOnly && compOf.get(e.from) === compOf.get(e.to) && !pkgGroup(compOf.get(e.from)) });
+    const sp = logical.split.get(e.from + '\0' + e.to);
+    const incidental = !!sp && !sp.core && sp.units.length > 0;
+    // How e.from uses e.to, call by call: the plain words of the link.
+    const uses = callers.flatMap((fn) => [...new Set(fn.out)].filter((t) => t.startsWith(e.to + '#')).map((t) => ({ from: fn.name, to: t.split('#')[1], how: (fn.outUse || {})[t] || ['uses'] }))).slice(0, 12);
+    out.edges.push({ from: e.from, to: e.to, uses, names: [...e.names], typeOnly: e.typeOnly, dynamic: e.dynamic, calls: callers.map((c) => c.name), incidental, via: sp ? sp.units : [], core: sp ? sp.core : true, cycle: !e.typeOnly && compOf.get(e.from) === compOf.get(e.to) && !pkgGroup(compOf.get(e.from)) });
   }
+  out.units = Object.values(logical.units).filter((u) => u.usedBy.length);
+  out.logicalEdges = logical.edges;
   out.comps = comps.map((c, i) => ({ id: i, files: c, layer: depthMemo[i], next: [...dagAdj[i]], package: pkgGroup(i) }));
   for (const [k, v] of Object.entries(externals)) out.externals[k] = [...v];
 
   const list = Object.values(out.files);
   out.findings = {
-    cycles: out.comps.filter((c) => c.files.length > 1 && !c.package).map((c) => c.files),
+    // A file cycle whose files fall apart once detachable functions are split off is a placement
+    // cycle: moving those functions removes it. Only the rest are real design cycles.
+    cycles: out.comps.filter((c) => c.files.length > 1 && !c.package && new Set(c.files.map((p) => lComp.get(p))).size < c.files.length).map((c) => c.files),
+    placementCycles: out.comps.filter((c) => c.files.length > 1 && !c.package && new Set(c.files.map((p) => lComp.get(p))).size === c.files.length)
+      .map((c) => ({ files: c.files, move: [...new Set(out.edges.filter((e) => e.cycle && c.files.includes(e.from)).flatMap((e) => {
+        const sp = logical.split.get(e.from + '\0' + e.to) || {};
+        return [...(sp.core ? [] : sp.units || []), ...(sp.fromCore ? [] : sp.fromUnits || [])];
+      }))] })),
     broken,
     unusedExports: list.filter((f) => f.unusedExports.length).map((f) => ({ file: f.path, names: f.unusedExports })),
     orphans: list.filter((f) => !f.deps.length && !f.dependents.length && !f.entry).map((f) => f.path),
     hubs: [...list].sort((a, b) => b.impact - a.impact).slice(0, 10).filter((f) => f.impact > 0).map((f) => ({ file: f.path, impact: f.impact })),
     untested: list.filter((f) => !f.tests.length && f.impact >= 3).sort((a, b) => b.impact - a.impact).slice(0, 15).map((f) => f.path),
-    incidental: out.edges.filter((e) => e.incidental).map((e) => ({ from: e.from, to: e.to, calls: e.calls })),
+    incidental: out.edges.filter((e) => e.incidental).map((e) => ({ from: e.from, to: e.to, calls: e.calls, via: e.via })),
     deadFunctions: list.flatMap((f) => f.functions.filter((fn) => !fn.in && !fn.exported && fn.kind === 'function' && fn.name !== 'default'
       && (files[f.path].idCount?.[fn.name] || 0) <= 1).map((fn) => ({ file: f.path, name: fn.name, line: fn.line }))),
     starter: list.filter((f) => !f.entry && f.impact <= 2 && f.loc < 150 && f.functions.length).sort((a, b) => a.loc - b.loc).slice(0, 8).map((f) => f.path),
@@ -288,6 +336,20 @@ async function analyze(root, { onProgress = () => {} } = {}) {
   out.findings.complexFunctions = list.flatMap((f) => f.functions.map((fn) => ({ file: f.path, name: fn.name, line: fn.line, complexity: fn.complexity })))
     .filter((x) => x.complexity >= 15).sort((a, b) => b.complexity - a.complexity).slice(0, 15);
   out.findings.hotspots = metrics.hotspots(list, commits);
+  const own = metrics.owners(root);
+  if (own) for (const f of list) f.owners = own[f.path] || [];
+  // Files that change together in history; pairs with no import between them are hidden links.
+  const together = metrics.coChange(root, new Set(allPaths));
+  if (together) {
+    for (const f of list) if (together[f.path]) f.together = together[f.path];
+    const linked = (a, b) => out.files[a]?.deps.includes(b) || out.files[b]?.deps.includes(a);
+    const seenPair = new Set();
+    out.findings.hiddenLinks = list.flatMap((f) => (f.together || []).filter((t) => out.files[t.file] && !linked(f.path, t.file) && !seenPair.has([t.file, f.path].join('\0')) && seenPair.add([f.path, t.file].join('\0')))
+      .map((t) => ({ a: f.path, b: t.file, n: t.n }))).sort((x, y) => y.n - x.n).slice(0, 15);
+  }
+  // Widely used files that one person wrote almost all of.
+  out.findings.oneOwner = own ? list.filter((f) => f.impact >= 3 && f.owners?.length && f.owners[0].commits >= 3 && f.owners[0].commits / f.owners.reduce((s, o) => s + o.commits, 0) >= 0.8)
+    .sort((a, b) => b.impact - a.impact).slice(0, 15).map((f) => ({ file: f.path, owner: f.owners[0].name, impact: f.impact })) : [];
   out.stats = {
     churn: !!commits,
     scanned: scanned.length, logic: logic.length,
@@ -302,9 +364,16 @@ async function analyze(root, { onProgress = () => {} } = {}) {
   // Reading order: foundations first (reverse topological), ties broken by importance.
   // Modules: communities in the dependency + call graph (folders are only a prior).
   const mod = clusterGraph(out);
-  out.modules = mod.clusters.map((c) => ({ id: c.id, name: c.name, dir: c.mainDir, files: c.files, hub: c.hub, cohesion: c.cohesion, deps: c.deps }));
+  out.modules = mod.clusters.map((c) => ({ id: c.id, name: c.name, dir: c.mainDir, files: c.files, hub: c.hub, cohesion: c.cohesion, deps: c.deps, area: c.area, ...(c.parts ? { parts: c.parts } : {}) }));
+  out.areas = mod.areas;
   for (const [p, id] of mod.clusterOf) out.files[p].module = id;
   out.findings.misplaced = mod.misplaced;
+  out.setup = detectSetup(root);
+  // Every library: manifests joined with the imports in the code (no AI).
+  try { out.deps = require('./deps').inventory(root, files, allPaths); } catch (e) { out.deps = { manifests: [], libs: [], error: String(e.message) }; }
+  // Settings it reads, ways in, project files, its own vocabulary.
+  try { require('./facts').addAll(out, root, files); } catch (e) { out.factsError = String(e.message); }
+  cache.save(new Set(scanned.map((f) => f.path)));
   out.readingOrder = [...list].sort((a, b) => a.layer - b.layer || b.impact - a.impact).map((f) => f.path);
   return out;
 }

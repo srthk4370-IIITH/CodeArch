@@ -62,4 +62,21 @@ function remember(entry) {
   try { fs.mkdirSync(HOME, { recursive: true }); fs.writeFileSync(RECENT, JSON.stringify(list, null, 2)); } catch {}
 }
 
-module.exports = { parseTarget, openTarget, cacheDirFor, recent, remember, HOME };
+function forget(root) {
+  try { fs.writeFileSync(RECENT, JSON.stringify(recent().filter((r) => r.root !== root), null, 2)); } catch {}
+}
+
+// The system folder dialog. Resolves to a path, or null when cancelled or no dialog exists here.
+function pickFolder() {
+  const { execFile } = require('child_process');
+  const ps = "Add-Type -AssemblyName System.Windows.Forms; [Console]::OutputEncoding = [Text.Encoding]::UTF8; $o = New-Object System.Windows.Forms.Form -Property @{ TopMost = $true }; $f = New-Object System.Windows.Forms.FolderBrowserDialog; $f.Description = 'Choose a project folder'; $f.ShowNewFolderButton = $false; if ($f.ShowDialog($o) -eq 'OK') { [Console]::Out.Write($f.SelectedPath) }";
+  const cmd = process.platform === 'win32' ? ['powershell.exe', ['-NoProfile', '-STA', '-Command', ps]]
+    : process.platform === 'darwin' ? ['osascript', ['-e', 'POSIX path of (choose folder with prompt "Choose a project folder")']]
+    : ['zenity', ['--file-selection', '--directory', '--title=Choose a project folder']];
+  return new Promise((resolve) => execFile(cmd[0], cmd[1], { encoding: 'utf8', windowsHide: false, timeout: 600000 }, (err, out) => {
+    const p = String(out || '').trim();
+    resolve(!err && p ? p.replace(/\/$/, '') || '/' : null);
+  }));
+}
+
+module.exports = { parseTarget, openTarget, cacheDirFor, recent, remember, forget, pickFolder, HOME };

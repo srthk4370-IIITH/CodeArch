@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// codearch [github-url | owner/repo | path] [--port N] [--no-open] [--json out.json]
+// codearch [github-url | owner/repo | path] [--port N] [--no-open] [--json out.json] [--setup]
+// The first run opens the setup window for preferences; every later run opens the app.
 const fs = require('fs');
 const path = require('path');
 const { spawn } = require('child_process');
@@ -14,7 +15,7 @@ if (!process.execArgv.includes('--liftoff-only')) {
 // The IPC channel closes when the launcher dies, so the server never outlives it.
 process.on('disconnect', () => process.exit(0));
 
-require('../src/env').loadEnv(); // ANTHROPIC_API_KEY, GITHUB_TOKEN from .env
+require('../src/env').loadEnv(); // API keys and GitHub token from .env
 const repo = require('../src/repo');
 
 const args = process.argv.slice(2);
@@ -22,14 +23,52 @@ const flag = (name) => { const i = args.indexOf(name); return i >= 0 ? args.spli
 const port = Number(flag('--port') || 4317);
 const jsonOut = flag('--json');
 const noOpen = args.includes('--no-open') && args.splice(args.indexOf('--no-open'), 1);
+const forceSetup = args.includes('--setup') && args.splice(args.indexOf('--setup'), 1);
 const target = args[0] || null; // no argument: home screen in the browser
 
 if (target === '-h' || target === '--help') {
-  console.log('Usage: codearch [github-url | owner/repo | path] [--port 4317] [--no-open] [--json graph.json]');
+  console.log('Usage: codearch [github-url | owner/repo | path] [--port 4317] [--no-open] [--json graph.json] [--setup]');
   process.exit(0);
 }
 
+// The setup window (Python, standard library): 'done', 'closed' before finishing, or 'none' without Python.
+function runSetup() {
+  const script = path.join(__dirname, '..', 'onboarding', 'onboard.py');
+  const { spawnSync } = require('child_process');
+  const py = ['python', 'python3', 'py'].find((c) => { try { return spawnSync(c, ['--version'], { stdio: 'ignore' }).status === 0; } catch { return false; } });
+  if (!py) { console.log('Python not found: preferences will be asked in the browser instead.'); return 'none'; }
+  console.log('Choose your preferences in the setup window.');
+  spawnSync(py, [script], { stdio: 'inherit', env: { ...process.env, CODEARCH_FROM_CLI: '1' } });
+  require('../src/env').loadEnv({ override: true });
+  return process.env.CODEARCH_PREFS === '1' ? 'done' : 'closed';
+}
+
+const open = (url) => {
+  if (noOpen) return;
+  const cmd = process.platform === 'win32' ? ['cmd', ['/c', 'start', '', url]] : process.platform === 'darwin' ? ['open', [url]] : ['xdg-open', [url]];
+  spawn(cmd[0], cmd[1], { stdio: 'ignore', detached: true }).unref();
+};
+
+// Already running on this port: reuse it (fresh settings, open the repo if one was given).
+async function reuse() {
+  const base = `http://127.0.0.1:${port}`;
+  const post = (p, b) => fetch(base + p, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) });
+  try {
+    const s = await (await fetch(base + '/api/status', { signal: AbortSignal.timeout(2000) })).json();
+    if (!('phase' in s)) return false;
+    await post('/api/setup/reload', {});
+    if (target) await post('/api/open', { target });
+    console.log(`CodeArch is already running\n  ${base}`);
+    open(target ? base : base + '/?home=1');
+    return true;
+  } catch { return false; }
+}
+
 (async () => {
+  if (!jsonOut && (forceSetup || (process.env.CODEARCH_PREFS !== '1' && !noOpen))) { // scripted runs (--no-open) never stop for setup
+    if (runSetup() === 'closed') { console.log('Setup closed before finishing. Run codearch again to continue.'); process.exit(0); }
+  }
+  if (!jsonOut && await reuse()) process.exit(0);
   if (!target && jsonOut) { console.error('--json needs a repo: codearch <repo> --json out.json'); process.exit(1); }
   let opened = {};
   if (target) try {
@@ -52,11 +91,8 @@ if (target === '-h' || target === '--help') {
   try {
     const { url } = await startServer({ root, port });
     console.log(`CodeArch  ${root || 'home'}\n  ${url}`);
-    if (!process.env.ANTHROPIC_API_KEY) console.log('  AI off: add ANTHROPIC_API_KEY to .env');
-    if (!noOpen) {
-      const cmd = process.platform === 'win32' ? ['cmd', ['/c', 'start', '', url]] : process.platform === 'darwin' ? ['open', [url]] : ['xdg-open', [url]];
-      spawn(cmd[0], cmd[1], { stdio: 'ignore', detached: true }).unref();
-    }
+    if (!require('../src/providers').available()) console.log('  AI off: open Settings in the app to add a key');
+    open(url);
   } catch (e) {
     console.error(e.code === 'EADDRINUSE' ? `Port ${port} busy. Use --port.` : e);
     process.exit(1);

@@ -1,38 +1,58 @@
 # Status
 
-**State:** working. Analyze a repo in 16 languages (JS/TS, Python, Go, Java, Kotlin, Scala, C#, Rust, C, C++, Ruby, PHP, Swift, Zig, Lua, Dart) from a GitHub URL, `owner/repo` or local path, and explore it in a local read only web UI.
+**State:** UI restructured into four spaces in a floating top bar (Understand: Guide, Breakdown, Stack, Lessons, Present; Map; Code; Contribute: Start here, Issues, Your change, Health), a new home page, and a settings sheet for cloud keys, the local model and GitHub. A models pill shows what is being read and how much; the map steps into parts, has a Calls view centred on one function, and marks what the models have read and which links are still unexplained. The local model explains every file link in the background and each call on demand; hovering a call in the code shows what it does and why it is called there. 323 automated checks pass; every space checked in Chrome on a real repository with qwen3:1.7b.
 
 ## Run
 ```
-npm install
+python onboarding/onboard.py                       # setup window: machine, local model, keys, verify, launch
 node bin/codearch.js                               # home screen: recent repos, open by URL or path
 node bin/codearch.js <github-url | owner/repo | path> [--port 4317] [--no-open]
 node bin/codearch.js <path> --json graph.json      # headless export
-npm test                                          # 50 checks
+npm test                                           # 320 checks
+npm run test:ai [repo] [--fake] [--full]           # every AI feature end to end, tokens per step
+npm run bench:local [repo] [models]                # compare local models on real functions
 ```
-Put `ANTHROPIC_API_KEY` and `GITHUB_TOKEN` in `.env` (git ignored). AI needs `ANTHROPIC_API_KEY` (model `claude-opus-5-5`, `CODEARCH_MODEL` to override, `CODEARCH_BUDGET` token cap, default 600k).
+Settings live in the git ignored `.env` (written by the onboarder or the in-app Settings).
 
-## Done
-- File filtering per language (tests, configs, generated, examples, vendored)
-- File graph, call graph, cycles merged into layers, impact, tests per file
-- Modules (Louvain clustering) with names, cohesion, module graph, misplaced files
-- Feature search: BM25 + call graph propagation, core vs supporting
-- Metrics: complexity, git churn, hotspots
-- Findings: broken imports, cycles, unused exports (JS/TS only), possibly dead functions, untested hubs, placement only couplings, orphans, good first files, complex functions, hotspots, misplaced files
-- UI (rebuilt): Overview, Map (Modules / Files / Layers / Functions), Code and rendered docs, inspector with Details and Ask AI, sidebar with Files, Modules, Insights, Changes, Issues; mind map, slides, listen, deep links, light and dark themes
-- Project docs sent to the AI; GitHub metadata and issues mapped to files
-- AI: per module knowledge with cache and budget, overview stitch, Ask panel
+## Built
+- **Analysis** (16 languages): file and call graphs, SCC layers, modules (Louvain), impact, tests per file, complexity, churn, hotspots (top tenth near the worst), findings.
+- **Split dependencies** (`src/detach.js`): functions that share nothing with their file are detachable; edges go to them; placement cycles told apart from real cycles.
+- **Behaviour from code** (`src/behavior.js`): effects, loops, built collections, changes, return shape, errors; summaries never use names or comments.
+- **Routing** (`src/triage.js`): Simple / Straightforward / Worth studying by rules, the local model deciding the middle band.
+- **Local model** (`src/local.js`): Ollama native API or any OpenAI compatible server; thinking off on the first read and on for the second read of hard functions, context capped, JSON schema, hallucination guard; a queue (what you open first, then every function on GPU or CPU, one liners last; read marks per function and a read ring per file); models offered: qwen3:1.7b (GPU default), qwen3.5:0.8b, qwen3:0.6b (CPU); meaning search on nomic-embed-text when installed. This machine has only qwen3:1.7b. One-shot prompts with callers and callee summaries; explains file links on demand, module links and areas in background.
+- **Cloud** (`src/cloud.js`, `src/ai.js`): hard functions in batches on a fast model, upfront only the important ones, the rest on demand; full write-up per function (steps tied to lines with the code shown, the trap, an example, why it matters from the graph); cloud lines replace Qwen's; module explanations and overview; Ask AI with a cached module map and a per-question slice.
+- **UI**: four spaces in a floating top bar with tabs under Understand and Contribute; home with recent cards; settings sheet; models pill and panel; search palette; call hover cards; Guide chapters with done marks and Next; Map with Big picture, Files, Calls, Flow, breadcrumbs, area and section drill-down, a key card and image export; Code like VS Code (explorer, outline, tabs, breadcrumbs, CodeLens line, status bar, editor colours); Lessons library and reader; Present cards (walkthrough, slides, listen); Health cards; Contribute page; details panel beside the map and code; light and dark.
+- **Learning layer**: links in plain words (how a caller uses each call), 30 concepts with checked links and simpler examples from the repo, AI fallback for other concepts remembered across repos, file reading order and skim list, focus mode, reading hints in code, Learn tab, program Flow view, module drill-down on the map, issue reading plans, change review, run commands, who knows each file.
+- **Speed and cost**: instant reopen from saved analysis, per-file parse cache, parallel reads, gzip, slim graph for the browser; parallel cloud batches and module runs; saved answers, question routing to the fast model, token meter, deduplicated and trimmed prompts; hallucination check on cloud answers; instance method calls resolved; body facts and call usage for all languages; exact questions (where, who calls, what does X do) answered from the code map without AI; summaries from earlier sessions restored for unchanged functions without model calls.
+- **Algorithms taught** (`src/algorithms.js`, `src/algocatalog.js`): 22 algorithms and patterns found from code shape in any language, with the line that shows each; lessons with steps, cost, checked docs and a checked video; gutter markers; "Show how this function does it" with AI, mapped to lines; AI-found concepts matched to the offline lessons.
+- **Advanced concepts** (`src/advanced.js`): 33 practical ideas (search and ranking, clustering, caching, streams, concurrency, parsers, servers, data access, auth, testing) with worked examples, why it matters when you change the code, pitfalls, checked docs and videos; found from code shape, library APIs and imports; "Behind this map" teaches the ideas CodeArch uses itself.
+- **Concept catalog** (src/kb, src/kb.js): 942 ideas and 1,645 libraries with checked links; found in each repo from API calls, imports and code words; confirmed per file by the local model (names checked against the code); cloud scan on request (Lessons, Find more with AI). `npm run check:kb` rechecks links.
+- **Stack** (`src/deps.js`, `src/facts.js`): libraries from manifests and imports in 13 manifest formats with status (not in a manifest, not imported, used outside imports), versions, names used, docs; settings read from the environment; routes and commands; project files; glossary; files that change together. Library lines from the catalog, the installed package, Qwen, or AI when asked.
+- **Contributor tools**: function map (every function, call chains, call path tracing, find on map), what a change to a function reaches, file history and TODOs, paste an error, house style, pull request draft, ask AI about any selected text, a context chip in Ask AI, live local model activity panel, notes and bookmarks, first contribution checklist.
+- **Study path**: worth-studying functions in dependency order with progress and Next.
+- **Onboarder** (`onboarding/`): local web window served by standard library Python; machine check, Ollama install and model download, key and token verification, full verify with report.
 
 ## Verified
-- Repos: ky, express, vite (TS/JS), Flask (Python), Cobra (Go), ripgrep (Rust), this project
-- Rebuilt UI in Chrome on Flask and vite: all views, dark and light, no console errors
+- Repos analyzed: ky, express, vite, Flask, Cobra, ripgrep, pflag, this project.
+- UI and onboarder screenshotted in headless Chrome, dark and light.
+- Routing measured: upfront cloud pass sends 27% (this repo) and 13% (vite) of the code; a question costs about 0.5 to 1.6k cached plus 3 to 5k tokens.
+- Onboarder verify pipeline run against a throwaway `.env`: all checks pass.
+- Algorithm detection checked on Flask, vite, javascript-algorithms and this repo (no false hits seen after fixes).
+- Every AI path run end to end against a stand-in API (`npm run test:ai -- --fake --full`): 10/10.
+- Latency measured on vite: reopen 7.7 s to 10 ms, first open 7.7 s to 2.2 s, graph 2.4 MB to 270 KB gzip.
 
 ## Not verified
-- Real AI calls (tokens not added yet); logic checked with a fake client
-- Authenticated GitHub and real issues (Issues UI tested with sample data)
-- Mind map and slides in the rebuilt UI
-
-- Kotlin, Scala, Swift, Zig, Lua, Dart, C++ on real repos (fixtures only)
+- A real local model (quality, speed, guard rate, easy/hard calls).
+- Real cloud calls (fast model batches, explanations, questions) and their cost.
+- Authenticated GitHub and real issues.
+- Kotlin, Scala, Swift, Zig, Lua, Dart, C++ on real repos.
 
 ## Next
-User runs the end-to-end test with both tokens in `.env`.
+Add an API key, run `npm run test:ai` (then `--full`), and send the output; then `PLAN.md` steps 1 to 13 and sends the report, the benchmark output and impressions; then tune from the numbers.
+
+## Setup and home (2026-11-02)
+- One command: `npm start`. First run asks preferences in the setup window (Ollama install, local model, keys for OpenAI and/or Anthropic, checks), then opens the home page. Later runs open the app; `npm start -- --setup` asks again.
+- OpenAI supported with gpt-5.4-mini / gpt-5.4-nano defaults; Anthropic with Opus / Haiku.
+- Home: GitHub link or path, folder picker, recent repos with remove.
+- Busy GPU: app asks (Run on CPU, Skip, Use GPU anyway, remember); setup has the same choice. CODEARCH_GPU_BUSY, CODEARCH_LOCAL_DEVICE=cpu.
+- Guide page (7 steps), areas and sections, link notes from the local model, OpenAI reasoning fix, new cloud and local prompts. 288 checks.

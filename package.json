@@ -5,7 +5,11 @@
   "main": "src/analyze.js",
   "scripts": {
     "start": "node bin/codearch.js",
-    "test": "node --liftoff-only test/run.js"
+    "test": "node --liftoff-only test/run.js",
+    "bench:local": "node scripts/bench-local.js",
+    "bench:models": "node scripts/bench-models.js",
+    "test:ai": "node --liftoff-only scripts/test-ai.js",
+    "check:kb": "node scripts/check-kb.js"
   },
   "keywords": [],
   "author": "",
@@ -16,6 +20,7 @@
     "cytoscape": "^3.34.4",
     "cytoscape-dagre": "^4.0.1",
     "dagre": "^0.8.5",
+    "openai": "^7.47.0",
     "tree-sitter-wasms": "^0.1.13",
     "typescript": "^5.9.3",
     "web-tree-sitter": "^0.25.10"

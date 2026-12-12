@@ -3,7 +3,7 @@
 // 2. Spread scores along runtime dependencies (personalized PageRank style): code that matching
 //    files call is likely part of the feature, discounted by how widely shared it is (a logger
 //    called by everything is not "the feature").
-const FIELDS = { path: 3, fn: 2.5, export: 2, string: 1.2, doc: 1 };
+const FIELDS = { path: 3, fn: 2.5, export: 2, header: 2, string: 1.2, doc: 1, purpose: 1 };
 const K1 = 1.2, B = 0.75;
 
 // camelCase, snake_case, kebab, paths -> lowercase stems.
@@ -28,7 +28,11 @@ function buildIndex(graph) {
       fn: f.functions.flatMap((x) => tokenize(x.name)),
       export: Object.keys(f.exports).flatMap(tokenize),
       string: f.strings.flatMap(tokenize),
-      doc: [f.header || '', ...f.functions.map((x) => x.doc || '')].flatMap(tokenize),
+      // The file's header comment reads like its title: weighted above function docs.
+      header: tokenize(f.header || ''),
+      doc: f.functions.map((x) => x.doc || '').flatMap(tokenize),
+      // What functions do, from the local or cloud model, when it has been written.
+      purpose: [f.llm || '', ...f.functions.map((x) => `${x.llm || ''} ${x.how || ''}`)].flatMap(tokenize),
     };
     const tf = new Map();
     let len = 0;
@@ -47,13 +51,17 @@ function buildIndex(graph) {
     if (!inn.has(e.to)) inn.set(e.to, []);
     inn.get(e.to).push(e.from);
   }
-  return { docs, df, avg, out, inn, N: docs.length };
+  return { docs, byFile: new Map(docs.map((d) => [d.file, d])), df, avg, out, inn, N: docs.length };
 }
 
 const cache = new WeakMap();
 function search(graph, query) {
-  if (!cache.has(graph)) cache.set(graph, buildIndex(graph));
-  const index = cache.get(graph);
+  // Summaries arrive while the app runs: rebuild the index when their number changed.
+  let written = 0;
+  for (const f of Object.values(graph.files)) { if (f.llm) written++; for (const fn of f.functions) if (fn.llm) written++; }
+  const hit = cache.get(graph);
+  if (!hit || hit.written !== written) cache.set(graph, { index: buildIndex(graph), written });
+  const index = cache.get(graph).index;
   const q = [...new Set(tokenize(query))];
   if (!q.length) return [];
   const { docs, df, avg, out, inn, N } = index;
@@ -101,7 +109,7 @@ function search(graph, query) {
     const hitFns = f.functions.filter((x) => q.some((t) => tokenize(x.name).includes(t))).map((x) => x.name);
     const hitStrings = f.strings.filter((s) => q.some((t) => tokenize(s).includes(t))).slice(0, 4);
     const reasons = [];
-    if (matched.length && q.some((t) => index.docs.find((d) => d.file === file).fields.path.includes(t))) reasons.push('path');
+    if (matched.length && q.some((t) => index.byFile.get(file).fields.path.includes(t))) reasons.push('path');
     if (hitFns.length) reasons.push('fn ' + hitFns.slice(0, 4).join(', '));
     if (hitStrings.length) reasons.push('text "' + hitStrings.slice(0, 3).join('", "') + '"');
     if (!direct) reasons.push('called by matching code');

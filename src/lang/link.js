@@ -253,6 +253,7 @@ function link({ root, files, allPaths, fileEdges, externals, broken, fnIndex, fn
           if (hit === id) continue;
           fn.out.push(hit);
           fnEdges.push({ from: id, to: hit });
+          if (fn.callUse?.[c]) (fn.outUse ||= {})[hit] = [...new Set([...(fn.outUse[hit] || []), ...fn.callUse[c]])];
           addEdge(f.path, hit.split('#')[0], hit.split('#')[1]);
         } else addEdge(f.path, hit.file);
       }

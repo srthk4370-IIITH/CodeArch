@@ -5,10 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CodeArch</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="/style.css">
 <script>
-  // Theme before first paint: saved choice, else system.
   try { const t = localStorage.getItem('ca-theme'); if (t) document.documentElement.dataset.theme = t; } catch {}
 </script>
 </head>
@@ -24,84 +23,107 @@
 </div>
 
 <div id="home" class="hidden">
-  <div class="home-card">
-    <div class="home-brand"><span class="mark big"></span><h1>CodeArch</h1></div>
-    <form id="homeForm">
-      <input id="homeInput" placeholder="GitHub URL, owner/repo or folder path" autocomplete="off" spellcheck="false">
+  <div class="home-top">
+    <span class="home-brand"><span class="mark"></span>CodeArch</span>
+    <span class="grow"></span>
+    <button class="models-pill" id="homeModels" title="Models and keys"><i class="m-dot"></i><span>Models</span></button>
+    <button class="icon-btn" id="homeSettings" title="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg></button>
+  </div>
+  <main class="home-main">
+    <div class="eyebrow"><i></i>Read, map, contribute</div>
+    <h1 class="home-h">Understand any codebase.<span>Then change it with confidence.</span></h1>
+    <form id="homeForm" class="home-field">
+      <svg viewBox="0 0 24 24" class="ico"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>
+      <input id="homeInput" placeholder="GitHub link, owner/repo or a folder path" autocomplete="off" spellcheck="false">
+      <button class="icon-btn" id="homeBrowse" type="button" title="Choose a folder on this computer"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></button>
       <button class="btn primary" type="submit">Open</button>
     </form>
     <div id="homeError" class="hidden"></div>
     <div id="homeRecent"></div>
-  </div>
+  </main>
 </div>
 
 <header id="top">
-  <div class="brand"><button class="mark" id="homeBtn" title="Open another repository"></button><span id="repoName">CodeArch</span><span id="langChips" class="lang-chips"></span></div>
-  <div class="search">
-    <svg viewBox="0 0 24 24" class="ico"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-    <input id="omni" placeholder="Find a feature, file or function" autocomplete="off" spellcheck="false">
-    <kbd>/</kbd>
-    <div id="omniResults" class="dropdown hidden"></div>
-  </div>
-  <nav class="views" id="viewNav">
-    <button data-go="overview" class="on">Overview</button>
-    <button data-go="map">Map</button>
-    <button data-go="code">Code <span id="codeCount" class="count hidden"></span></button>
+  <button class="brand" id="homeBtn" title="Open another repository"><span class="mark"></span><span id="repoName">CodeArch</span></button>
+  <nav id="spaces">
+    <button data-space="understand" class="on">Understand</button>
+    <button data-space="map">Map</button>
+    <button data-space="code">Code<em id="codeCount"></em></button>
+    <button data-space="contribute">Contribute<em id="navContribute"></em></button>
   </nav>
   <div class="tools">
-    <button class="icon-btn" data-act="mindmap" title="Mind map"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.5"/><circle cx="4.5" cy="6" r="1.8"/><circle cx="19.5" cy="6" r="1.8"/><circle cx="4.5" cy="18" r="1.8"/><circle cx="19.5" cy="18" r="1.8"/><path d="M10 11 6 7M14 11l4-4M10 13l-4 4M14 13l4 4"/></svg></button>
-    <button class="icon-btn" data-act="slides" title="Slides"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M12 16v4M8 20h8"/></svg></button>
-    <button class="icon-btn" data-act="listen" id="listenBtn" title="Listen"><svg viewBox="0 0 24 24"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/></svg></button>
-    <button class="icon-btn" data-act="theme" title="Theme"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z"/></svg></button>
+    <button class="search-btn" id="searchBtn" title="Search anything"><svg viewBox="0 0 24 24" class="ico"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Search</span><kbd>Ctrl K</kbd></button>
+    <button class="models-pill" id="modelsBtn" title="What the models have read"><i class="m-dot"></i><span id="modelsLabel">Models</span></button>
+    <button class="icon-btn ai" data-act="ask" title="Ask AI"><svg viewBox="0 0 24 24"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/></svg></button>
+    <button class="icon-btn" data-act="panel" id="panelBtn" title="Show or hide details"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M15 4v16"/></svg></button>
+    <button class="icon-btn" data-act="theme" title="Light or dark"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z"/></svg></button>
+    <button class="icon-btn" data-act="settings" title="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg></button>
   </div>
 </header>
 
 <div id="app">
-  <aside id="side">
-    <div class="side-tabs" id="sideTabs">
-      <button data-pane="files" class="on">Files</button>
-      <button data-pane="modules">Modules</button>
-      <button data-pane="insights">Insights</button>
-      <button data-pane="changes">Changes</button>
-      <button data-pane="issues" class="hidden" id="issuesTab">Issues</button>
-    </div>
-    <div class="side-body">
-      <section data-pane="files" class="pane on">
-        <div class="pane-tools"><label class="switch"><input type="checkbox" id="showAll"><span></span>All files</label></div>
-        <div id="tree" class="scroll"></div>
-      </section>
-      <section data-pane="modules" class="pane"><div id="modulesList" class="scroll"></div></section>
-      <section data-pane="insights" class="pane"><div id="insights" class="scroll"></div></section>
-      <section data-pane="changes" class="pane"><div id="changes" class="scroll"></div></section>
-      <section data-pane="issues" class="pane"><div id="issues" class="scroll"></div></section>
-    </div>
-  </aside>
-
   <main id="main">
-    <div id="overview" class="view on scroll"></div>
+    <div id="subnav" class="hidden"></div>
+    <div id="views">
+      <div id="overview" class="view on scroll"></div>
+      <div id="breakdown" class="view scroll"></div>
 
-    <div id="map" class="view">
-      <div class="map-bar">
-        <div class="seg" id="graphMode">
-          <button data-mode="modules">Modules</button>
-          <button data-mode="files" class="on">Files</button>
-          <button data-mode="layers">Layers</button>
-          <button data-mode="functions">Functions</button>
+      <div id="map" class="view">
+        <div class="map-top">
+          <div class="crumbs" id="mapCrumbs"></div>
+          <div class="map-find"><svg viewBox="0 0 24 24" class="ico"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="mapFind" placeholder="Find on the map" spellcheck="false" autocomplete="off"></div>
+          <div class="grow"></div>
+          <div class="seg" id="graphMode">
+            <button data-mode="modules" title="The program in parts. Click to step inside one">Parts</button>
+            <button data-mode="calls" title="One function: who calls it and what it calls">Calls</button>
+            <button data-mode="flow" title="What runs, in order, from where the program starts">Flow</button>
+            <button data-mode="files" title="Every file at once">All files</button>
+            <button data-mode="allfns" title="Every function at once">All functions</button>
+          </div>
         </div>
-        <button class="chip-btn" id="typesBtn" title="Include type only imports">Types</button>
-        <span id="graphNote"></span>
+        <div id="cy"></div>
+        <div id="flow" class="scroll hidden"></div>
+        <div class="map-key closed" id="mapKey">
+          <div class="mk-h"><span id="graphNote"></span><button class="mk-tog" id="keyTog" title="What the colours and lines mean">Key</button></div>
+          <div id="legend"></div>
+          <div class="mk-opts"><select id="fnScope" class="chip-btn" title="Show one section only"></select><button class="chip-btn" id="simpleBtn" title="Also show small functions that call nothing">Simple functions</button><button class="chip-btn" id="splitBtn" title="Show functions that share nothing with their file as their own nodes">Split helpers</button><button class="chip-btn" id="typesBtn" title="Include imports used only for types">Type imports</button></div>
+        </div>
+        <div class="map-zoom">
+          <button id="zoomIn" title="Zoom in">+</button><button id="zoomOut" title="Zoom out">−</button><button id="fitBtn" title="Fit to screen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button><button id="mapPng" title="Save as image"><svg viewBox="0 0 24 24"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14"/></svg></button>
+        </div>
       </div>
-      <div id="cy"></div>
-      <div class="map-zoom">
-        <button id="zoomIn" title="Zoom in">+</button><button id="zoomOut" title="Zoom out">−</button><button id="fitBtn" title="Fit">⤢</button>
-      </div>
-      <div id="legend"></div>
-    </div>
 
-    <div id="code" class="view">
-      <div id="tabs"></div>
-      <div id="codeHead"></div>
-      <div id="codeBody" class="scroll"></div>
+      <div id="code" class="view">
+        <aside id="explorer">
+          <div class="ex-h"><span>Explorer</span><label class="switch" title="Also show config, docs and assets"><input type="checkbox" id="showAll"><span></span>All files</label></div>
+          <div id="tree" class="scroll"></div>
+          <div class="ex-h ex-outline"><span>Outline</span><span id="outlineName" class="muted"></span></div>
+          <div id="outline" class="scroll"></div>
+        </aside>
+        <section id="editor">
+          <div id="tabs"></div>
+          <div id="crumbBar"></div>
+          <div id="codeHead"></div>
+          <div id="codeBody" class="scroll"></div>
+          <div id="edStatus"></div>
+        </section>
+      </div>
+
+      <div id="lessons" class="view">
+        <div id="learnList" class="scroll"></div>
+        <div id="lesson" class="scroll"></div>
+      </div>
+
+      <div id="stack" class="view scroll"></div>
+      <div id="present" class="view scroll"></div>
+      <div id="health" class="view scroll"><div id="insights"></div></div>
+      <div id="contribute" class="view scroll">
+        <div class="page">
+          <section class="ctab" data-ctab="start"><div class="page-h"><div class="eyebrow"><i></i>Contribute</div><h1>Your first change</h1></div><div id="contribTop"></div></section>
+          <section class="ctab" data-ctab="issues"><div class="page-h"><div class="eyebrow"><i></i>Contribute</div><h1>Open issues</h1></div><div id="issues"></div></section>
+          <section class="ctab" data-ctab="change"><div class="page-h"><div class="eyebrow"><i></i>Contribute</div><h1>Your change</h1><p>What you changed, what it reaches, and the tests to run.</p></div><div id="changes"></div></section>
+        </div>
+      </div>
     </div>
   </main>
 
@@ -109,6 +131,8 @@
     <div class="insp-tabs">
       <button data-insp="details" class="on">Details</button>
       <button data-insp="ask" class="ai-tab">Ask AI</button>
+      <span class="grow"></span>
+      <button class="icon-btn sm" data-act="close-panel" title="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     </div>
     <div id="details" class="insp-pane on scroll"></div>
     <div id="ask" class="insp-pane">
@@ -121,14 +145,39 @@
   </aside>
 </div>
 
-<footer id="status"><span id="statusText">Starting</span><span id="statusStats"></span><span class="grow"></span><span id="statusGh"></span><span id="statusAi"></span></footer>
+<div id="palette" class="hidden">
+  <div class="pal-card search">
+    <svg viewBox="0 0 24 24" class="ico"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input id="omni" placeholder="Search a feature, file, function or idea" autocomplete="off" spellcheck="false">
+    <kbd>Esc</kbd>
+    <div id="omniResults" class="dropdown hidden"></div>
+  </div>
+</div>
+
+<div id="sheet" class="hidden"><div class="sheet-card" id="setupCard"></div></div>
+
+<div id="gpuAsk" class="hidden" role="dialog" aria-label="GPU busy">
+  <div class="ga-title">Your GPU is busy</div>
+  <div class="ga-text" id="gpuAskText"></div>
+  <div class="ga-actions"><button class="btn primary" data-gpu="cpu">Run on CPU</button><button class="btn" data-gpu="skip">Skip for now</button><button class="btn" data-gpu="gpu">Use GPU anyway</button></div>
+  <label class="ga-remember"><input type="checkbox" id="gpuRemember"> Remember my choice</label>
+</div>
 
 <div id="tip" class="hidden"></div>
-<div id="overlay" class="hidden"><div id="overlayBody"></div><button id="overlayClose" class="ghost">Close</button></div>
+<div id="hoverCard" class="hidden"></div>
+<div id="selAsk" class="hidden"><button data-sel-act="explain">Explain this</button><button data-sel-act="ask">Ask AI about it</button><button data-sel-act="note">Add a note</button></div>
+<div id="activity" class="hidden"></div>
+<div id="overlay" class="hidden"><div id="overlayBody"></div><button id="overlayClose" class="btn">Close</button></div>
 
-<script src="/vendor/cytoscape.js"></script>
-<script src="/vendor/dagre.js"></script>
-<script src="/vendor/cytoscape-dagre.js"></script>
-<script src="/app.js"></script>
+<script defer src="/vendor/cytoscape.js"></script>
+<script defer src="/vendor/dagre.js"></script>
+<script defer src="/vendor/cytoscape-dagre.js"></script>
+<script defer src="/app.js"></script>
+<script defer src="/explore.js"></script>
+<script defer src="/contrib.js"></script>
+<script defer src="/stack.js"></script>
+<script defer src="/changes.js"></script>
+<script defer src="/palette.js"></script>
+<script defer src="/shell.js"></script>
 </body>
 </html>

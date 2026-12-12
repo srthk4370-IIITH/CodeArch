@@ -4,6 +4,7 @@ const { execFileSync } = require('child_process');
 const rank = require('./rank');
 
 let cachedToken;
+function resetToken() { cachedToken = undefined; cache.clear(); }
 function token() {
   if (cachedToken !== undefined) return cachedToken;
   cachedToken = process.env.GITHUB_TOKEN || process.env.GH_TOKEN || null;
@@ -31,7 +32,7 @@ function remoteOf(root) {
 async function api(path) {
   const headers = { Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', 'User-Agent': 'codearch' };
   if (token()) headers.Authorization = `Bearer ${token()}`;
-  const res = await fetch(`https://api.github.com${path}`, { headers });
+  const res = await fetch(`https://api.github.com${path}`, { headers, signal: AbortSignal.timeout(20000) });
   if (res.status === 403 || res.status === 429) throw Object.assign(new Error('GitHub rate limit reached'), { rate: true });
   if (res.status === 401) throw new Error('GitHub rejected the token. Check GITHUB_TOKEN in .env.');
   if (res.status === 404) throw new Error(token() ? 'Repository not found, or the token cannot access it.' : 'Repository not found. Private repos need GITHUB_TOKEN in .env.');
@@ -57,7 +58,7 @@ async function info(root, graph) {
       const labels = i.labels.map((l) => ({ name: l.name, color: l.color }));
       // Likely code: rank the issue text against the repo with the feature search.
       const files = rank.search(graph, `${i.title} ${(i.body || '').slice(0, 400)}`).filter((x) => x.role === 'core').slice(0, 3).map((x) => x.file);
-      return { number: i.number, title: i.title, url: i.html_url, labels, comments: i.comments, updated: i.updated_at, author: i.user?.login, assigned: !!i.assignee, good: labels.some((l) => GOOD.test(l.name)), files };
+      return { number: i.number, title: i.title, body: (i.body || '').slice(0, 2000), url: i.html_url, labels, comments: i.comments, updated: i.updated_at, author: i.user?.login, assigned: !!i.assignee, good: labels.some((l) => GOOD.test(l.name)), files };
     });
     const data = {
       github: true, repo: key, auth: !!token(),
@@ -73,4 +74,14 @@ async function info(root, graph) {
   }
 }
 
-module.exports = { token, gitAuthArgs, remoteOf, info };
+// Checks a token against GitHub and returns the account it belongs to.
+async function verifyToken(t) {
+  try {
+    const res = await fetch('https://api.github.com/user', { headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'codearch', Authorization: `Bearer ${t || token()}` }, signal: AbortSignal.timeout(15000) });
+    if (res.status === 401) return { ok: false, error: 'GitHub rejected this token.' };
+    if (!res.ok) return { ok: false, error: `GitHub answered ${res.status}.` };
+    return { ok: true, login: (await res.json()).login };
+  } catch { return { ok: false, error: 'Could not reach GitHub.' }; }
+}
+
+module.exports = { token, resetToken, verifyToken, gitAuthArgs, remoteOf, info };

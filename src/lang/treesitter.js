@@ -107,6 +107,91 @@ function docOf(n, root) {
   if (first?.type === 'expression_statement' && first.namedChild(0)?.type === 'string') return cleanComment(first.namedChild(0).text.replace(/^[rbuf]*("""|'''|"|')|("""|'''|"|')$/gi, ''));
   return '';
 }
+// What the caller does with a call's result, from the node the call sits in. Node type names
+// differ by grammar but share words (assignment, return, if, for, argument, statement).
+function tsUseOf(call) {
+  let n = call, p = call.parent;
+  while (p && /^(parenthesized_expression|await|await_expression|try_expression|reference_expression|unary_expression|expression_list)$/.test(p.type) && !/^(not|!)/.test(p.text)) { n = p; p = p.parent; }
+  if (!p) return 'uses';
+  const t = p.type;
+  if (/^(expression_statement|call_statement|go_statement|defer_statement)$/.test(t)) return 'runs';
+  if (/assignment|declaration|declarator|let_|short_var|variable|binding|var_spec|const_spec/.test(t)) return 'keeps';
+  if (/^return/.test(t)) return 'returns';
+  if (/^(argument_list|arguments|value_argument|keyword_argument)$/.test(t)) return 'passes on';
+  if (/^(if_statement|if_expression|while_statement|conditional_expression|elif_clause|boolean_operator|not_operator|comparison_operator|binary_expression)$/.test(t) && p.childForFieldName?.('condition') !== null) {
+    if (/^(binary_expression)$/.test(t) && !/[=<>!&|]/.test(p.text.slice(n.endIndex - p.startIndex, n.endIndex - p.startIndex + 4))) return 'uses';
+    return 'checks';
+  }
+  if (/^(for_statement|for_in_statement|for_expression|range_clause|for_range_loop|foreach_statement)$/.test(t)) return 'loops over';
+  if (/^(attribute|field_expression|selector_expression|member_access_expression|subscript|index_expression|subscript_expression)$/.test(t)) return 'reads from';
+  if (/^(interpolation|string|formatted_string|template_substitution)$/.test(t)) return 'builds text with';
+  if (/^(list|tuple|dictionary|pair|array|composite_literal|literal_value)$/.test(t)) return 'collects';
+  return 'uses';
+}
+
+// What a function body does, for languages parsed with Tree-sitter: the same facts the TypeScript
+// path gives (src/behavior.js), read from node types that mean the same thing across grammars.
+const LOOP = /^(for|while|loop|do|repeat|foreach|enhanced_for)_?(statement|expression|in_statement|range_statement)?$|^for_in_statement$|^for_range_loop$|^foreach_statement$/;
+const THROW = /^(raise_statement|throw_statement|throw_expression)$/;
+const TRY = /^(try_statement|try_expression|begin_block|rescue|catch_clause|try_block)$/;
+const RETURN = /^(return_statement|return_expression)$/;
+function bodyFacts(body, calls, lang, params) {
+  const { effectsOfCalls } = require('../behavior');
+  const loops = [], throwsMsgs = [], returns = new Set(), keys = new Set(), builds = new Set(), feat = new Set();
+  let guards = 0, awaits = 0, catches = false;
+  const plain = (t) => (t && /^[\w$.]+$/.test(t) && t.length <= 32 ? t : 'a list it computes');
+  const shape = (n) => {
+    if (!n) return null;
+    const t = n.type;
+    if (/^(dictionary|object|map_literal|hash|composite_literal|struct_expression)$/.test(t)) {
+      for (const c of n.namedChildren || []) { const k = c.childForFieldName?.('key') || c.namedChild?.(0); if (k && /pair|keyed_element|field_initializer|key_value/.test(c.type)) keys.add(String(k.text).replace(/^["']|["']$/g, '').slice(0, 24)); }
+      return 'an object';
+    }
+    if (/^(list|array|array_expression|list_comprehension|tuple|slice_literal|array_literal|vec_macro)$/.test(t)) return 'a list';
+    if (/string|template/.test(t)) return 'text';
+    if (/^(true|false|boolean|comparison_operator|not_operator|boolean_operator)$/.test(t)) return 'yes or no';
+    if (/^(integer|float|number|int_literal|float_literal|integer_literal)$/.test(t) || /^binary_(operator|expression)$/.test(t) && /[-*/%]/.test(n.text)) return 'a number';
+    if (/^(none|nil|null|unit_expression)$/.test(t)) return null;
+    if (/call/.test(t)) { const fnNode = n.childForFieldName?.('function') || n.namedChild?.(0); return `the result of ${String(fnNode?.text || 'a call').split('(')[0].slice(-30)}()`; }
+    if (t === 'identifier' && params?.has(n.text)) return `its ${n.text} argument`;
+    return 'a value';
+  };
+  const stack = [body];
+  while (stack.length) {
+    const n = stack.pop();
+    if (!n) continue;
+    const t = n.type;
+    if (LOOP.test(t)) {
+      const target = n.childForFieldName?.('right') || n.childForFieldName?.('value') || n.childForFieldName?.('iterable') || n.childForFieldName?.('collection');
+      loops.push(target ? plain(target.text) : 'a counter or condition');
+    }
+    if (THROW.test(t)) { const str = [...(n.namedChildren || [])].flatMap((c) => [c, ...(c.namedChildren || []), ...((c.namedChildren || []).flatMap((d) => d.namedChildren || []))]).find((c) => /string/.test(c.type)); throwsMsgs.push(str ? str.text.replace(/^[a-z]*["'`]+|["'`]+$/g, '').slice(0, 60) : 'an error'); }
+    if (TRY.test(t)) { catches = true; feat.add('try-catch'); }
+    if (/await/.test(t)) { awaits++; feat.add('async'); }
+    if (/^yield/.test(t)) feat.add('generator');
+    if (/^(lambda|closure_expression|func_literal|anonymous_function|arrow_function)$/.test(t)) feat.add('callback');
+    if (/comprehension$/.test(t)) builds.add(/dictionary/.test(t) ? 'a dict' : /set/.test(t) ? 'a set' : 'a list');
+    if (RETURN.test(t)) {
+      const v = n.namedChild?.(0);
+      const sh = shape(v);
+      if (sh) returns.add(sh);
+      if (/^(if_statement|if_expression)$/.test(n.parent?.type) || /^(if_statement|if_expression)$/.test(n.parent?.parent?.type)) guards++;
+    }
+    for (let i = (n.namedChildCount || 0) - 1; i >= 0; i--) stack.push(n.namedChild(i));
+  }
+  for (const c of calls) {
+    if (/^(set|frozenset)$/.test(c)) builds.add('a set');
+    if (/^(dict|defaultdict|OrderedDict|Counter)$/.test(c) || /^(make|HashMap::new|BTreeMap::new)$/.test(c)) builds.add('a map');
+    if (/^re\./.test(c) || /^regexp\./.test(c) || /^Regex::new$/.test(c)) feat.add('regex');
+    if (/^json\./.test(c)) feat.add('json');
+  }
+  return {
+    effects: effectsOfCalls(calls, lang), loops: [...new Set(loops)].slice(0, 4), builds: [...builds].slice(0, 3), changesArgs: [],
+    returns: [...returns].slice(0, 3), returnKeys: [...keys].slice(0, 6), throws: [...new Set(throwsMsgs)].slice(0, 2), guards, awaits, catches,
+    features: [...feat], apis: calls.slice(0, 40),
+  };
+}
+
 const stripQuotes = (t) => t.replace(/^[@$]?[rbfuRBFU]{0,2}("""|'''|["'`])/, '').replace(/("""|'''|["'`])$/, '');
 const strOf = (n) => (n ? stripQuotes(n.text) : '');
 
@@ -498,20 +583,22 @@ function extract(root, src, L) {
     const params = new Set();
     const pnode = field(f._node, 'parameters');
     if (pnode) for (const x of walk(pnode)) if (ID.test(x.type) && x.type !== 'type_identifier') params.add(idText(x));
-    const calls = new Set(), uses = new Set();
+    const calls = new Set(), uses = new Set(), callUse = {};
     const cls = f.kind === 'method' ? f.name.slice(0, f.name.lastIndexOf('.')) : null;
     if (L.calls) for (const c of L.calls(f._body)) calls.add(c);
     for (const x of walk(f._body)) {
       if (callTypes.has(x.type)) {
         let c = L.callee ? L.callee(x) : defaultCallee(x);
         if (c && c.startsWith('this.') && cls) c = `${cls}.${c.slice(5)}`;
-        if (c) calls.add(c);
+        if (c) { calls.add(c); (callUse[c] ||= new Set()).add(tsUseOf(x)); }
       } else if (ID.test(x.type) && stateNames.has(idText(x)) && !params.has(idText(x))) uses.add(idText(x));
     }
     f.calls = [...calls];
+    f.callUse = Object.fromEntries(Object.entries(callUse).map(([k, v]) => [k, [...v]]));
     f.usesState = [...uses];
     f.usesMutable = f.usesState.filter((u) => state[u].mutable);
     f.usesLocalFns = f.calls.filter((c) => topNames.has(c) && c !== f.name);
+    f.behavior = bodyFacts(f._body, f.calls, L.id, params);
     delete f._body; delete f._node;
   }
 
@@ -527,7 +614,12 @@ function extract(root, src, L) {
   const idCount = {};
   for (const m of src.matchAll(/[A-Za-z_$][\w$]*/g)) idCount[m[0]] = (idCount[m[0]] || 0) + 1;
   const firstComment = kids(root).find((c) => /comment/.test(c.type));
-  const header = firstComment && firstComment.startPosition.row < 3 ? cleanComment(firstComment.text) : '';
+  let header = firstComment && firstComment.startPosition.row < 3 ? cleanComment(firstComment.text) : '';
+  // Python describes a module in a docstring: a string as the first statement, not a comment.
+  const first = root.namedChild?.(0);
+  if (!header && first?.type === 'expression_statement' && /string/.test(first.namedChild?.(0)?.type || '')) {
+    header = stripQuotes(first.namedChild(0).text).replace(/\s+/g, ' ').trim().slice(0, 1000);
+  }
   return {
     lang: L.id, imports, reexports: [], exports: exportsMap, state, functions, strings: [...strings],
     loc: src.split('\n').length, header, idCount, memberUses: {}, memberCount: {}, pkg: L.pkg ? L.pkg(root) || null : null, types,
