@@ -71,7 +71,7 @@
       const repos = W.recent;
       card.innerHTML = `<div class="sh-h"><div><div class="eyebrow"><i></i>${W.first ? 'Welcome' : 'Settings'}</div><h2>${W.first ? 'Set up CodeArch' : 'Settings'}</h2>${W.first ? '<p class="st-sub">Everything here is optional. CodeArch works on this computer with no key at all.</p>' : ''}</div><button class="icon-btn" data-a="close" title="Close" aria-label="Close settings"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
       ${msg('top')}
-      <section class="sh-sec st-priv"><div class="st-line"><div class="sh-t"><b>Use local only</b><span>Never send code to the cloud. Cloud AI stays off, even with a key saved. Maps, search and the local model keep working.</span></div><label class="st-sw"><input type="checkbox" id="stLocalOnly" ${s.localOnly ? 'checked' : ''}><i></i></label></div></section>
+      <section class="sh-sec st-priv"><div class="st-line"><div class="sh-t"><b>Use local only</b><span>Never send code to the cloud. Cloud AI stays off, even with a key saved. Maps, search and the local model keep working.${lc.remote ? ' Your local model is on another machine, so code still goes to it.' : ''}</span></div><label class="st-sw"><input type="checkbox" id="stLocalOnly" ${s.localOnly ? 'checked' : ''}><i></i></label></div></section>
       <section class="sh-sec ${s.localOnly ? 'st-dim' : ''}"><div class="sh-t"><b>Cloud AI</b><span>Writes full explanations and answers questions. Your code is sent to this provider only when you ask for an explanation.</span></div>
         ${seg('provider', [['anthropic', `Anthropic${s.keys.anthropic.set ? ' <i class="m-dot on"></i>' : ''}`], ['openai', `OpenAI${s.keys.openai.set ? ' <i class="m-dot on"></i>' : ''}`]], act)}
         ${keyRow(act, 'API key', PURL[act][1], PURL[act][0])}
@@ -82,7 +82,7 @@
           <select class="sh-in" id="stBudget">${s.budgets.map((b) => `<option value="${b}" ${b === s.budget ? 'selected' : ''}>${BUDGET_NAME[b] || ''} (${tok(b)} tokens)</option>`).join('')}${s.budgets.includes(s.budget) ? '' : `<option value="${s.budget}" selected>Custom (${tok(s.budget)} tokens)</option>`}</select>
           <div class="sh-hint">A run stops when it reaches the cap. Re-runs reuse saved explanations and cost nothing.</div>` : ''}
       </section>
-      <section class="sh-sec"><div class="sh-t"><b>Local model</b><span>Reads every function on this computer, for free. Works with Ollama or any OpenAI compatible server.</span></div>
+      <section class="sh-sec"><div class="sh-t"><b>${lc.remote ? 'Local model on another machine' : 'Local model'}</b><span>${lc.remote ? 'Reads every function through a server at another address, so code leaves this computer for it. Use it only if you trust that machine.' : 'Reads every function on this computer, for free. Works with Ollama or any OpenAI compatible server.'}</span></div>
         <div class="sh-status">${localLine}<button class="link-btn" data-a="detect">Check again</button></div>
         <label class="st-check"><input type="checkbox" id="stLocalOn" ${lc.off ? '' : 'checked'}><span>Use a local model</span></label>
         ${lc.off ? '' : `<label class="sh-l" for="stLocalModel">Model</label>${models('stLocalModel', lc.model, installed, 'Pick automatically')}

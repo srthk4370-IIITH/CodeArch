@@ -14,7 +14,7 @@ function coverage() {
 function localState() {
   const L = S.local || {};
   const cv = S.G ? coverage() : null, pct = cv?.n ? Math.floor((100 * cv.r) / cv.n) : L.total ? Math.round((100 * L.done) / L.total) : 0;
-  if (L.status === 'running' && L.paused) return { cls: 'warn', text: L.paused === 'memory' ? 'Paused, memory full' : L.paused === 'away' ? 'Paused while CodeArch is not open' : 'Paused, laptop busy' };
+  if (L.status === 'running' && L.paused) return { cls: 'warn', text: L.paused === 'memory' ? 'Paused, low memory' : L.paused === 'away' ? 'Paused while CodeArch is not open' : 'Paused, laptop busy' };
   if (L.status === 'running' && L.background === false) return { cls: 'on', text: 'Reads what you open' };
   if (L.status === 'running') return { cls: 'busy', text: pct >= 100 ? 'Reading links' : `Reading ${pct}%` };
   if (L.status === 'checking') return { cls: 'busy', text: 'Starting' };
@@ -41,6 +41,16 @@ function renderModels() {
 }
 const fmtK = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${(n / 1e3).toFixed(n >= 1e4 ? 0 : 1)}k` : String(n || 0));
 // The panel under the pill: the local model, what it covered, the cloud model and its tokens, what was just written.
+// Why the read waits for memory, in numbers, and the two ways out: run anyway, or a smaller model.
+const fmtMB = (mb) => (mb >= 1024 ? `${(mb / 1024).toFixed(1)} GB` : `${Math.max(0, Math.round(mb || 0))} MB`);
+function memNote(L) {
+  const m = L.mem; if (!m) return '';
+  const d = m.degraded && m.degraded.why === 'memory' ? `<p class="mp-note">Switched to ${esc(m.degraded.to)} to use less memory.</p>` : '';
+  if (L.paused !== 'memory') return d;
+  // The panel is redrawn on every poll: a running install or switch keeps its label (S.memBusy).
+  const small = S.memBusy ? `<button class="btn" disabled>${esc(S.memBusy)}</button>` : m.usingSmall ? '' : m.smallInstalled ? `<button class="btn" data-mp="small">Use the smaller model</button>` : `<button class="btn" data-mp="install-small">Install ${esc(m.small)} (0.5 GB)</button>`;
+  return `${d}<p class="mp-note">Waiting for memory: ${fmtMB(m.freeMB)} free${m.modelMB ? `, the model holds ${fmtMB(m.modelMB)}` : ''}${m.unloaded ? ' (unloaded until there is room)' : ''}. ${esc(m.reason ? m.reason[0].toUpperCase() + m.reason.slice(1) + '.' : '')} It goes on by itself above ${fmtMB(m.resumeMB)} free.</p>${typeof m.lean === 'string' ? `<p class="mp-note muted">${esc(m.lean)}</p>` : ''}<div class="mp-acts"><button class="btn" data-mp="override">Run anyway</button>${small}</div>`;
+}
 renderActivity = function () {
   const el = $('#activity'); if (!el) return;
   el.classList.toggle('hidden', !S.activityOpen);
@@ -52,7 +62,7 @@ renderActivity = function () {
   const off = L.status === 'off' || L.status === 'error';
   el.innerHTML = `<div class="mp-sec"><div class="mp-h"><span class="m-dot ${st.cls}"></span><b>Local model</b><span class="muted">${esc(L.model || '')}${L.device ? ` · ${esc(L.device)}` : ''}${L.speed ? ` · ${L.speed} tok/s` : ''}</span></div>
       ${off ? `<p class="mp-note">${esc(L.status === 'error' ? L.error || 'It stopped.' : L.reason === 'off' ? 'Turned off in Settings.' : `${L.reason || 'Not found'} at ${L.url || 'localhost:11434'}.`)}</p><div class="mp-acts"><button class="btn" data-mp="start">Try again</button><button class="btn" data-mp="settings">Settings</button></div>`
-      : `${L.note ? `<p class="mp-note">${esc(L.note)}</p>` : ''}${now.length ? `<div class="mp-now"><span class="spin"></span>Reading ${now.map(esc).join(', ')}</div>` : ''}
+      : `${L.note ? `<p class="mp-note">${esc(L.note)}</p>` : ''}${memNote(L)}${now.length ? `<div class="mp-now"><span class="spin"></span>Reading ${now.map(esc).join(', ')}</div>` : ''}
       <div class="mp-row"><span>Functions</span>${bar(cv.r, cv.n)}<em>${cv.r} of ${cv.n}</em></div>
       <div class="mp-row"><span>File links</span>${bar(cv.linksRead, cv.links)}<em>${cv.linksRead} of ${cv.links}</em></div>
       ${cv.calls ? `<div class="mp-row"><span>Calls</span><em class="solo">${cv.calls} explained</em></div>` : ''}
@@ -75,6 +85,20 @@ $('#activity').addEventListener('click', async (e) => {
   e.stopPropagation();
   if (b.dataset.mp === 'settings') { S.activityOpen = false; renderActivity(); openSettings(); }
   if (b.dataset.mp === 'file') { focusLocal([...fileFnIds(S.activeTab), 'conc:' + S.activeTab]); b.textContent = 'Asked'; }
+  if (b.dataset.mp === 'override') { b.disabled = true; await postJson('/api/local/action', { action: 'override' }).catch(() => {}); pollLocal(); }
+  if ((b.dataset.mp === 'small' || b.dataset.mp === 'install-small') && !S.memBusy) {
+    const show = (t) => { S.memBusy = t; renderActivity(); };
+    const done = (t) => { show(t); setTimeout(() => { S.memBusy = null; renderActivity(); }, 4000); };
+    if (b.dataset.mp === 'install-small') {
+      show('Installing, about 0.5 GB');
+      const r = await fetch('/api/firstrun/pull', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ models: [S.local?.mem?.small || 'qwen3:0.6b'] }) }).then((x) => x.text()).catch(() => 'event: fail');
+      if (/event: fail/.test(r)) return done('Install failed');
+    }
+    show('Switching');
+    const r = await postJson('/api/local/action', { action: 'small' }).catch(() => null);
+    done(r?.ok ? 'Switched' : 'Could not switch');
+    pollLocal();
+  }
   if (b.dataset.mp === 'start') { await postJson('/api/local/start', {}).catch(() => {}); S.localSeq = 0; S.local = { status: 'checking' }; renderModels(); pollLocal(); }
 }, true);
 

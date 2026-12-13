@@ -45,11 +45,66 @@ function paintLoading(phase, detail = null) {
 }
 // Progress (chapters, studied, lessons, checks, notes) is kept in <repo>/.codearch/progress.json by the
 // server; localStorage stays as a fast copy. On load both are merged; each change is sent back.
-const PROGRESS_KEYS = () => ({ studied: studiedKey(), chapters: chapKey(), lessons: lessonKey(), checks: `ca-check:${S.G.root}`, notes: `ca-notes:${S.G.root}` });
+// Everything kept in this browser per repository is keyed by a stable id of the folder (the server's hash of its normalised
+// path), never by the folder's name: two repositories both called "app" must not share notes, chapters or checks.
+const repoKey = () => S.repoId || S.G.root;
+const PROGRESS_KEYS = (who = repoKey()) => ({ studied: studiedKey(who), chapters: chapKey(who), lessons: lessonKey(who), checks: `ca-check:${who}`, notes: `ca-notes:${who}` });
+// Before ids, the keys held the folder's name. They move to the id once, only when the server confirms this repository (its
+// name matches and what it saved overlaps what the old key holds) and no other repository of that name claimed them first.
+function migrateLegacyKeys(srv) {
+  const root = S.G.root, id = S.repoId;
+  if (!id || id === root || srv.name !== root) return;
+  try {
+    const claim = localStorage.getItem('ca-claim:' + root);
+    if (claim && claim !== id) return;
+    const nk = PROGRESS_KEYS(id), ok = PROGRESS_KEYS(root); let any = false;
+    for (const f of Object.keys(nk)) {
+      const old = localStorage.getItem(ok[f]); if (old == null) continue;
+      any = true;
+      let ov; try { ov = JSON.parse(old); } catch { continue; }
+      const remote = srv[f], mine = Array.isArray(ov) ? ov : Object.keys(ov || {}), saved = Array.isArray(remote) ? remote : Object.keys(remote || {});
+      if (saved.length && mine.length && !mine.some((x) => saved.includes(x))) continue; // shares nothing with what this repository saved: not its
+      if (localStorage.getItem(nk[f]) == null) { localStorage.setItem(nk[f], old); localStorage.removeItem(ok[f]); }
+    }
+    if (any) localStorage.setItem('ca-claim:' + root, id);
+  } catch {}
+}
+// Every answer carries the id of the repository the server has open (x-repo-id). One that differs from this page's repository
+// is from a repository opened in another tab: it is dropped, and the page says so instead of mixing the two.
+let _repoGone = false;
+function repoChanged() {
+  if (_repoGone) return; _repoGone = true;
+  const b = document.createElement('div');
+  b.setAttribute('role', 'alert');
+  b.style.cssText = 'position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:99999;background:#1b1f27;color:#fff;border:1px solid #4fb3ff;border-radius:10px;padding:10px 16px;font:14px system-ui,sans-serif;box-shadow:0 8px 30px #0008';
+  b.innerHTML = 'Another repository was opened in a different tab. <button style="margin-left:10px;padding:4px 10px;border-radius:6px;border:0;background:#4fb3ff;color:#06121c;cursor:pointer">Reload</button>';
+  b.querySelector('button').onclick = () => { location.href = '/?home=1'; };
+  document.body.appendChild(b);
+}
+{
+  const nativeFetch = window.fetch.bind(window);
+  window.fetch = async (...a) => {
+    // Same-origin API calls say which repository this page shows, so the server refuses writes meant for another one.
+    const url = typeof a[0] === 'string' ? a[0] : a[0]?.url || '';
+    if (S.repoId && /^\/api\//.test(url.replace(location.origin, ''))) {
+      const init = { ...(a[1] || {}) }, h = new Headers(init.headers || (a[0] instanceof Request ? a[0].headers : undefined));
+      if (!h.has('x-repo-id')) h.set('x-repo-id', S.repoId);
+      init.headers = h; a = [a[0], init];
+    }
+    const r = await nativeFetch(...a);
+    if (r.status === 409 && S.repoId) { const b = await r.clone().json().catch(() => null); if (b?.repoMismatch) { repoChanged(); throw new Error('another repository is open'); } }
+    const id = r.headers.get('x-repo-id');
+    if (id && S.repoId && id !== S.repoId) { repoChanged(); throw new Error('another repository is open'); }
+    return r;
+  };
+}
 async function hydrateProgress() {
   try {
     const srv = await (await fetch('/api/progress')).json();
     if (srv.error) return;
+    if (S.G.repoId && srv.id && S.G.repoId !== srv.id) return; // the server has another repository open now
+    if (srv.id) S.repoId = S.G.repoId || srv.id;
+    migrateLegacyKeys(srv);
     const keys = PROGRESS_KEYS(); let differs = false;
     for (const [f, k] of Object.entries(keys)) {
       let local; try { local = JSON.parse(localStorage.getItem(k) || 'null'); } catch { local = null; }
@@ -68,7 +123,7 @@ const _pushTimers = {};
 function pushProgress(field) {
   clearTimeout(_pushTimers[field]);
   _pushTimers[field] = setTimeout(() => {
-    try { const v = JSON.parse(localStorage.getItem(PROGRESS_KEYS()[field]) || 'null'); if (v) fetch('/api/progress', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ [field]: v }) }).catch(() => {}); } catch {}
+    try { const v = JSON.parse(localStorage.getItem(PROGRESS_KEYS()[field]) || 'null'); if (v) fetch('/api/progress', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ [field]: v, id: S.repoId || undefined }) }).catch(() => {}); } catch {}
   }, 400);
 }
 async function boot() {
@@ -89,7 +144,7 @@ async function boot() {
     } catch { $('#loadTitle').textContent = 'Waiting for the server'; }
     await new Promise((r) => setTimeout(r, 300));
   }
-  { const gr = await fetch('/api/graph?lean=1'); S.lean = gr.headers.get('x-lean') === '1'; S.G = await gr.json(); } // per function details (behavior, doc, tierWhy) come with each file: ensureDetail
+  { const gr = await fetch('/api/graph?lean=1'); S.lean = gr.headers.get('x-lean') === '1'; S.G = await gr.json(); S.repoId = S.G.repoId || gr.headers.get('x-repo-id') || null; } // per function details (behavior, doc, tierWhy) come with each file: ensureDetail
   try { sessionStorage.setItem('ca-in', '1'); } catch {}
   await hydrateProgress();
   S.knowledge = (await (await fetch('/api/knowledge')).json()).text || '';
@@ -163,7 +218,7 @@ function studyList() {
 }
 const studyCount = () => Object.values(S.G.files).reduce((n, f) => n + f.functions.filter((fn) => fn.tier === 'hard').length, 0);
 // What the learner has marked as understood, per repository, kept in this browser.
-const studiedKey = () => `ca-studied:${S.G.root}:${Object.keys(S.G.files).length}`;
+const studiedKey = (who = repoKey()) => `ca-studied:${who}:${Object.keys(S.G.files).length}`;
 function studied() {
   if (!S._studied) { try { S._studied = new Set(JSON.parse(localStorage.getItem(studiedKey()) || '[]')); } catch { S._studied = new Set(); } }
   return S._studied;
@@ -182,6 +237,8 @@ async function pollLocal() {
   try { r = await (await fetch('/api/local?since=' + (S.localSeq || 0) + (document.hidden ? '&away=1' : ''))).json(); } catch { r = null; }
   if (!r) { S.localTimer = setTimeout(pollLocal, 4000); return; }
   S.local = r;
+  // The server restarted its local job (seq went back): read it from the start again.
+  if (typeof r.seq === 'number' && r.seq < (S.localSeq || 0)) S.localSeq = 0;
   applyUpdates(r.updates || []);
   if ((r.updates || []).some((u) => u.kind === 'area') || (r.status === 'done' && (r.updates || []).some((u) => u.kind === 'mod'))) { if (S.view === 'overview' && !S.status.building) renderOverview(); }
   renderLocalStatus(); renderActivity();
@@ -304,7 +361,7 @@ async function showHome(error, suggest) {
     recent.splice(0, recent.length, sug, ...recent.filter((r) => r !== sug));
   }
   // Each recent repository as a card: where it lives, when it was opened, how far the guide got.
-  const progress = (r) => { try { const d = JSON.parse(localStorage.getItem(`ca-chapters:${r.name}`) || '[]'); return d.length; } catch { return 0; } };
+  const progress = (r) => { try { const d = JSON.parse(localStorage.getItem(`ca-chapters:${r.id || r.name}`) || '[]'); return d.length; } catch { return 0; } };
   const host = (r) => (r.url ? r.url.replace(/^https?:\/\/(www\.)?/, '') : r.root.replace(/\\/g, '/').split('/').slice(-3, -1).join('/'));
   $('#homeRecent').innerHTML = recent.length ? `<div class="home-sec"><span>Recent</span></div><div class="recent-grid">${recent.map((r) => { const n = progress(r);
     const isSug = r === sug;
@@ -615,7 +672,7 @@ function guideChapters() {
   out.push({ id: 'help', title: 'Make your first change' });
   return out;
 }
-const chapKey = () => `ca-chapters:${S.G.root}`;
+const chapKey = (who = repoKey()) => `ca-chapters:${who}`;
 function chaptersDone() {
   if (!S._chap) { try { S._chap = new Set(JSON.parse(localStorage.getItem(chapKey()) || '[]')); } catch { S._chap = new Set(); } }
   return S._chap;
@@ -2290,7 +2347,7 @@ function renderConceptDetails(id, el = $('#details'), full = false) {
     ${all.length ? `<div class="d-sec">Where it appears here, simplest first <span>${c.count}</span></div><div class="d-list">${all.map((e) => { const at = e.fn.conceptAt?.[id]; return `<div class="d-link" data-goto="${esc(e.x)}"${at ? ` data-line="${at.line}"` : ''}><span class="r-dot" style="background:${tierColor(e.fn.tier)}"></span><span class="t">${esc(e.fn.name)}</span><span class="m">${esc(base(e.x.split('#')[0]))}${at ? `:${at.line}` : ''}</span></div>${at ? `<div class="d-cue">${esc(at.cue)}</div>` : ''}`; }).join('')}</div>` : ''}`;
 }
 // Lessons marked as learned, per repository, in this browser.
-const lessonKey = () => `ca-lessons:${S.G.root}`;
+const lessonKey = (who = repoKey()) => `ca-lessons:${who}`;
 function lessonsDone() { if (!S._lessons) { try { S._lessons = new Set(JSON.parse(localStorage.getItem(lessonKey()) || '[]')); } catch { S._lessons = new Set(); } } return S._lessons; }
 function toggleLesson(id) { const d = lessonsDone(); d.has(id) ? d.delete(id) : d.add(id); try { localStorage.setItem(lessonKey(), JSON.stringify([...d])); } catch {} pushProgress('lessons'); }
 // Ideas the AI named in its explanation or answers: those are the ones that matter most here.
@@ -2733,7 +2790,7 @@ function panZoom(svg, W, H) {
   const set = () => svg.setAttribute('viewBox', vb.join(' '));
   svg.addEventListener('wheel', (e) => { e.preventDefault(); const k = e.deltaY > 0 ? 1.1 : 0.9; const r = svg.getBoundingClientRect(); const px = vb[0] + (e.clientX - r.left) / r.width * vb[2], py = vb[1] + (e.clientY - r.top) / r.height * vb[3]; vb = [px - (px - vb[0]) * k, py - (py - vb[1]) * k, vb[2] * k, vb[3] * k]; set(); }, { passive: false });
   svg.addEventListener('mousedown', (e) => { drag = [e.clientX, e.clientY]; });
-  addEventListener('mouseup', () => { drag = null; });
+  svg.addEventListener('mouseup', () => { drag = null; }); svg.addEventListener('mouseleave', () => { drag = null; }); // on the svg, not the window: one more window listener per render piled up
   svg.addEventListener('mousemove', (e) => { if (!drag) return; const r = svg.getBoundingClientRect(); vb[0] -= (e.clientX - drag[0]) / r.width * vb[2]; vb[1] -= (e.clientY - drag[1]) / r.height * vb[3]; drag = [e.clientX, e.clientY]; set(); });
 }
 let slideIdx = 0, slideList = [];
@@ -2750,6 +2807,7 @@ function slides() {
   $('#slideHost').addEventListener('click', (e) => { if (e.target.closest('code.link, a')) return; slideIdx = Math.min(slideList.length - 1, slideIdx + 1); paintSlide(); });
 }
 function slideKeys(e) {
+  if (!$('#slideHost')) { document.removeEventListener('keydown', slideKeys); return; } // the slides were closed: stop taking the arrow keys
   if (e.key === 'ArrowRight' || e.key === ' ') slideIdx = Math.min(slideList.length - 1, slideIdx + 1);
   else if (e.key === 'ArrowLeft') slideIdx = Math.max(0, slideIdx - 1);
   else return;
@@ -2789,4 +2847,5 @@ async function applyHash() {
   else if (p.get('q')) { $('#omni').value = p.get('q'); traceFeature(p.get('q'), await (await fetch('/api/search?q=' + encodeURIComponent(p.get('q')))).json()); }
 }
 
-boot();
+// Started once every script has loaded: the files after this one add to and replace parts of it, and boot must see them all.
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => boot()); else boot();

@@ -81,7 +81,7 @@ async function runAgent(opts) {
 }
 
 // Same loop for OpenAI. Callers keep Anthropic style messages; the final text is appended in that shape.
-async function runOpenAI({ root, graph, system, messages, onText = () => {}, onTool = () => {}, maxTurns = 12, maxTools = Infinity, budget = null, tools: toolList = TOOLS, model: pick = null }) {
+async function runOpenAI({ root, graph, system, messages, onText = () => {}, onTool = () => {}, maxTurns = 12, maxTools = Infinity, budget = null, tools: toolList = TOOLS, model: pick = null, signal }) {
   const c = providers.client('openai');
   const model = pick || (await providers.resolveModel('openai'));
   const runTool = capTools(makeToolRunner(root, graph), maxTools);
@@ -89,10 +89,11 @@ async function runOpenAI({ root, graph, system, messages, onText = () => {}, onT
   const finish = (text) => { messages.push({ role: 'assistant', content: [{ type: 'text', text }] }); return messages; };
   const chat = [{ role: 'system', content: system.map((b) => b.text).join('\n\n') }, ...messages.map((m) => ({ role: m.role, content: typeof m.content === 'string' ? m.content : m.content.filter((b) => b.type === 'text').map((b) => b.text).join('') }))];
   for (let turn = 0; turn < maxTurns; turn++) {
+    if (signal?.aborted) return finish('');
     if (budget && budget.used >= budget.limit) { onText('\n\n(Token budget reached.)'); return finish(''); }
     // The last allowed turn must answer: tools stay declared (the history has tool messages) but are off.
     const last = turn === maxTurns - 1 && turn > 0;
-    const stream = await providers.withReasoningRetry((o) => c.chat.completions.create({ model, messages: chat, tools, ...(last ? { tool_choice: 'none' } : {}), stream: true, stream_options: { include_usage: true }, ...o }), providers.openaiOpts(model, 16000, { tools: true }));
+    const stream = await providers.withReasoningRetry((o) => c.chat.completions.create({ model, messages: chat, tools, ...(last ? { tool_choice: 'none' } : {}), stream: true, stream_options: { include_usage: true }, ...o }, { signal }), providers.openaiOpts(model, 16000, { tools: true }));
     let text = '', reason = null;
     const calls = [];
     for await (const chunk of stream) {
@@ -131,13 +132,14 @@ async function runOpenAI({ root, graph, system, messages, onText = () => {}, onT
   return finish('');
 }
 
-async function runAnthropic({ root, graph, system, messages, onText = () => {}, onTool = () => {}, maxTurns = 12, maxTools = Infinity, budget = null, tools: toolList = TOOLS, model: pick = null }) {
+async function runAnthropic({ root, graph, system, messages, onText = () => {}, onTool = () => {}, maxTurns = 12, maxTools = Infinity, budget = null, tools: toolList = TOOLS, model: pick = null, signal }) {
   const c = providers.client('anthropic');
   const model = pick || (await providers.resolveModel('anthropic'));
   const cap = providers.capsOf(model);
   const runTool = capTools(makeToolRunner(root, graph), maxTools);
   const tools = toolList.map((t) => ({ ...t, eager_input_streaming: true }));
   for (let turn = 0; turn < maxTurns; turn++) {
+    if (signal?.aborted) return messages;
     if (budget && budget.used >= budget.limit) { onText('\n\n(Token budget reached.)'); return messages; }
     const last = turn === maxTurns - 1 && turn > 0;
     const stream = c.beta.messages.stream({
@@ -147,7 +149,7 @@ async function runAnthropic({ root, graph, system, messages, onText = () => {}, 
       ...(cap.fallbacks ? { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' } : {}),
       ...(cap.effort ? { output_config: { effort: 'medium' } } : {}),
       system, tools, messages,
-    });
+    }, { signal });
     stream.on('text', onText);
     const msg = await stream.finalMessage();
     if (budget) budget.used += spend(msg.usage);
@@ -275,14 +277,14 @@ const localSection = (graph, m, reason = 'the AI budget was used up before this 
 
 // Explains each module (foundations first, cached per module), then writes the top sections.
 // budgetTokens caps the whole run; cached modules cost nothing on reruns.
-async function buildKnowledge({ root, graph, outFile, cacheDir, dataDir, onText = () => {}, onTool, onProgress = () => {}, onSummary = () => {}, includeEasy = false, force = false, budgetTokens = Number(process.env.CODEARCH_BUDGET) || 600000 }) {
+async function buildKnowledge({ root, graph, outFile, cacheDir, dataDir, onText = () => {}, onTool, onProgress = () => {}, onSummary = () => {}, includeEasy = false, force = false, signal, budgetTokens = Number(process.env.CODEARCH_BUDGET) || 600000 }) {
   const budget = { limit: budgetTokens, used: 0 };
   // Stage 1: the functions that need a strong reader, in small batches on a fast model. Module
   // explanations below then start from these summaries and only read code where they must.
   onProgress({ step: 'functions', i: 0, n: 0, name: 'functions' });
   // Upfront only the most important ones; the rest are explained when a learner opens them.
   const limit = Number(process.env.CODEARCH_UPFRONT) || Math.max(25, Math.round(Object.values(graph.files).reduce((n, f) => n + f.functions.length, 0) * 0.06));
-  const fnPass = await summarizeHard({ root, graph, cacheDir: dataDir || cacheDir || path.dirname(outFile), budget, includeEasy, limit, onUpdate: onSummary,
+  const fnPass = await summarizeHard({ root, graph, cacheDir: dataDir || cacheDir || path.dirname(outFile), budget, includeEasy, limit, signal, onUpdate: onSummary,
     onProgress: (i, n) => onProgress({ step: 'functions', i, n, name: 'functions' }) });
   if (fnPass.errors?.length) onProgress({ step: 'functions', i: fnPass.functions, n: fnPass.functions, name: 'functions', error: fnPass.errors.join('; ') });
   invalidate(graph);
@@ -316,7 +318,7 @@ async function buildKnowledge({ root, graph, outFile, cacheDir, dataDir, onText 
       const messages = [{ role: 'user', content: `Repository: ${graph.root}\nModule: ${m.name} (${m.files.length} files, mostly in ${m.dir})\n\nDepends on:\n${depNotes.join('\n') || '(nothing inside the repo)'}\n\n${near ? `Project docs:\n${near}\n\n` : ''}Skeleton:\n${moduleSkeleton(graph, m)}` }];
       // Small modules need few tool reads; the cap keeps a run from wandering.
       try {
-        await runAgent({ root, graph, system: moduleSystem, messages, onTool, maxTurns: Math.max(3, Math.min(8, 2 + Math.ceil(m.files.length / 3))), maxTools: Math.min(12, 2 + m.files.length), budget });
+        await runAgent({ root, graph, system: moduleSystem, messages, onTool, maxTurns: Math.max(3, Math.min(8, 2 + Math.ceil(m.files.length / 3))), maxTools: Math.min(12, 2 + m.files.length), budget, signal });
       } catch (e) {
         if (fatal(e)) throw e;
         error = providers.friendlyError(e);
@@ -352,7 +354,7 @@ async function buildKnowledge({ root, graph, outFile, cacheDir, dataDir, onText 
     const repoDocs = docsBlock(docs, 50000);
     const messages = [{ role: 'user', content: `${facts}\n\nAreas of the code:\n${areasBlock(graph)}\n\n${repoDocs ? `Project docs:\n${repoDocs}\n\n` : ''}Modules, foundations first:\n\n${body.slice(0, 300000)}` }];
     try {
-      await runAgent({ root, graph, system: [{ type: 'text', text: STITCH_PROMPT }], messages, onText, onTool, maxTurns: 3, maxTools: 2, budget, tools: STITCH_TOOLS });
+      await runAgent({ root, graph, system: [{ type: 'text', text: STITCH_PROMPT }], messages, onText, onTool, maxTurns: 3, maxTools: 2, budget, tools: STITCH_TOOLS, signal });
       const n = normalizeTop(finalText(messages));
       top = n.text;
       if (top && n.missing.length) onProgress({ step: 'overview', i: order.length, n: order.length, name: 'overview', error: `Missing sections: ${n.missing.join(', ')}` });

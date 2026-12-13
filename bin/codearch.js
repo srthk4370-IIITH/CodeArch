@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // codearch [github-url | owner/repo | path] [--port N] [--no-open] [--json out.json] [--setup]
-// First-time setup (models, keys, editor) is a card on the home screen. --setup opens the old Python window instead.
+// First-time setup (models, keys, editor) is a card on the home screen. --setup opens it again.
 const fs = require('fs');
 const path = require('path');
 const { spawn } = require('child_process');
@@ -30,23 +30,12 @@ if (diffAt >= 0) { const nx = args[diffAt + 1]; diffBase = nx && !nx.startsWith(
 const diffQ = diffBase ? `&diff=${encodeURIComponent(diffBase)}` : '';
 const noOpen = args.includes('--no-open') && args.splice(args.indexOf('--no-open'), 1);
 const forceSetup = args.includes('--setup') && args.splice(args.indexOf('--setup'), 1);
+const setupQ = forceSetup ? '&setup=1' : ''; // --setup opens the first-time setup card on the home screen
 const target = args[0] || null; // no argument: home screen in the browser
 
 if (target === '-h' || target === '--help') {
   console.log('Usage: codearch [github-url | owner/repo | path] [--port 4317] [--no-open] [--json graph.json] [--diff main] [--setup]');
   process.exit(0);
-}
-
-// The setup window (Python, standard library): 'done', 'closed' before finishing, or 'none' without Python.
-function runSetup() {
-  const script = path.join(__dirname, '..', 'onboarding', 'onboard.py');
-  const { spawnSync } = require('child_process');
-  const py = ['python', 'python3', 'py'].find((c) => { try { return spawnSync(c, ['--version'], { stdio: 'ignore' }).status === 0; } catch { return false; } });
-  if (!py) { console.log('Python not found: preferences will be asked in the browser instead.'); return 'none'; }
-  console.log('Choose your preferences in the setup window.');
-  spawnSync(py, [script], { stdio: 'inherit', env: { ...process.env, CODEARCH_FROM_CLI: '1' } });
-  require('../src/env').loadEnv({ override: true });
-  return process.env.CODEARCH_PREFS === '1' ? 'done' : 'closed';
 }
 
 const open = (url) => {
@@ -64,15 +53,12 @@ async function reuse() {
     if (!('phase' in s)) return false;
     await post('/api/setup/reload', {});
     console.log(`CodeArch is already running\n  ${base}`);
-    open(target ? `${base}/?repo=${encodeURIComponent(target)}${diffQ}` : base + '/?home=1');
+    open(target ? `${base}/?repo=${encodeURIComponent(target)}${diffQ}${setupQ}` : base + '/?home=1' + setupQ);
     return true;
   } catch { return false; }
 }
 
 (async () => {
-  if (!jsonOut && forceSetup) { // first-time setup now lives on the home screen in the browser; --setup still opens the old window // scripted runs (--no-open) never stop for setup
-    if (runSetup() === 'closed') { console.log('Setup closed before finishing. Run codearch again to continue.'); process.exit(0); }
-  }
   if (!jsonOut && await reuse()) process.exit(0);
   if (!target && jsonOut) { console.error('--json needs a repo: codearch <repo> --json out.json'); process.exit(1); }
   let opened = {};
@@ -97,7 +83,7 @@ async function reuse() {
     const { url } = await startServer({ port, suggest: root || null }); // home opens first; the repository is offered there
     console.log(`CodeArch  ${root || 'home'}\n  ${url}`);
     if (!require('../src/providers').available()) console.log('  AI off: open Settings in the app to add a key');
-    open(root ? `${url}/?repo=${encodeURIComponent(root)}${diffQ}` : url);
+    open(root ? `${url}/?repo=${encodeURIComponent(root)}${diffQ}${setupQ}` : forceSetup ? url + '/?home=1' + setupQ : url);
   } catch (e) {
     console.error(e.code === 'EADDRINUSE' ? `Port ${port} busy. Use --port.` : e);
     process.exit(1);

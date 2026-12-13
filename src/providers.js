@@ -106,7 +106,7 @@ function friendlyError(e, p = current()) {
   if (s === 429) return /quota|billing|credit/i.test(e.message || '') ? `${name} says this account is out of credit.` : `${name} rate limit reached. Try again shortly.`;
   if (s >= 500) return `${name} is having trouble. Try again shortly.`;
   if (e?.name === 'APIConnectionError' || e?.name === 'APIConnectionTimeoutError') return `Could not reach ${name}. Check your connection.`;
-  return String(e?.message || e);
+  return require('./redact').redact(String(e?.message || e));
 }
 
 // Cheap, fast model for bulk work (summarizing the functions the local pass marked hard): the

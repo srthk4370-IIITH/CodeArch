@@ -44,7 +44,8 @@ module.exports = async function ragTests(check) {
   const n = await sem.build();
   check('rag: vectors built and saved as binary plus meta', () => {
     assert(n > 0 && fs.existsSync(path.join(dir, 'rag-vectors.bin')) && fs.existsSync(path.join(dir, 'rag-meta.json')));
-    assert.strictEqual(fs.statSync(path.join(dir, 'rag-vectors.bin')).size, n * 4 + n * AX.length); // int8 values and one float32 scale per vector
+    assert.strictEqual(fs.statSync(path.join(dir, 'rag-vectors.bin')).size, n * 4 + n * AX.length + 14 + 'fake'.length + 40); // int8 values, one float32 scale per vector, then a header with count, dim, model and two checksums
+    assert.strictEqual(fs.readFileSync(path.join(dir, 'rag-vectors.bin')).toString('latin1', 0, 4), 'CAR3');
   });
   const before = embedded;
   const sem2 = new RagIndex({ graph: g, root, dataDir: dir, embedFn });
@@ -57,6 +58,48 @@ module.exports = async function ragTests(check) {
   const sr = await sem3.search('greet');
   check('rag: hybrid search still ranks by fusion', () => assert(sr.length && sr[0].file === 'src/greet.ts' && /meaning/.test(sr[0].why)));
   delete g.files['src/util/math.ts'].functions[0].llm;
+
+  check('rag: unicode tokens (accents, Cyrillic, Chinese) split and stay searchable', () => {
+    assert.deepStrictEqual(tokenize('getПользовательИмя'), ['get', 'пользователь', 'имя']);
+    assert.deepStrictEqual(tokenize('naïve_caféCount'), ['naïve', 'café', 'count']);
+    assert.deepStrictEqual(tokenize('用户登录'), ['用户', '户登', '登录']);
+    assert.deepStrictEqual(tokenize('login 用户'), ['login', '用户']);
+  });
+  {
+    const ug = { files: { 'src/ключ.js': { path: 'src/ключ.js', functions: [{ name: 'получитьПользователя', line: 1, end: 1, params: '' }, { name: '用户登录', line: 2, end: 2, params: '' }, { name: 'résuméÉtat', line: 3, end: 3, params: '' }], exports: {}, strings: [] } }, fnEdges: [] };
+    const ui = new RagIndex({ graph: ug, root: null, dataDir: dir });
+    const a = await ui.search('пользователя'), b = await ui.search('登录'), c = await ui.search('état');
+    check('rag: finds Cyrillic, Chinese and accented identifiers', () => { assert(a[0]?.fn === 'получитьПользователя'); assert(b[0]?.fn === '用户登录'); assert(c[0]?.fn === 'résuméÉtat'); });
+  }
+  {
+    const inc = new RagIndex({ graph: g, root, dataDir: fs.mkdtempSync(path.join(os.tmpdir(), 'ca-rag-inc-')) });
+    await inc.search('greet');
+    const same = inc.chunks.slice(), idx = inc.chunks.findIndex((c) => c.id === 'src/util/math.ts#add'), f = g.files['src/util/math.ts'].functions[0];
+    f.llm = 'Sums two quokka numbers.';
+    const hit = await inc.search('quokka');
+    check('rag: a new summary is searchable at once and only its chunk is rebuilt', () => {
+      assert(hit.some((h) => h.fn === 'add'));
+      assert(inc.chunks.every((c, i) => (i === idx) === (c !== same[i])), 'every other chunk is the same object');
+    });
+    delete f.llm; await inc.search('greet');
+    const gone = await inc.search('quokka');
+    check('rag: removing the summary removes its words again', () => assert(!gone.some((h) => h.fn === 'add' && /quokka/.test(h.why))));
+  }
+  {
+    const d2 = fs.mkdtempSync(path.join(os.tmpdir(), 'ca-rag-chk-')), calls = { n: 0 };
+    const efn = async (texts) => { calls.n += texts.length; return texts.map((t) => AX.map((w) => (t.toLowerCase().includes(w) ? 1 : 0.01))); };
+    const a = new RagIndex({ graph: g, root, dataDir: d2, embedFn: efn }); a.model = 'model-one'; const total = await a.build();
+    const again = new RagIndex({ graph: g, root, dataDir: d2, embedFn: efn }); again.model = 'model-one'; calls.n = 0; await again.build();
+    check('rag: matching header and checksums reuse the vectors', () => assert.strictEqual(calls.n, 0));
+    const other = new RagIndex({ graph: g, root, dataDir: d2, embedFn: efn }); other.model = 'model-two'; calls.n = 0; await other.build();
+    check('rag: another embedding model with the same dimension rebuilds everything', () => assert.strictEqual(calls.n, total));
+    const bin = path.join(d2, 'rag-vectors.bin'), buf = fs.readFileSync(bin); buf[buf.length - 3] ^= 0x55; fs.writeFileSync(bin, buf);
+    const bad = new RagIndex({ graph: g, root, dataDir: d2, embedFn: efn }); bad.model = 'model-two'; calls.n = 0; await bad.build();
+    check('rag: a damaged vectors file fails its checksum and is rebuilt', () => assert.strictEqual(calls.n, total));
+    const meta = path.join(d2, 'rag-meta.json'); fs.writeFileSync(meta, fs.readFileSync(meta, 'utf8').replace('"hashes":[', '"hashes":["x",').replace(/"ids":\["[^"]+"/, '"ids":["zzz"')); // meta and bin of different writes
+    const torn = new RagIndex({ graph: g, root, dataDir: d2, embedFn: efn }); torn.model = 'model-two'; calls.n = 0; await torn.build();
+    check('rag: a meta that does not match its vectors file is rebuilt', () => assert.strictEqual(calls.n, total));
+  }
 
   // Live index: vectors start at once, partial vectors already answer, a new summary re-embeds only its chunk.
   {

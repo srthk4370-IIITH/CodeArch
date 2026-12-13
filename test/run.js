@@ -90,7 +90,7 @@ const suites = [
   ['triage', () => require('./triage')(check)], ['local', () => require('./local')(check)], ['local.ollama', () => require('./local').ollama(check)], ['local.batch', () => require('./local').batch(check)], ['local.stream', () => require('./local').stream(check)],
   ['local-cascade', () => require('./local-cascade')(check)], ['ai', () => require('./ai')(check)], ['anthropic', () => require('./anthropic')(check)],
   ['ollama', () => require('./ollama')(check)], ['store', () => require('./store')(check)], ['server', () => require('./server')(check)],
-  ['settings', () => require('./settings')(check)], ['change', () => require('./change')(check)],
+  ['settings', () => require('./settings')(check)], ['change', () => require('./change')(check)], ['hardening', () => require('./hardening')(check)], ['memory', () => require('./memory')(check)],
 ];
 const only = (process.env.CODEARCH_ONLY || '').split(',').filter(Boolean); // e.g. CODEARCH_ONLY=store,rag runs just those suites
 for (const [name, run] of suites) {

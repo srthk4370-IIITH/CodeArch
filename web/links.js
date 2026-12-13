@@ -326,7 +326,7 @@ applyUpdates = function (list) {
 
 /* ---------- picker: choose which files (Links) or functions (Calls) the river shows ---------- */
 // Shared with callriver.js. Selection is kept per repo in localStorage; an empty selection means "everything".
-const lkPickKey = (kind) => `ca-pick:${kind}:${S.G.root}:${Object.keys(S.G.files).length}`;
+const lkPickKey = (kind) => `ca-pick:${kind}:${repoKey()}:${Object.keys(S.G.files).length}`;
 const lkPickCache = {};
 function lkPicked(kind) {
   if (!S.G) return new Set();

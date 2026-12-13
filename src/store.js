@@ -8,14 +8,17 @@
 //                                           that depends on an absolute path:
 //     summaries.json[.gz]                   model answers, per function outcomes, notes on files, links, areas
 //     answers.json[.gz]                     saved answers to questions (at most 500)
-//     notes.json[.gz]                       your notes, the cloud concept scan and library notes for this repo
+//     notes.json[.gz]                       the cloud concept scan and library notes for this repo
 //     manifest.json, README.md
-// If the repository folder is not writable, <cache>/durable/ holds the same files.
+//   The folder is made lazily, when the first durable item (an explanation, an answer) is saved: opening a repository
+//   writes nothing into it. If the repository folder is not writable, <cache>/durable/ holds the same files
+//   (never garbage collected: it holds paid explanations).
+//   ~/.codearch/personal/<name>-<hash>/notes.json   your own notes on the code (personal, never put in the repository)
 // A repository saved by an older version is converted on first open (backup kept in the cache folder).
 const fs = require('fs');
 const path = require('path');
 const repo = require('./repo');
-const { PackedStore, packVec, unpackVec } = require('./pack');
+const { PackedStore, packVec, unpackVec, writeAtomic } = require('./pack');
 
 const VERSION = 3, FORMAT = 'codearch-store';
 const LEGACY = ['applied.json', 'cloud-summaries.json', 'local-summaries.json', 'concept-scan.json', 'deps-ai.json', 'answers.json', 'visits.json', 'progress.json'];
@@ -46,6 +49,8 @@ The files are compact JSON, and the .gz ones are ordinary gzip. Texts are stored
 `;
 
 const dirs = new Map();
+const managed = new Set(); // folders dirFor handed out: made (manifest, README) on their first write
+PackedStore.onBeforeWrite((dir) => { if (managed.has(dir)) ensure(dir); });
 const last = { migration: null };
 
 function ensure(dir) {
@@ -78,7 +83,7 @@ function migrate(dir, root) {
   const where = (name) => (OLD_CACHE.includes(name) ? [dir, cdir] : [dir]).map((d) => path.join(d, name)).find((f) => fs.existsSync(f) && old(name, f)) || null;
   const found = Object.fromEntries(LEGACY.map((n) => [n, where(n)]).filter(([, f]) => f));
   const manifest = readJson(path.join(dir, 'manifest.json'));
-  if (!Object.keys(found).length) { if (!manifest || manifest.version !== VERSION) setManifest(dir); return null; }
+  if (!Object.keys(found).length) { if (manifest && manifest.version !== VERSION) setManifest(dir); return null; }
   const out = { from: manifest?.version || 0, files: Object.keys(found), ok: false, bytesBefore: 0, bytesAfter: 0, ms: 0 };
   const t0 = Date.now();
   // Backup first (kept outside the repository for a week).
@@ -121,7 +126,7 @@ function migrate(dir, root) {
     // Personal progress goes to the cache folder; only the notes are kept with the repository.
     const prog = readJson(found['progress.json']);
     if (prog) {
-      for (const [id, nt] of Object.entries(prog.notes || {})) notes.set('notes', id, nt);
+      mergePersonalNotes(root, prog.notes || {});
       const { notes: _n, ...personal } = prog;
       if (!fs.existsSync(path.join(cdir, 'progress.json'))) fs.writeFileSync(path.join(cdir, 'progress.json'), JSON.stringify(personal));
     }
@@ -162,42 +167,72 @@ function migrate(dir, root) {
   return out;
 }
 
-// The folder to keep a repository's lasting data in: <repo>/.codearch, or <cache>/durable when the
-// repository cannot be written to. Converts an older layout the first time.
+// The folder to keep a repository's lasting data in: <repo>/.codearch, or <cache>/durable when the repository
+// cannot be written to. Nothing is created here: the folder appears when the first durable item is saved
+// (src/pack.js calls ensure() just before a first write). Converts an older layout the first time.
 function dirFor(root) {
   const key = path.resolve(root);
   if (dirs.has(key)) return dirs.get(key);
-  let dir;
+  const d = path.join(key, '.codearch');
+  let dir = d;
   try {
-    const d = path.join(key, '.codearch');
-    ensure(d);
-    fs.accessSync(d, fs.constants.W_OK);
-    dir = d;
-  } catch {
-    dir = path.join(repo.cacheDirFor(root), 'durable');
-    try { ensure(dir); } catch {}
+    let st = null; try { st = fs.statSync(d); } catch {}
+    if (st) { if (!st.isDirectory()) throw new Error('not a folder'); fs.accessSync(d, fs.constants.W_OK); }
+    else fs.accessSync(key, fs.constants.W_OK);
+  } catch { dir = path.join(repo.cacheDirFor(root), 'durable'); }
+  dirs.set(key, dir); managed.add(dir);
+  if (fs.existsSync(dir)) {
+    try { migrate(dir, key); } catch (e) { last.migration = { ok: false, error: String(e.message || e) }; }
+    try { moveRepoNotes(key, dir); } catch {}
   }
-  dirs.set(key, dir);
-  try { migrate(dir, key); } catch (e) { last.migration = { ok: false, error: String(e.message || e) }; }
   return dir;
 }
 
-// ---- progress: personal part in the cache folder, notes with the repository -------------------
+// ---- personal notes: your own, kept next to your settings and never inside the repository -------
+
+const personalDir = (root) => path.join(repo.home(), 'personal', repo.cacheName(root));
+const notesFile = (root) => path.join(personalDir(root), 'notes.json');
+const readNotes = (root) => { const o = readJson(notesFile(root)); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; };
+function saveNotes(root, notes) {
+  fs.mkdirSync(personalDir(root), { recursive: true });
+  writeAtomic(notesFile(root), JSON.stringify(notes));
+}
+// Adds notes without replacing ones already there (an existing personal note wins).
+function mergePersonalNotes(root, notes) {
+  const cur = readNotes(root); let n = 0;
+  for (const [k, v] of Object.entries(notes || {})) if (!(k in cur)) { cur[k] = v; n++; }
+  if (n) saveNotes(root, cur);
+  return n;
+}
+// Notes an earlier version saved in <repo>/.codearch/notes.json (which may be committed) move to the personal folder.
+function moveRepoNotes(root, dir) {
+  if (!fs.existsSync(path.join(dir, 'notes.json')) && !fs.existsSync(path.join(dir, 'notes.json.gz'))) return 0;
+  const ps = require('./sums').notesOf(dir), keys = ps.keys('notes');
+  if (!keys.length) return 0;
+  const moved = {};
+  for (const k of keys) moved[k] = ps.get('notes', k, false);
+  mergePersonalNotes(root, moved);
+  for (const k of keys) ps.del('notes', k);
+  try { ps.flush(); } catch {}
+  return keys.length;
+}
+
+// ---- progress: personal part and notes in your own folders -----------------------------------
 
 const personalFile = (root) => path.join(repo.cacheDirFor(root), 'progress.json');
 
 function readProgress(root) {
+  dirFor(root); // moves notes an older version put in the repository
   const d = readJson(personalFile(root)) || {};
-  const notes = {};
-  try { const ps = require('./sums').notesOf(dirFor(root)); for (const k of ps.keys('notes')) notes[k] = ps.get('notes', k, false); } catch {}
-  const out = { version: VERSION };
-  for (const [k, kind] of Object.entries(PROGRESS)) out[k] = k === 'notes' ? notes : kind === 'list' ? (Array.isArray(d[k]) ? d[k].filter((x) => typeof x === 'string') : []) : {};
+  const out = { version: VERSION, id: repo.repoId(root), name: path.basename(path.resolve(root)) };
+  for (const [k, kind] of Object.entries(PROGRESS)) out[k] = k === 'notes' ? readNotes(root) : kind === 'list' ? (Array.isArray(d[k]) ? d[k].filter((x) => typeof x === 'string') : []) : {};
   return out;
 }
 
 // patch: { field: value } for the known fields only; a field is replaced as a whole.
 function writeProgress(root, patch) {
-  const cur = readProgress(root), personal = { ...cur }; delete personal.notes;
+  if (patch && typeof patch.id === 'string' && patch.id !== repo.repoId(root)) throw new Error('another repository is open now'); // a page of an earlier repository
+  const cur = readProgress(root), personal = { ...cur }; delete personal.notes; delete personal.id; delete personal.name;
   let notesChanged = false;
   for (const [k, kind] of Object.entries(PROGRESS)) {
     if (!(k in (patch || {}))) continue;
@@ -208,13 +243,11 @@ function writeProgress(root, patch) {
   const text = JSON.stringify(personal);
   if (text.length > MAX_PROGRESS) throw new Error('progress too large');
   if (notesChanged) {
-    const ps = require('./sums').notesOf(dirFor(root));
     if (JSON.stringify(cur.notes).length > MAX_PROGRESS) throw new Error('progress too large');
-    for (const k of ps.keys('notes')) if (!(k in cur.notes)) ps.del('notes', k);
-    for (const [k, v] of Object.entries(cur.notes)) if (JSON.stringify(ps.get('notes', k, false)) !== JSON.stringify(v)) ps.set('notes', k, v);
+    saveNotes(root, cur.notes);
   }
-  fs.writeFileSync(personalFile(root), text);
-  return { ...personal, notes: cur.notes, version: VERSION };
+  writeAtomic(personalFile(root), text);
+  return { ...personal, notes: cur.notes, version: VERSION, id: repo.repoId(root), name: cur.name };
 }
 
 // ---- sizes, clearing, garbage collection -------------------------------------------------------
@@ -263,7 +296,11 @@ function clear(root, what) {
   };
   const forgetStores = (dir) => { for (const b of ['summaries', 'notes', 'answers']) PackedStore.wipe(path.join(dir, b)); };
   if (what === 'all-cache') {
-    for (const c of cacheList()) rm(path.join(repo.cacheRoot(), c.name));
+    for (const c of cacheList()) { // durable/ holds paid explanations of repositories that cannot be written to: not a cache
+      const d = path.join(repo.cacheRoot(), c.name);
+      for (const f of fs.existsSync(d) ? fs.readdirSync(d) : []) if (f !== 'durable' && !(f === 'project.json' && fs.existsSync(path.join(d, 'durable')))) rm(path.join(d, f));
+      if (!fs.existsSync(path.join(d, 'durable'))) rm(d);
+    }
     dirs.clear();
     return { files, bytes };
   }
@@ -302,7 +339,13 @@ function gc({ current = null, days = UNUSED_DAYS } = {}) {
           const meta = readJson(path.join(d, 'project.json'));
           const used = meta?.used ? Date.parse(meta.used) : st.mtimeMs;
           if (current && meta?.root && path.resolve(meta.root) === path.resolve(current)) continue;
-          if (now - used > days * 864e5) { await fsp.rm(d, { recursive: true, force: true }).catch(() => {}); removed.push(n); continue; }
+          if (now - used > days * 864e5) {
+            // durable/ holds the paid explanations of a repository that cannot be written to: it is never collected
+            if (await fsp.stat(path.join(d, 'durable')).catch(() => null)) {
+              for (const f of await fsp.readdir(d).catch(() => [])) if (f !== 'durable' && f !== 'project.json') await fsp.rm(path.join(d, f), { recursive: true, force: true }).catch(() => {});
+            } else await fsp.rm(d, { recursive: true, force: true }).catch(() => {});
+            removed.push(n); continue;
+          }
           const b = path.join(d, 'backup-v1');
           const bs = await fsp.stat(b).catch(() => null);
           if (bs && now - bs.mtimeMs > BACKUP_DAYS * 864e5) await fsp.rm(b, { recursive: true, force: true }).catch(() => {});
@@ -316,5 +359,7 @@ function gc({ current = null, days = UNUSED_DAYS } = {}) {
 }
 
 const reset = () => { dirs.clear(); };
+// Things the user should hear about: a store file that was unreadable (moved aside), or written by a newer CodeArch (kept read only).
+const notices = () => PackedStore.notices();
 
-module.exports = { dirFor, readProgress, writeProgress, migrate, ensure, reset, sizes, cacheList, clear, touch, gc, flushAll, VERSION, PROGRESS, LEGACY, README, lastMigration: () => last.migration };
+module.exports = { dirFor, readProgress, writeProgress, migrate, ensure, reset, sizes, cacheList, clear, touch, gc, flushAll, notices, personalDir, readNotes, VERSION, PROGRESS, LEGACY, README, lastMigration: () => last.migration };

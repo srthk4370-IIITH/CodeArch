@@ -147,6 +147,114 @@ module.exports = async function storeTests(check) {
   check('gc: a project unused for 30 days is removed, a recent one is kept', () => assert(removed.includes('old-project-00000000') && !fs.existsSync(oldp) && fs.existsSync(freshp)));
   fs.rmSync(freshp, { recursive: true, force: true });
 
+  // ---- storage safety ----
+  const day0 = Math.floor(Date.now() / 864e5);
+  check('pack: a corrupt file is moved aside, never overwritten, and the store still works', () => {
+    const b = path.join(tmp, 'corrupt'); fs.writeFileSync(b + '.json', '{"v":1,"s":["paid answer"');
+    const c = new PackedStore(b, { debounceMs: 5000 });
+    const bads = fs.readdirSync(tmp).filter((f) => f.startsWith('corrupt.json.bad-'));
+    assert.strictEqual(bads.length, 1); assert(/paid answer/.test(fs.readFileSync(path.join(tmp, bads[0]), 'utf8')));
+    assert(PackedStore.notices().some((n) => n.kind === 'corrupt' && n.bad));
+    c.set('s', 'k', 'v'); c.flush();
+    assert.strictEqual(new PackedStore(b).get('s', 'k'), 'v');
+    assert(fs.existsSync(path.join(tmp, bads[0])), 'the unreadable file is still there');
+  });
+  check('pack: a corrupt gzip is moved aside too', () => {
+    const b = path.join(tmp, 'corruptgz'); fs.writeFileSync(b + '.json.gz', Buffer.from('not gzip at all'));
+    const c = new PackedStore(b); assert.strictEqual(c.size('s'), 0);
+    assert(fs.readdirSync(tmp).some((f) => f.startsWith('corruptgz.json.gz.bad-')) && !fs.existsSync(b + '.json.gz'));
+  });
+  check('pack: a file from a newer version is kept read only and never rewritten', () => {
+    const b = path.join(tmp, 'newer'); const text = JSON.stringify({ v: 99, s: ['x'], d: { a: { k: 0 } } });
+    fs.writeFileSync(b + '.json', text);
+    const c = new PackedStore(b, { debounceMs: 5 });
+    assert(c.readOnly && c.notice.kind === 'newer');
+    c.set('s', 'k', 'v'); assert.strictEqual(c.flush(), false);
+    assert.strictEqual(fs.readFileSync(b + '.json', 'utf8'), text);
+    assert(PackedStore.notices().some((n) => n.kind === 'newer'));
+  });
+  check('pack: a failed write keeps the data dirty and retries; nothing is lost', () => {
+    const b = path.join(tmp, 'failing');
+    const c = new PackedStore(b, { debounceMs: 5000 });
+    c.set('s', 'k', 'precious');
+    const ren = fs.renameSync, cp = fs.copyFileSync; // an antivirus scan holding the file: every rename and copy is refused
+    fs.renameSync = () => { throw Object.assign(new Error('EPERM'), { code: 'EPERM' }); }; fs.copyFileSync = fs.renameSync;
+    try { assert.throws(() => c.flush()); } finally { fs.renameSync = ren; fs.copyFileSync = cp; }
+    assert(c.dirty && c.lastError && c.timer, 'still dirty, retry scheduled');
+    clearTimeout(c.timer); c.timer = null;
+    assert.strictEqual(c.flush(), true);
+    assert.strictEqual(new PackedStore(b).get('s', 'k'), 'precious');
+  });
+  check('pack: two writers on one file merge, newer use wins, deletes stay deleted', () => {
+    const b = path.join(tmp, 'two');
+    const seed = new PackedStore(b, { debounceMs: 5000 }); seed.set('s', 'shared', 'old'); seed.set('s', 'gone', 'x'); seed.flush();
+    const A = new PackedStore(b, { debounceMs: 5000 }), B = new PackedStore(b, { debounceMs: 5000 });
+    A.set('s', 'fromA', 'a'); A.set('s', 'shared', 'A wrote'); A.flush();
+    B.set('s', 'fromB', 'b'); B.del('s', 'gone'); B.usage('s').set('shared', day0 - 5); B.flush();
+    const r = new PackedStore(b);
+    assert.strictEqual(r.get('s', 'fromA'), 'a'); assert.strictEqual(r.get('s', 'fromB'), 'b');
+    assert.strictEqual(r.get('s', 'shared'), 'A wrote'); assert(!r.has('s', 'gone'));
+  });
+  check('pack: a lock left by a dead process is ignored, a live one is waited for', () => {
+    const b = path.join(tmp, 'locked');
+    fs.writeFileSync(b + '.lock', JSON.stringify({ pid: 2147483000, at: Date.now() }));
+    const c = new PackedStore(b); c.set('s', 'k', 'v'); assert.strictEqual(c.flush(), true);
+    assert(!fs.existsSync(b + '.lock'), 'lock released');
+    fs.writeFileSync(b + '.lock', JSON.stringify({ pid: process.pid, at: Date.now() }));
+    const d = new PackedStore(b); d.set('s', 'k2', 'v'); assert.throws(() => d.flush(true), /another CodeArch/);
+    clearTimeout(d.timer); fs.unlinkSync(b + '.lock'); assert.strictEqual(d.flush(), true);
+  });
+  check('repo: spellings of one folder share a cache folder and compare equal (case-insensitive disks)', () => {
+    const odd = dir.replace(/[a-z]/g, (ch, i) => (i % 2 ? ch.toUpperCase() : ch));
+    if (process.platform === 'win32' || process.platform === 'darwin') {
+      assert.strictEqual(repo.cacheName(odd), repo.cacheName(dir)); assert(repo.sameRoot(odd, dir)); assert.strictEqual(repo.repoId(odd), repo.repoId(dir));
+    }
+    assert(repo.sameRoot(dir, path.join(dir, 'src', '..')) && !repo.sameRoot(dir, tmp) && /^[0-9a-f]{16}$/.test(repo.repoId(dir)));
+    assert.notStrictEqual(repo.repoId(path.join(tmp, 'a', 'app')), repo.repoId(path.join(tmp, 'b', 'app')), 'same name, different folders, different ids');
+  });
+  check('repo: a cache folder named by the old (case-sensitive) hash is adopted', () => {
+    if (process.platform !== 'win32' && process.platform !== 'darwin') return;
+    const p = path.join(tmp, 'LegacyCase'); fs.mkdirSync(p);
+    const old = path.join(repo.cacheRoot(), path.basename(p) + '-' + require('crypto').createHash('sha1').update(path.resolve(p)).digest('hex').slice(0, 8));
+    fs.mkdirSync(old, { recursive: true }); fs.writeFileSync(path.join(old, 'mark'), '1');
+    assert(fs.existsSync(path.join(repo.cacheDirFor(p), 'mark')) && !fs.existsSync(old));
+  });
+  const lazy = path.join(tmp, 'lazy'); fs.mkdirSync(lazy); fs.writeFileSync(path.join(lazy, 'a.js'), 'function a() {}\n');
+  store.reset();
+  const lazyDir = store.dirFor(lazy); store.readProgress(lazy); store.sizes(lazy); sums.summariesOf(lazyDir).get('local', 'nothing'); PackedStore.flushAll();
+  check('store: opening a folder writes nothing into it', () => assert(!fs.existsSync(path.join(lazy, '.codearch')) && lazyDir === path.join(lazy, '.codearch')));
+  check('store: personal notes never create the repo folder', () => { store.writeProgress(lazy, { notes: { x: { text: 'mine', at: '1' } } }); assert(!fs.existsSync(path.join(lazy, '.codearch')) && fs.existsSync(path.join(store.personalDir(lazy), 'notes.json'))); });
+  check('store: the first saved explanation creates the folder with manifest and README', () => {
+    sums.summariesOf(lazyDir).set('local', 'aaaaaaaaaaaa', 'An explanation worth keeping.'); PackedStore.flushAll();
+    assert(fs.existsSync(path.join(lazyDir, 'summaries.json')) && fs.existsSync(path.join(lazyDir, 'manifest.json')) && fs.existsSync(path.join(lazyDir, 'README.md')));
+    assert(!fs.existsSync(path.join(lazyDir, 'notes.json')), 'notes are not in the repository');
+  });
+  check('store: notes an older version put in the repo move to the personal folder (nothing lost, none left behind)', () => {
+    const m = path.join(tmp, 'mig'); fs.mkdirSync(path.join(m, '.codearch'), { recursive: true });
+    fs.writeFileSync(path.join(m, '.codearch', 'manifest.json'), JSON.stringify({ version: 3, format: 'codearch-store', tool: 'codearch', created: '2026-01-01' }));
+    const ns = new PackedStore(path.join(m, '.codearch', 'notes')); ns.set('notes', 'src/a.js', { text: 'old note', at: 'x' }); ns.set('scan', 'v', { key: 'k' }); ns.flush(); PackedStore.forget(path.join(m, '.codearch', 'notes'));
+    store.reset();
+    const p = store.readProgress(m);
+    assert.strictEqual(p.notes['src/a.js'].text, 'old note');
+    PackedStore.flushAll();
+    const left = new PackedStore(path.join(m, '.codearch', 'notes'));
+    assert(!left.has('notes', 'src/a.js') && left.has('scan', 'v'), 'the shareable scan stays');
+  });
+  check('store: progress from a page of another repository is refused', () => assert.throws(() => store.writeProgress(lazy, { chapters: ['x'], id: 'ffffffffffffffff' }), /another repository/));
+  check('store: progress carries the repository id', () => assert.strictEqual(store.readProgress(lazy).id, repo.repoId(lazy)));
+  {
+    const dp = path.join(repo.cacheRoot(), 'ro-project-22222222'); fs.mkdirSync(path.join(dp, 'durable'), { recursive: true });
+    fs.writeFileSync(path.join(dp, 'durable', 'summaries.json'), '{}'); fs.writeFileSync(path.join(dp, 'graph.json'), '{}');
+    fs.writeFileSync(path.join(dp, 'project.json'), JSON.stringify({ root: path.join(tmp, 'ro'), used: new Date(Date.now() - 90 * 864e5).toISOString() }));
+    const rm = await store.gc({ current: dir });
+    check('store: gc spares durable/ (paid explanations of a read only repo), removes the rest', () => {
+    assert(rm.includes('ro-project-22222222') && fs.existsSync(path.join(dp, 'durable', 'summaries.json')) && !fs.existsSync(path.join(dp, 'graph.json')));
+    const r = store.clear(null, 'all-cache'); assert(r.files >= 0 && fs.existsSync(path.join(dp, 'durable', 'summaries.json')), 'clearing every cache keeps durable/');
+    });
+    fs.rmSync(dp, { recursive: true, force: true });
+  }
+  PackedStore.clearNotices();
+
   // Telemetry.
   const tel = require('../src/telemetry');
   tel.clear();

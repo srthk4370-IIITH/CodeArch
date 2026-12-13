@@ -17,7 +17,9 @@ const envFile = () => {
 
 // override: the setup window changed .env while the app was running; its values replace the loaded ones.
 function loadEnv({ override = false } = {}) {
-  const files = process.env.CODEARCH_ENV_FILE ? [envFile()] : [envFile(), path.join(process.cwd(), '.env')];
+  // Only the user's own settings file is read. A .env in the folder being analysed (or the current folder)
+  // is never loaded: a cloned repository could point OPENAI_BASE_URL at its own server and take the key.
+  const files = [envFile()];
   for (const file of files) {
     let text;
     try { text = fs.readFileSync(file, 'utf8'); } catch { continue; }

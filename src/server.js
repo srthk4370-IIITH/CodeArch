@@ -6,6 +6,7 @@ const { Worker } = require('worker_threads');
 const ai = require('./ai');
 const rank = require('./rank');
 const github = require('./github');
+const { redact } = require('./redact');
 const repo = require('./repo');
 const providers = require('./providers');
 const { saveEnv } = require('./env');
@@ -41,16 +42,16 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
 
 // Files changed locally: uncommitted work plus commits on this branch since it split from the main branch.
 function changes(root) {
-  const git = (...a) => require('child_process').execFileSync('git', ['-C', root, ...a], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+  const G = require('./git'), git = (...a) => G.git(root, a);
   try {
     const prefix = git('rev-parse', '--show-prefix').trim();
     const files = new Set();
-    for (const l of git('status', '--porcelain', '-uall').split('\n')) if (l.trim()) files.add(l.slice(3).trim().replace(/^"|"$/g, '').split(' -> ').pop());
+    for (const f of G.statusPaths(root)) files.add(f); // -z: names with spaces or non-ASCII letters arrive as they are
     let base = null;
     for (const ref of ['origin/HEAD', 'origin/main', 'origin/master', 'main', 'master']) {
       try { base = { ref, sha: git('merge-base', 'HEAD', ref).trim() }; break; } catch {}
     }
-    if (base) for (const l of git('diff', '--name-only', base.sha, 'HEAD').split('\n')) if (l) files.add(l);
+    if (base) for (const l of G.nameList(git('diff', '--name-only', '-z', '--no-ext-diff', base.sha, 'HEAD'))) files.add(l);
     const rel = [...files].filter((f) => f.startsWith(prefix)).map((f) => f.slice(prefix.length));
     let branch = null;
     try { branch = git('rev-parse', '--abbrev-ref', 'HEAD').trim(); } catch {} // no commits yet
@@ -61,19 +62,19 @@ function changes(root) {
 // Recent commits that touched one file: why it looks the way it does.
 function history(root, file, n = 8) {
   try {
-    const out = require('child_process').execFileSync('git', ['-C', root, 'log', '-n', String(n), '--follow', '--format=%h%x1f%an%x1f%ar%x1f%s', '--', file], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+    const out = require('./git').git(root, ['log', '-n', String(n), '--follow', '--no-ext-diff', '--format=%h%x1f%an%x1f%ar%x1f%s', '--', file]);
     return out.split('\n').filter(Boolean).map((l) => { const [sha, who, when, subject] = l.split('\x1f'); return { sha, who, when, subject }; });
   } catch { return []; }
 }
 
 // The diff of local work (committed on this branch and not yet committed), capped for a prompt.
 function diffText(root, max = 30000) {
-  const git = (...a) => require('child_process').execFileSync('git', ['-C', root, ...a], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 32 * 1024 * 1024 });
+  const git = (...a) => require('./git').git(root, a, { max: 32 * 1024 * 1024 });
   let base = null;
   for (const ref of ['origin/HEAD', 'origin/main', 'origin/master', 'main', 'master']) { try { base = git('merge-base', 'HEAD', ref).trim(); break; } catch {} }
   let text = '';
-  try { if (base) text += git('diff', '--no-color', '-U3', base, 'HEAD'); } catch {}
-  try { text += git('diff', '--no-color', '-U3', 'HEAD'); } catch {}
+  try { if (base) text += git('diff', '--no-color', '--no-ext-diff', '--no-textconv', '-U3', base, 'HEAD', '--', '.', ':(exclude).codearch'); } catch {}
+  try { text += git('diff', '--no-color', '--no-ext-diff', '--no-textconv', '-U3', 'HEAD', '--', '.', ':(exclude).codearch'); } catch {}
   return text.length > max ? text.slice(0, max) + `
 ... diff cut at ${max} characters` : text;
 }
@@ -94,8 +95,16 @@ function storageView() {
   try {
     const all = store.cacheList(), total = all.reduce((a, x) => a + x.bytes, 0);
     const r = storageRoot ? store.sizes(storageRoot) : null;
-    return { repo: r ? { name: path.basename(storageRoot), saved: r.saved, cache: r.cache, dir: r.dir } : null, cacheTotal: total, projects: all.length, telemetry: require('./telemetry').bytes(), home: repo.HOME };
+    return { notices: store.notices(), repo: r ? { name: path.basename(storageRoot), saved: r.saved, cache: r.cache, dir: r.dir } : null, cacheTotal: total, projects: all.length, telemetry: require('./telemetry').bytes(), home: repo.HOME };
   } catch { return null; }
+}
+
+// The most tokens one explanation run or one session of answers may use: Settings, else CODEARCH_BUDGET, else 600,000.
+const cloudBudget = () => Number(process.env.CODEARCH_BUDGET) || 600000;
+// A numeric query parameter, kept within bounds (a missing or garbled value gives the default).
+function numParam(url, name, def, lo, hi) {
+  const raw = url.searchParams.get(name), n = Math.floor(Number(raw));
+  return raw !== null && raw !== '' && Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : def;
 }
 
 // Settings as the browser sees them, plus where things are kept.
@@ -103,7 +112,7 @@ function settingsView() {
   const v = settings.view();
   const c = local.config();
   return { ...v, storage: storageView(), version: require('../package.json').version, home: repo.HOME, setupDone: setupInfo().done,
-    local: { url: c.url, model: c.model, off: c.off, background: process.env.CODEARCH_LOCAL_BACKGROUND !== 'off', sweep: process.env.CODEARCH_LOCAL_SWEEP === 'all' ? 'all' : 'top', device: process.env.CODEARCH_LOCAL_DEVICE === 'cpu' ? 'cpu' : 'auto', gpuBusy: process.env.CODEARCH_GPU_BUSY || 'cpu' },
+    local: { url: c.url, remote: settings.isRemoteUrl(c.url), model: c.model, off: c.off, background: process.env.CODEARCH_LOCAL_BACKGROUND !== 'off', sweep: process.env.CODEARCH_LOCAL_SWEEP === 'all' ? 'all' : 'top', device: process.env.CODEARCH_LOCAL_DEVICE === 'cpu' ? 'cpu' : 'auto', gpuBusy: process.env.CODEARCH_GPU_BUSY || 'cpu' },
     providers: Object.fromEntries(Object.entries(providers.PROVIDERS).map(([k, x]) => [k, x.name])), active: providers.current() };
 }
 
@@ -135,24 +144,39 @@ function startServer({ root: initialRoot = null, port, suggest = null }) {
   let state = { phase: 'home', graph: null, error: null, knowledgeBuilding: false };
   let openId = 0; // only the latest open request may take effect
 
+  // What the local and cloud passes wrote, for the app to pick up by sequence number. A bounded ring: the
+  // newest UPD_KEEP are kept (the graph itself has everything), and a poll finds its place by binary search.
+  const UPD_KEEP = 4000;
+  const pushUpdate = (L, u) => { L.updates.push(u); if (L.updates.length > UPD_KEEP + 500) L.updates.splice(0, L.updates.length - UPD_KEEP); return u; };
+  function updatesSince(L, since) {
+    const a = L.updates;
+    if (a.length > UPD_KEEP + 500) a.splice(0, a.length - UPD_KEEP); // pushed by other handlers
+    let lo = 0, hi = a.length;
+    while (lo < hi) { const m = (lo + hi) >> 1; if (a[m].seq <= since) lo = m + 1; else hi = m; }
+    return a.slice(lo);
+  }
+
   // Local model pass: runs after analysis, one per repo; the UI picks up summaries as they land.
   async function startLocal(s) {
     s.local?.abort.abort();
-    const L = s.local = { t0: Date.now(), status: 'checking', model: null, reason: null, error: null, done: 0, total: 0, seq: 0, updates: [], abort: new AbortController() };
+    // pending: what the app asked for before the job exists (grace delay, Ollama start, model check); replayed into it.
+    const L = s.local = { t0: Date.now(), status: 'checking', model: null, reason: null, error: null, done: 0, total: 0, seq: 0, updates: [], pending: [], abort: new AbortController() };
     const dir = root, cache = dataDir;
     ragFor(s).refreshAsync().catch(() => {}); // keyword search over the code is ready now, before any model
     setImmediate(() => precompute(s)); // and the first questions have their answers
     // Let the loading scene finish before Ollama loads the model: both compete for the same GPU and RAM, and a
     // model load in the first seconds stalls the browser. CODEARCH_LOCAL_DELAY_MS=0 starts at once.
+    // Ollama (or CodeArch's own lean one, src/ollama.js) starts meanwhile: it can take 20 to 40 s to answer.
+    const ensured = (() => { const c = local.config(); return ollama.ensure(c.url, { enabled: !c.off }).catch(() => null); })();
     { const ms = Number(process.env.CODEARCH_LOCAL_DELAY_MS ?? 6000); if (ms > 0) await new Promise((r) => setTimeout(r, ms)); if (s !== state || L !== s.local) return; }
-    { const c = local.config(); await ollama.ensure(c.url, { enabled: !c.off }); }
+    await ensured;
     const target = await local.detect();
     if (s !== state || L !== s.local) return;
     // Code vectors need only the embedding model, not the summary job: they start now (BM25 is already there).
     if (target.url && target.kind && target.models?.length) { s.embedTarget = target; startRag(s); }
     if (!target.ok) { L.status = 'off'; L.reason = target.reason; return; }
     if (target.kind === 'ollama') {
-      ollama.use(target.url, target.model);
+      await ollama.use(target.url, target.model);
       if (process.env.CODEARCH_LOCAL_DEVICE === 'cpu') target.cpu = true;
       else if ((await gpuGate(L, target)) === 'skip' || L !== s.local) return;
     }
@@ -179,27 +203,31 @@ function startServer({ root: initialRoot = null, port, suggest = null }) {
       } catch { return null; }
     };
     L.job = local.startJob({ root: dir, graph: s.graph, cacheDir: cache, target, signal: L.abort.signal, cloudIds,
-      onUpdate: (kind, id, v) => { const u = { seq: ++L.seq, kind, id, ...(typeof v === 'string' ? { text: v } : v) }; L.updates.push(u); s.applied?.record(s.graph, u); if (kind === 'fn' || kind === 'file') s.rag?.touch(); },
+      onUpdate: (kind, id, v) => { const u = pushUpdate(L, { seq: ++L.seq, kind, id, ...(typeof v === 'string' ? { text: v } : v) }); s.applied?.record(s.graph, u); if (kind === 'fn' || kind === 'file') s.rag?.touch(); },
       onProgress: (d, n) => { L.done = d; L.total = n; L.device = target.device; L.speed = target.speed; L.model = target.model; L.background = target.background; } });
-    // Changed code is read first.
+    // Changed code is read first, then what was asked for while the model was starting (in front of it).
     const ch = s.graph.changes;
     if (ch) L.job.focus([...ch.fns.changed, ...ch.fns.added].slice(0, 200));
+    if (L.pending?.length) L.job.focus(L.pending);
+    L.pending = null;
+    if (target.kind === 'ollama' && !ollama.state().lean && ollama.state().serving === 'already') L.lean = 'Ollama was already running, so its model keeps past prompts in memory; CodeArch reloads it when that grows. Starting Ollama with LLAMA_ARG_CACHE_RAM=256, OLLAMA_FLASH_ATTENTION=1 and OLLAMA_KV_CACHE_TYPE=q8_0 avoids it (CodeArch does this when it starts Ollama itself).';
+    const offQuit = ollama.onQuit(() => L.job?.save()); // closing the terminal still saves what was read
     try {
       await L.job.done;
       if (!L.abort.signal.aborted) { L.status = 'done'; ai.invalidate(s.graph); ragFor(s).touch(500); precompute(s); }
     } catch (e) { if (!L.abort.signal.aborted) { L.status = 'error'; L.error = String(e.message || e); } }
-    finally { clearInterval(watch); }
+    finally { clearInterval(watch); offQuit(); }
   }
 
   // Search by meaning: one index per open repository, on the local server's embedding model.
   function meaningFor(s, target) {
-    if (!s.meaning) s.meaning = new (require('./meaning').MeaningIndex)({ graph: s.graph, cacheDir: repo.cacheDirFor(root), target });
+    if (!s.meaning) s.meaning = new (require('./meaning').MeaningIndex)({ graph: s.graph, cacheDir: s.cacheDir || repo.cacheDirFor(root), target });
     return s.meaning;
   }
 
   // Code retrieval (BM25 plus embeddings when a model is installed), kept in the repository's data dir.
   function ragFor(s) {
-    if (!s.rag) s.rag = new (require('./rag').RagIndex)({ graph: s.graph, root: rootAbs, dataDir: cacheDir, getTarget: () => (s.local?.target?.ok ? s.local.target : s.embedTarget || null) });
+    if (!s.rag) s.rag = new (require('./rag').RagIndex)({ graph: s.graph, root: s.rootAbs || rootAbs, dataDir: s.cacheDir || cacheDir, getTarget: () => (s.local?.target?.ok ? s.local.target : s.embedTarget || null) });
     return s.rag;
   }
   // Answers to the first questions everyone asks, written from the map (src/precomputed.js) into the answer cache.
@@ -218,13 +246,17 @@ function startServer({ root: initialRoot = null, port, suggest = null }) {
     r.start((s.ragAbort = new AbortController()).signal).catch(() => {});
   }
 
-  // A busy GPU (another program holds it): follow CODEARCH_GPU_BUSY, or ask in the app and wait.
+  // A GPU without room for the model (other programs hold its memory): follow CODEARCH_GPU_BUSY, or ask
+  // in the app and wait. Only memory counts: a GPU busy drawing (Chrome, WebGL) still runs a model that
+  // fits, and moving the model to the CPU would put all of it in system memory instead.
   // Returns 'gpu' (go ahead), 'cpu' (run there instead) or 'skip' (local model off for now).
   async function gpuGate(L, target) {
     const pol = gpu.policy();
     if (pol === 'gpu' || L.gpuChoice === 'gpu') return 'gpu';
-    const g = await gpu.status({ ownMB: await gpu.ollamaMB(target.url) });
-    if (!g?.busy) return 'gpu';
+    const needMB = await local.vramNeedMB(target);
+    const g = await gpu.status({ ownMB: await gpu.ollamaMB(target.url), needMB });
+    if (!g || g.free >= needMB) return 'gpu';
+    g.text = `${g.name}: ${(g.free / 1024).toFixed(1)} GB free, the model needs ${(needMB / 1024).toFixed(1)} GB (${(g.others / 1024).toFixed(1)} GB held by other programs)`;
     let choice = pol;
     if (choice === 'ask') {
       const prev = L.status;
@@ -288,11 +320,12 @@ function startServer({ root: initialRoot = null, port, suggest = null }) {
   // Analysis runs in a worker so the UI can load and show progress meanwhile.
   function loadRepo(dir) {
     worker?.terminate();
+    state.rag?.close?.(); state.meaning?.close?.();
     state.local?.abort.abort(); state.ragAbort?.abort();
     root = dir; rootAbs = path.resolve(dir); storageRoot = rootAbs; cacheDir = repo.cacheDirFor(dir); dataDir = store.dirFor(dir);
     store.touch(dir); setTimeout(() => { try { require('./sums').expire(dataDir); } catch {} }, 8000).unref(); knowledgeFile = path.join(cacheDir, 'knowledge.md'); graphFile = path.join(cacheDir, 'graph.json');
     hasRemote = !!github.remoteOf(dir); // runs git: once, not on every status poll
-    const s = state = { phase: 'starting', graph: null, error: null, knowledgeBuilding: false };
+    const s = state = { phase: 'starting', graph: null, error: null, knowledgeBuilding: false, rootAbs, cacheDir }; // what this repository's helpers use, whatever is open later
     const file = graphFile;
     // Unchanged repo and analyzer: serve the saved analysis at once, no parsing.
     let fp = null;
@@ -303,6 +336,7 @@ function startServer({ root: initialRoot = null, port, suggest = null }) {
     } catch {}
     worker = new Worker(path.join(__dirname, 'worker.js'), { workerData: { root: dir, cacheFile: path.join(cacheDir, 'files.json'), graphFile: file, fp, cacheDir } });
     worker.on('message', (m) => {
+      if (s !== state) return; // a repository opened since: its analysis is not wanted
       if (m.error) { s.error = m.error; s.phase = 'error'; return; }
       if (m.phase) { s.phase = m.phase; s.detail = m.detail || null; }
       if (m.graph) {
@@ -313,17 +347,20 @@ function startServer({ root: initialRoot = null, port, suggest = null }) {
         startLocal(s);
       }
     });
-    worker.on('error', (e) => { s.error = String(e.stack || e); s.phase = 'error'; });
+    worker.on('error', (e) => { if (s !== state) return; s.error = String(e.stack || e); s.phase = 'error'; });
   }
   // Clone or locate in the background; the UI follows along through /api/status.
+  let cloneCtl = null;
   async function openRepo(target) {
     const id = ++openId;
+    state.rag?.close?.(); state.meaning?.close?.();
+    cloneCtl?.abort(); const ctl = cloneCtl = new AbortController(); // a clone still running for an earlier open is stopped
     worker?.terminate(); worker = null;
     state.local?.abort.abort(); state.ragAbort?.abort();
     root = null; rootAbs = null;
     const s = state = { phase: 'locating', graph: null, error: null, knowledgeBuilding: false };
     try {
-      const opened = await repo.openTarget(target, (phase) => { s.phase = phase; });
+      const opened = await repo.openTarget(target, (phase) => { s.phase = phase; }, ctl.signal);
       if (id !== openId) return;
       repo.remember({ root: opened.root, name: opened.name, url: opened.url || null });
       loadRepo(opened.root);
@@ -339,22 +376,32 @@ function startServer({ root: initialRoot = null, port, suggest = null }) {
   // on the server): user facing strings, full behaviour facts (only the API names are shown).
   const SLIM = (k, v) => (k === '_ch' || k === 'strings' || k === 'strs' || k === 'usesLocalFns' || k === 'memberUses' || k === 'idCount' || k === 'algos' || k === 'kb' ? undefined
     : k === 'behavior' && v && typeof v === 'object' ? { apis: v.apis } : v);
+  // Which opened repository a response belongs to (a new one for every repository opened). The page sends it back
+  // as x-repo-id (web/app.js drops answers that differ); a request that sends it is checked too: a tab that shows an older repository than the server now holds is told so (409) instead of being misled.
+  let sidN = 0;
+  // The repository's own id (the same one the page's progress and notes use) rides on every answer as x-repo-id.
+  const rid = () => (rootAbs ? { 'X-Repo-Id': repo.repoId(rootAbs) } : {});
+  const sidOf = (s) => (s.sid ||= `${Date.now().toString(36)}${(++sidN).toString(36)}`);
   const json = (res, code, obj, replacer = null) => {
+    if (obj && typeof obj === 'object') for (const k of ['error', 'openError']) if (typeof obj[k] === 'string') obj = { ...obj, [k]: redact(obj[k]) }; // a key never leaves in an error text
     const body = JSON.stringify(obj, replacer);
-    if (body.length > 2048 && gzipOk(res)) { res.writeHead(code, { 'Content-Type': 'application/json', 'Content-Encoding': 'gzip', Vary: 'Accept-Encoding' }); return res.end(zlib.gzipSync(body, { level: 6 })); }
-    res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(body);
+    if (body.length > 2048 && gzipOk(res)) { res.writeHead(code, { 'Content-Type': 'application/json', 'Content-Encoding': 'gzip', Vary: 'Accept-Encoding', ...rid() }); return res.end(zlib.gzipSync(body, { level: 6 })); }
+    res.writeHead(code, { 'Content-Type': 'application/json', ...rid() }); res.end(body);
   };
+  // Requests that do not belong to one repository: they never carry or need a sid.
+  const SID_FREE = ['/api/status', '/api/open', '/api/editor', '/api/pick-folder'], SID_FREE_PREFIX = ['/api/setup', '/api/settings', '/api/recent', '/api/firstrun', '/api/diag'];
+  const sidFree = (p) => SID_FREE.includes(p) || SID_FREE_PREFIX.some((x) => p.startsWith(x));
   // The map's graph is serialized and compressed once per version of it (not once per request) and kept; the
   // browser revalidates with If-None-Match and gets a 304. The lean form leaves out the heavy per function
   // fields (behavior, doc, tierWhy), which the page fetches per file from /api/file?path=...&detail=1.
   const LEAN_DROP = new Set(['behavior', 'doc', 'tierWhy']);
   const SLIM_LEAN = function (k, v) { return LEAN_DROP.has(k) && this && this.line !== undefined && this.params !== undefined ? undefined : SLIM(k, v); };
-  const sids = new WeakMap(); let sidN = 0;
   function sendGraph(req, res, lean) {
-    const s = state, sid = sids.get(s) || (sids.set(s, ++sidN), sidN);
+    const s = state, sid = sidOf(s);
     const etag = `W/"${sid}-${s.gver || 0}-${s.local?.t0 || 0}.${s.local?.seq || 0}-${lean ? 'l' : 'f'}"`;
-    const head = { 'Content-Type': 'application/json', ETag: etag, 'Cache-Control': 'no-cache', Vary: 'Accept-Encoding', ...(lean ? { 'X-Lean': '1' } : {}) };
+    const head = { 'Content-Type': 'application/json', ETag: etag, 'Cache-Control': 'no-cache', Vary: 'Accept-Encoding', ...rid(), ...(lean ? { 'X-Lean': '1' } : {}) };
     if (req.headers['if-none-match'] === etag) { res.writeHead(304, head); return res.end(); }
+    if (rootAbs) s.graph.repoId = repo.repoId(rootAbs);
     const c = s.gcache && s.gcache.etag === etag ? s.gcache : (s.gcache = { etag, raw: Buffer.from(JSON.stringify(s.graph, lean ? SLIM_LEAN : SLIM)) });
     const ae = req.headers['accept-encoding'] || '';
     if (/\bbr\b/.test(ae)) { c.br ||= zlib.brotliCompressSync(c.raw, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 5, [zlib.constants.BROTLI_PARAM_SIZE_HINT]: c.raw.length } }); res.writeHead(200, { ...head, 'Content-Encoding': 'br' }); return res.end(c.br); }
@@ -363,10 +410,22 @@ function startServer({ root: initialRoot = null, port, suggest = null }) {
   }
   // Requiring JSON on every POST blocks a cross-site <form>, which can only send urlencoded or plain text.
   const isJson = (req) => /^application\/json/.test(req.headers['content-type'] || '');
-  const body = (req) => new Promise((ok) => { let s = ''; req.on('data', (d) => { s += d; }); req.on('end', () => { try { ok(JSON.parse(s || '{}')); } catch { ok({}); } }); });
+  // A request body is at most 1 MB: nothing this app sends is larger, and an endless one must not fill memory.
+  const MAX_BODY = 1024 * 1024;
+  const tooBig = () => Object.assign(new Error('That request is too large.'), { status: 413 });
+  const body = (req) => new Promise((ok, fail) => {
+    if (Number(req.headers['content-length']) > MAX_BODY) { req.resume(); return fail(tooBig()); }
+    let s = '', n = 0, over = false;
+    req.on('data', (d) => { n += d.length; if (n > MAX_BODY) { if (!over) { over = true; s = ''; fail(tooBig()); } return; } if (!over) s += d; });
+    req.on('end', () => { if (over) return; try { ok(JSON.parse(s || '{}')); } catch { ok({}); } });
+    req.on('error', () => ok({}));
+  });
   const sse = (res) => {
-    res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive' });
-    return (event, data) => res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+    res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive', ...rid() });
+    return (event, data) => {
+      if (event === 'error' || event === 'fail') data = typeof data === 'string' ? redact(data) : data && typeof data.error === 'string' ? { ...data, error: redact(data.error) } : data;
+      return res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+    };
   };
   const readKnowledge = () => { try { return fs.readFileSync(knowledgeFile, 'utf8'); } catch { return ''; } };
 
@@ -377,9 +436,12 @@ function startServer({ root: initialRoot = null, port, suggest = null }) {
     const host = String(req.headers.host || '').replace(/:\d+$/, '');
     if (!['127.0.0.1', 'localhost'].includes(host)) return json(res, 403, { error: 'forbidden' });
     if (req.method !== 'GET' && req.headers.origin && req.headers.origin !== `http://${req.headers.host}`) return json(res, 403, { error: 'forbidden' });
+    // This tab was showing another repository than the one the server holds now.
+    { const hs = req.headers['x-repo-id']; if (hs && p.startsWith('/api/') && !sidFree(p) && rootAbs && String(hs) !== repo.repoId(rootAbs)) return json(res, 409, { error: 'This tab is showing another repo.', repoMismatch: true }); }
+    if (req.method === 'POST' && Number(req.headers['content-length']) > MAX_BODY) { req.resume(); res.setHeader('Connection', 'close'); return json(res, 413, { error: 'That request is too large.' }); }
     if (req.method === 'POST') state.gver = (state.gver || 0) + 1; // anything a POST changes on the graph makes the saved graph body stale
     try {
-      if (p === '/api/status') return json(res, 200, { phase: state.phase, detail: state.phase === 'ready' ? null : state.detail || null, repo: root, openError: state.openError || null, error: state.error, suggest: state.phase === 'home' ? suggestion : null, ai: ai.available(), provider: providers.PROVIDERS[providers.current()].name, model: providers.modelLabel(), knowledge: !!readKnowledge(), building: state.knowledgeBuilding, usage: { session: providers.usage.session, today: providers.usage.today || null }, cached: !!state.cached, github: hasRemote, githubAuth: !!github.token() });
+      if (p === '/api/status') return json(res, 200, { phase: state.phase, repoId: rootAbs ? repo.repoId(rootAbs) : null, notices: store.notices(), detail: state.phase === 'ready' ? null : state.detail || null, repo: root, openError: state.openError || null, error: state.error, suggest: state.phase === 'home' ? suggestion : null, ai: ai.available(), provider: providers.PROVIDERS[providers.current()].name, model: providers.modelLabel(), knowledge: !!readKnowledge(), building: state.knowledgeBuilding, usage: { session: providers.usage.session, today: providers.usage.today || null }, cached: !!state.cached, github: hasRemote, githubAuth: !!github.token() });
       if (p === '/api/setup') return json(res, 200, setupInfo());
       if (p.startsWith('/api/setup/') && req.method === 'POST') {
         if (!isJson(req)) return json(res, 415, { error: 'JSON only' });
@@ -440,7 +502,7 @@ function startServer({ root: initialRoot = null, port, suggest = null }) {
         return res.end();
       }
       if (p === '/api/diag' && req.method === 'GET') {
-        const since = Number(url.searchParams.get('since')) || 0;
+        const since = numParam(url, 'since', 0, 0, Number.MAX_SAFE_INTEGER);
         return json(res, 200, { ...require('./telemetry').summary({ since }), storage: storageView(), tokens: { session: providers.usage.session, today: providers.usage.today || null }, version: require('../package.json').version, local: { model: state.local?.model || null, status: state.local?.status || null, device: state.local?.device || null, speed: state.local?.speed || null } });
       }
       if (p === '/api/diag/clear' && req.method === 'POST') { if (!isJson(req)) return json(res, 415, { error: 'JSON only' }); require('./telemetry').clear(); return json(res, 200, { ok: true }); }
@@ -469,15 +531,15 @@ function startServer({ root: initialRoot = null, port, suggest = null }) {
           if (b.what === 'all-cache') { const r = store.clear(null, 'all-cache'); return json(res, 200, { ok: true, ...r, storage: storageView() }); }
           if (['cache', 'saved', 'answers'].includes(b.what)) {
             const target = path.resolve(String(b.root || rootAbs || ''));
-            if (!repo.recent().some((r) => path.resolve(r.root) === target) && target !== rootAbs) return json(res, 404, { error: 'Unknown repository' });
+            if (!repo.recent().some((r) => repo.sameRoot(r.root, target)) && !repo.sameRoot(target, rootAbs)) return json(res, 404, { error: 'Unknown repository' });
             const r = store.clear(target, b.what);
-            if (target === rootAbs && b.what !== 'cache') { state.applied = null; if (state.graph) require('./sums').flush(dataDir); }
+            if (repo.sameRoot(target, rootAbs) && b.what !== 'cache') { state.applied = null; if (state.graph) require('./sums').flush(dataDir); }
             return json(res, 200, { ok: true, ...r, storage: storageView() });
           }
           if (b.what === 'repo') {
             // Only a repository from the recent list (or the open one) can be cleared.
             const target = path.resolve(String(b.root || ''));
-            if (!repo.recent().some((r) => path.resolve(r.root) === target) && target !== rootAbs) return json(res, 404, { error: 'Unknown repository' });
+            if (!repo.recent().some((r) => repo.sameRoot(r.root, target)) && !repo.sameRoot(target, rootAbs)) return json(res, 404, { error: 'Unknown repository' });
             const r = clearRepoData(target, 'repo');
             return json(res, 200, { ok: true, freed: r.files, bytes: r.bytes, storage: storageView() });
           }
@@ -508,7 +570,7 @@ function startServer({ root: initialRoot = null, port, suggest = null }) {
         const { target } = await body(req);
         if (!String(target || '').trim()) return json(res, 400, { error: 'Enter a GitHub URL or a folder path.' });
         // Already open and ready: nothing to redo.
-        if (state.phase === 'ready' && rootAbs && path.resolve(String(target)) === rootAbs) return json(res, 202, { ok: true, same: true });
+        if (state.phase === 'ready' && rootAbs && repo.sameRoot(String(target), rootAbs)) return json(res, 202, { ok: true, same: true });
         openRepo(target);
         return json(res, 202, { ok: true });
       }
@@ -552,7 +614,27 @@ function startServer({ root: initialRoot = null, port, suggest = null }) {
         if (!L) return json(res, 200, { status: state.graph ? 'checking' : 'waiting', updates: [] });
         const since = +url.searchParams.get('since') || 0;
         if (url.searchParams.get('away') !== '1') L.seenAt = Date.now(); // the app is open and showing
-        return json(res, 200, { gpu: L.gpu || null, note: L.note || null, status: L.status, model: L.model, device: L.device || null, speed: L.speed || null, background: L.background ?? null, reason: L.reason, error: L.error, done: L.done, total: L.total, url: local.config().url, now: [...(L.target?.now || [])], queued: L.target?.queued || 0, paused: L.target?.paused || null, updates: L.updates.filter((u) => u.seq > since) });
+        // Memory: what is free, what the model holds, why it waits, and what the pill can offer.
+        const T = L.target, gv = T?.gov?.view();
+        const mem = gv ? { ...gv, small: local.LIGHT, smallInstalled: (T.models || []).some((m) => m.replace(/:latest$/, '') === local.LIGHT), usingSmall: String(T.model).replace(/:latest$/, '') === local.LIGHT, ctx: local.ctxOf(T), lean: ollama.state().lean ? true : L.lean || null } : null;
+        return json(res, 200, { gpu: L.gpu || null, note: L.note || null, status: L.status, model: L.model, device: L.device || null, speed: L.speed || null, background: L.background ?? null, reason: L.reason, error: L.error, done: L.done, total: L.total, url: local.config().url, now: [...(T?.now || [])], queued: T?.queued || 0, paused: T?.paused || null, mem, seq: L.seq, updates: updatesSince(L, since) });
+      }
+      // The pill's answers to a pause: "Run anyway" (memory pauses off for this session) and "Use the smaller
+      // model" (installed: switch now; not installed: { install } for /api/firstrun/pull, then ask again).
+      if (p === '/api/local/action' && req.method === 'POST') {
+        if (!isJson(req)) return json(res, 415, { error: 'JSON only' });
+        const { action } = await body(req), L = state.local;
+        if (action === 'override') { require('./memory').session.override = true; L?.job?.poke(); return json(res, 200, { ok: true }); }
+        if (action === 'small') {
+          if (!L?.job || !L.target) return json(res, 409, { error: 'the local model is not running' });
+          const t = await local.detect().catch(() => null);
+          if (t?.models?.length) L.target.models = t.models;
+          if (!(L.target.models || []).some((m) => m.replace(/:latest$/, '') === local.LIGHT)) return json(res, 200, { ok: false, install: local.LIGHT, size: local.LADDER.find((x) => x.id === local.LIGHT)?.size || null });
+          await L.job.useModel(local.LIGHT);
+          L.model = L.target.model; L.note = `Using ${local.LIGHT} to save memory`;
+          return json(res, 200, { ok: true, model: L.target.model });
+        }
+        return json(res, 400, { error: 'action: override or small' });
       }
       if (p === '/api/local/device' && req.method === 'POST') {
         if (!isJson(req)) return json(res, 415, { error: 'JSON only' });
@@ -564,9 +646,11 @@ function startServer({ root: initialRoot = null, port, suggest = null }) {
       }
       if (p === '/api/local/focus' && req.method === 'POST') {
         if (!isJson(req)) return json(res, 415, { error: 'JSON only' });
-        const { ids } = await body(req);
-        state.local?.job?.focus((Array.isArray(ids) ? ids : []).slice(0, 60).map(String));
-        return json(res, 202, { ok: true });
+        const { ids } = await body(req), L = state.local, list = (Array.isArray(ids) ? ids : []).slice(0, 60).map(String);
+        // Asked before the job exists (grace delay, model loading): kept and replayed when it starts.
+        if (L?.job) L.job.focus(list);
+        else if (L?.pending) L.pending = [...new Set([...L.pending, ...list])].slice(-300);
+        return json(res, 202, { ok: true, queued: !L?.job });
       }
       if (p === '/api/local/start' && req.method === 'POST') {
         if (!isJson(req)) return json(res, 415, { error: 'JSON only' });
@@ -582,7 +666,7 @@ function startServer({ root: initialRoot = null, port, suggest = null }) {
         try {
           const target = state.local?.target || await local.detect();
           if (!target?.ok && !target?.url) return json(res, 200, { off: true, results: [] });
-          const k = +url.searchParams.get('k') || 8;
+          const k = numParam(url, 'k', 8, 1, 50);
           const m = await ragFor(state).meaning(q, k).catch(() => null); // code vectors (src/rag.js), ready within seconds of opening
           if (m && !m.off) return json(res, 200, m);
           return json(res, 200, await meaningFor(state, target).search(q, k));
@@ -612,7 +696,7 @@ function startServer({ root: initialRoot = null, port, suggest = null }) {
         const L = s.local || (s.local = { status: 'off', updates: [], seq: 0, abort: new AbortController() });
         const got = [];
         try {
-          await ai.explainOne({ root, graph: s.graph, cacheDir: dataDir, knowledge: readKnowledge(), id: String(id || ''), onUpdate: (kind, fid, v) => { const u = { seq: ++L.seq, kind, id: fid, ...v }; L.updates.push(u); got.push(u); s.applied?.record(s.graph, u); } });
+          await ai.explainOne({ root, graph: s.graph, cacheDir: dataDir, knowledge: readKnowledge(), id: String(id || ''), onUpdate: (kind, fid, v) => { const u = pushUpdate(L, { seq: ++L.seq, kind, id: fid, ...v }); got.push(u); s.applied?.record(s.graph, u); } });
           ai.invalidate(s.graph);
           return json(res, 200, { updates: got });
         } catch (e) { return json(res, 500, { error: providers.friendlyError(e) }); }
@@ -700,10 +784,10 @@ function startServer({ root: initialRoot = null, port, suggest = null }) {
         const { force } = await body(req);
         const s = state;
         s.knowledgeBuilding = true;
-        const send = sse(res);
+        const send = sse(res), stop = new AbortController(); res.on('close', () => stop.abort()); // the page went away: stop spending
         try {
           const L = s.local || (s.local = { status: 'off', updates: [], seq: 0, abort: new AbortController() });
-          await ai.buildKnowledge({ root, graph: state.graph, outFile: knowledgeFile, cacheDir, dataDir, force: !!force, includeEasy: L.status !== 'done',
+          await ai.buildKnowledge({ root, graph: state.graph, outFile: knowledgeFile, cacheDir, dataDir, signal: stop.signal, budgetTokens: cloudBudget(), force: !!force, includeEasy: L.status !== 'done',
             onSummary: (kind, id, v) => { const u = { seq: ++L.seq, kind, id, ...v }; L.updates.push(u); s.applied?.record(s.graph, u); }, onText: (t) => send('text', t), onTool: (n, i) => send('tool', { name: n, input: i }), onProgress: (p) => send('progress', p) });
           send('done', {});
         } catch (e) { send('error', providers.friendlyError(e)); }
@@ -802,12 +886,17 @@ function startServer({ root: initialRoot = null, port, suggest = null }) {
         const messages = [...past, { role: 'user', content: ai.askContext(state.graph, question, focus, lean ? 6000 : 20000, lean, retrieved) + String(question || '') + focusText }];
         let text = '';
         const read = [];
+        // The cloud budget (Settings) also bounds chat: tokens spent by answers in this session count against it.
+        const cb = (state.chatBudget ||= { limit: 0, used: 0 }); cb.limit = cloudBudget();
+        if (cb.used >= cb.limit) { send('error', `The AI budget for this session (${cb.limit.toLocaleString('en-US')} tokens) is used up. Raise it in Settings, or reopen the repository to start fresh.`); return res.end(); }
+        const stop = new AbortController(); res.on('close', () => stop.abort()); // closing the tab or stopping the answer stops the model call
         try {
-          await ai.runAgent({ root, graph: state.graph, system: lean ? ai.askSystemLean(state.graph) : ai.askSystem(state.graph, readKnowledge(), root), messages, model,
+          await ai.runAgent({ root, graph: state.graph, signal: stop.signal, budget: cb, system: lean ? ai.askSystemLean(state.graph) : ai.askSystem(state.graph, readKnowledge(), root), messages, model,
             onText: (t) => { text += t; send('text', t); }, onTool: (n, i) => { if (i?.path) read.push({ file: String(i.path), fn: n === 'read_function' ? i.name : undefined }); send('tool', { name: n, input: i }); } });
+          if (stop.signal.aborted) return res.end(); // half an answer is not kept
           await remember(text, model || providers.modelLabel(), [], [...citedDeps(state.graph, text), ...read.filter((d) => state.graph.files[d.file]), ...hitDeps(8)]);
           send('done', {});
-        } catch (e) { send('error', providers.friendlyError(e)); }
+        } catch (e) { if (!stop.signal.aborted) send('error', providers.friendlyError(e)); }
         return res.end();
       }
       if (p.startsWith('/vendor/') && VENDOR[p.slice(8)]) {
@@ -831,17 +920,19 @@ function startServer({ root: initialRoot = null, port, suggest = null }) {
       }
       json(res, 404, { error: 'not found' });
     } catch (e) {
-      if (!res.headersSent) json(res, 500, { error: String(e.message || e) });
+      if (!res.headersSent) json(res, e.status === 413 ? 413 : 500, { error: redact(e.message || e) });
       else res.end();
     }
   });
   return new Promise((ok, fail) => {
     server.on('error', fail);
-    server.on('close', () => { store.flushAll(); state.local?.abort.abort(); state.ragAbort?.abort(); worker?.terminate(); worker = null; ollama.shutdown(); }); // nothing keeps running (or keeps the process alive) after close
+    // Slow or stalled senders are cut off; responses (answers stream for minutes) have no time limit.
+    server.headersTimeout = 20000; server.requestTimeout = 60000; server.keepAliveTimeout = 5000;
+    server.on('close', () => { cloneCtl?.abort(); store.flushAll(); state.local?.abort.abort(); state.ragAbort?.abort(); worker?.terminate(); worker = null; ollama.shutdown(); }); // nothing keeps running (or keeps the process alive) after close
     ollama.install();
     store.gc({ current: initialRoot }); // low priority, async: caches of projects unused for 30 days go
     server.listen(port, '127.0.0.1', () => ok({ server, url: `http://127.0.0.1:${server.address().port}` }));
   });
 }
 
-module.exports = { startServer };
+module.exports = { startServer, numParam };

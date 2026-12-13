@@ -200,7 +200,7 @@ $('#activity').addEventListener('click', (e) => {
 });
 
 /* ---------- notes and bookmarks, kept per repository in this browser ---------- */
-const notesKey = () => `ca-notes:${S.G.root}`;
+const notesKey = () => `ca-notes:${repoKey()}`;
 function notes() { if (!S._notes2) { try { S._notes2 = JSON.parse(localStorage.getItem(notesKey()) || '{}'); } catch { S._notes2 = {}; } } return S._notes2; }
 function saveNotes() { try { localStorage.setItem(notesKey(), JSON.stringify(notes())); } catch {} pushProgress('notes'); }
 const noteBtn = (key) => `<button data-note-open="${esc(key)}" class="${notes()[key] ? 'on' : ''}">${notes()[key] ? 'Note ✓' : 'Note'}</button>`;
@@ -238,7 +238,7 @@ for (const name of ['renderFileDetails', 'renderFnDetails']) {
 renderFileDetails = window.renderFileDetails; renderFnDetails = window.renderFnDetails;
 
 /* ---------- contribute: a first contribution checklist and your notes ---------- */
-const checkKey = () => `ca-check:${S.G.root}`;
+const checkKey = () => `ca-check:${repoKey()}`;
 function checks() { try { return new Set(JSON.parse(localStorage.getItem(checkKey()) || '[]')); } catch { return new Set(); } }
 function contribSteps() {
   const G = S.G, st = G.setup?.steps || [];

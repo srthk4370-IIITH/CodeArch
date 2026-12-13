@@ -5,13 +5,16 @@
 // except the fetched ref in FETCH_HEAD.
 const fs = require('fs');
 const path = require('path');
-const { execFileSync, execFile } = require('child_process');
+const G = require('./git');
 
 const MAX_FILES = 400, MAX_DIFF = 40000, DEPTH = 2;
 const BASES = ['origin/HEAD', 'origin/main', 'origin/master', 'main', 'master'];
 
-const gitSync = (root, args, max = 64 * 1024 * 1024) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: max, timeout: 30000 });
-const gitTry = (root, args) => { try { return gitSync(root, args); } catch { return null; } };
+// Every git call goes through src/git.js: hooks, file system monitors and external diff tools from the repository's own config stay off.
+const gitSync = (root, args, max = 64 * 1024 * 1024) => G.git(root, args, { max });
+const gitTry = (root, args) => G.gitTry(root, args);
+const NOISE = ':(exclude).codearch'; // the app's own folder inside a repository is not part of the change
+const MAX_UNTRACKED = 256 * 1024;
 const safeRef = (r) => /^[\w][\w./@^~{}:+-]*$/.test(String(r || '')) && !String(r).includes('..') ? String(r) : null;
 
 // A branch name as git knows it here: itself, or the copy on origin.
@@ -37,20 +40,45 @@ function refs(root) {
   const branches = (gitTry(root, ['for-each-ref', '--sort=-committerdate', '--format=%(refname:short)', 'refs/heads', 'refs/remotes']) || '')
     .split('\n').map((s) => s.trim()).filter((s) => s && !/\/HEAD$/.test(s)).slice(0, 40);
   const commits = (gitTry(root, ['log', '-25', '--format=%h%x09%s%x09%cr']) || '').split('\n').filter(Boolean).map((l) => { const [sha, subject, when] = l.split('\t'); return { sha, subject, when }; });
-  const dirty = (gitTry(root, ['status', '--porcelain', '-uall']) || '').split('\n').filter((l) => l.trim()).length;
+  let dirty = 0; try { dirty = G.statusPaths(root).filter((f) => !f.startsWith('.codearch/')).length; } catch {}
   return { git: true, current: cur, branches, commits, dirty, base: defaultBase(root), github: remoteInfo(root), hasToken: !!process.env.GITHUB_TOKEN };
 }
 
 // ---- diff text -> files and hunks ----
+// git quotes a name with a tab, newline, quote or backslash in it: "a\tb". Undo that.
+function unq(s) {
+  s = String(s).trim();
+  if (!(s.length > 1 && s.startsWith('"') && s.endsWith('"'))) return s;
+  const bytes = []; const body = s.slice(1, -1);
+  for (let i = 0; i < body.length; i++) {
+    const c = body[i];
+    if (c !== '\\') { bytes.push(...Buffer.from(c)); continue; }
+    const n = body[++i];
+    if (/[0-7]/.test(n)) { let o = n; while (o.length < 3 && /[0-7]/.test(body[i + 1] || '')) o += body[++i]; bytes.push(parseInt(o, 8)); }
+    else bytes.push(({ t: 9, n: 10, r: 13, a: 7, b: 8, f: 12, v: 11 })[n] ?? n.charCodeAt(0));
+  }
+  return Buffer.from(bytes).toString('utf8');
+}
+// "a/X b/Y" from a diff header. For a file that was not renamed X and Y are the same, which settles names with spaces.
+function splitHeader(rest) {
+  if (!rest.startsWith('"') && rest.startsWith('a/')) {
+    const len = (rest.length - 5) / 2;
+    if (Number.isInteger(len) && rest.slice(2, 2 + len) === rest.slice(len + 5) && rest.slice(2 + len, len + 5) === ' b/') return [rest.slice(2, 2 + len), rest.slice(len + 5)];
+  }
+  const m = /^("(?:[^"\\]|\\.)*"|\S+) ("(?:[^"\\]|\\.)*"|.+)$/.exec(rest) || [null, rest, rest];
+  const strip = (p) => unq(p).replace(/^[ab]\//, '');
+  return [strip(m[1]), strip(m[2])];
+}
 function parseDiff(text) {
   const files = []; let f = null;
   for (const line of String(text).split('\n')) {
     let m;
-    if ((m = /^diff --git a\/(.+?) b\/(.+)$/.exec(line))) { f = { path: m[2], oldPath: m[1], status: 'M', added: 0, removed: 0, hunks: [], binary: false }; files.push(f); continue; }
+    if (line.startsWith('diff --git ')) { const [a, b] = splitHeader(line.slice(11)); f = { path: b, oldPath: a, status: 'M', added: 0, removed: 0, hunks: [], binary: false }; files.push(f); continue; }
     if (!f) continue;
     if (/^new file mode/.test(line)) f.status = 'A';
     else if (/^deleted file mode/.test(line)) f.status = 'D';
-    else if (/^rename from /.test(line)) f.status = 'R';
+    else if (line.startsWith('rename from ')) { f.status = 'R'; f.oldPath = unq(line.slice(12)); }
+    else if (line.startsWith('rename to ')) f.path = unq(line.slice(10));
     else if (/^Binary files /.test(line)) f.binary = true;
     else if ((m = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@ ?(.*)$/.exec(line))) {
       const os = +m[1], ol = m[2] === undefined ? 1 : +m[2], ns = +m[3], nl = m[4] === undefined ? 1 : +m[4];
@@ -65,15 +93,23 @@ function parseDiff(text) {
 // Returns { diff, label, kind, head, base } where head is 'WORKING' or a ref the code on disk may not match.
 function gather(root, spec = {}) {
   const kind = spec.kind || 'working';
-  const dirtyUntracked = () => (gitTry(root, ['ls-files', '--others', '--exclude-standard']) || '').split('\n').filter(Boolean).slice(0, 100);
+  const dirtyUntracked = () => (gitTry(root, ['ls-files', '--others', '--exclude-standard', '-z']) || '').split('\0').filter((f) => f && !f.startsWith('.codearch/')).slice(0, 100);
+  // New files read as all-added lines: at most 256 KB each, no binary files, no links to somewhere else.
   const withUntracked = (diff) => {
     let extra = '';
     for (const f of dirtyUntracked()) {
-      let n = 0; try { const t = fs.readFileSync(path.join(root, f), 'utf8'); n = t.split('\n').length; if (t.includes('\0')) continue; extra += `diff --git a/${f} b/${f}\nnew file mode 100644\n@@ -0,0 +1,${n} @@\n${t.split('\n').map((l) => '+' + l).join('\n')}\n`; } catch {}
+      try {
+        const abs = path.join(root, f), st = fs.lstatSync(abs); if (!st.isFile()) continue;
+        const head = `diff --git a/${f} b/${f}\nnew file mode 100644\n`;
+        if (st.size > MAX_UNTRACKED) { extra += head; continue; } // too big to read: still listed as a new file
+        const buf = fs.readFileSync(abs); if (buf.includes(0)) continue;
+        const lines = buf.toString('utf8').split('\n'); if (lines[lines.length - 1] === '') lines.pop();
+        extra += `${head}@@ -0,0 +1,${lines.length} @@\n${lines.map((l) => '+' + l).join('\n')}\n`;
+      } catch {}
     }
     return diff + extra;
   };
-  const D = (...a) => gitSync(root, ['diff', '--no-color', '--relative', ...a]);
+  const D = (...a) => gitSync(root, ['diff', '--no-color', '--no-ext-diff', '--no-textconv', '--relative', ...a, '--', '.', NOISE]);
   if (kind === 'working') {
     if (gitTry(root, ['rev-parse', '--verify', '--quiet', 'HEAD']) === null) return { diff: withUntracked(''), label: 'Uncommitted changes', kind, head: 'WORKING', base: null };
     return { diff: withUntracked(D('-U0', 'HEAD')), label: 'Uncommitted changes', kind, head: 'WORKING', base: 'HEAD' };
@@ -119,13 +155,13 @@ async function gatherPr(root, spec) {
   // 1. Fetch the pull request head and diff it against where it split from the base.
   if (remoteInfo(root) && (!um || (remoteInfo(root).owner.toLowerCase() === gh.owner.toLowerCase() && remoteInfo(root).repo.toLowerCase() === gh.repo.toLowerCase()))) {
     try {
-      execFileSync('git', ['-C', root, 'fetch', '--quiet', 'origin', `pull/${n}/head`], { stdio: 'ignore', timeout: 60000 });
+      G.gitRun(root, ['fetch', '--quiet', 'origin', `pull/${n}/head`]);
       const tip = gitSync(root, ['rev-parse', 'FETCH_HEAD']).trim();
       const b = pr?.base && gitTry(root, ['rev-parse', '--verify', '--quiet', 'origin/' + pr.base]) ? 'origin/' + pr.base : defaultBase(root);
       const mb = b ? (gitTry(root, ['merge-base', b, tip]) || '').trim() || b : null;
       if (mb) {
         const cur = (gitTry(root, ['rev-parse', 'HEAD']) || '').trim();
-        return { diff: gitSync(root, ['diff', '--no-color', '--relative', '-U0', mb, tip]), label, kind: 'pr', head: tip === cur ? 'HEAD' : tip, base: b, pr };
+        return { diff: gitSync(root, ['diff', '--no-color', '--no-ext-diff', '--no-textconv', '--relative', '-U0', mb, tip, '--', '.', NOISE]), label, kind: 'pr', head: tip === cur ? 'HEAD' : tip, base: b, pr };
       }
     } catch {}
   }

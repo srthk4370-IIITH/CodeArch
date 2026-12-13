@@ -17,12 +17,26 @@ const LOCAL_ENV = { url: 'CODEARCH_LOCAL_URL', model: 'CODEARCH_LOCAL_MODEL', ba
 function read() {
   try { const d = JSON.parse(fs.readFileSync(file(), 'utf8')); return d && typeof d === 'object' ? d : {}; } catch { return {}; }
 }
+// A short blocking pause: the rename below retries when an antivirus scanner or the indexer holds the file for a moment.
+const nap = (ms) => { try { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms); } catch {} };
 function write(d) {
   fs.mkdirSync(dir(), { recursive: true, mode: 0o700 });
-  const tmp = file() + '.tmp';
-  fs.writeFileSync(tmp, JSON.stringify(d, null, 2), { mode: 0o600 });
-  fs.renameSync(tmp, file());
+  // A name of its own per write (two windows saving at once never share a temp file), flushed to disk before it replaces the old one.
+  const tmp = `${file()}.${process.pid}.${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}.tmp`;
+  const fd = fs.openSync(tmp, 'w', 0o600);
+  try { fs.writeFileSync(fd, JSON.stringify(d, null, 2)); try { fs.fsyncSync(fd); } catch {} } finally { fs.closeSync(fd); }
+  try {
+    for (let i = 0; ; i++) {
+      try { fs.renameSync(tmp, file()); break; }
+      catch (e) { if (i >= 4 || !['EPERM', 'EBUSY', 'EACCES'].includes(e.code)) throw e; nap(25 * 2 ** i); }
+    }
+  } catch (e) { try { fs.unlinkSync(tmp); } catch {} throw e; }
   try { fs.chmodSync(file(), 0o600); } catch {}
+}
+
+// True when the local model server is another machine (anything but this computer's own address).
+function isRemoteUrl(u) {
+  try { const h = new URL(u).hostname.replace(/^\[|\]$/g, '').toLowerCase(); return !(h === 'localhost' || h.endsWith('.localhost') || h === '::1' || /^127\./.test(h) || h === '0.0.0.0'); } catch { return false; }
 }
 
 // Copies saved values into process.env (they win over .env: the user chose them in the app).
@@ -87,4 +101,4 @@ function view(has = {}) {
   };
 }
 
-module.exports = { read, update, apply, view, file, dir, KEY_ENV, BUDGETS };
+module.exports = { read, update, apply, view, file, dir, isRemoteUrl, KEY_ENV, BUDGETS };

@@ -19,7 +19,6 @@
     "codebase",
     "architecture",
     "map",
-    "onboarding",
     "open-source",
     "local-llm",
     "ollama",
@@ -53,8 +52,7 @@
     "bin/",
     "src/",
     "web/",
-    "onboarding/onboard.py",
-    "onboarding/ui.html",
+    "!web/lab/",
     ".env.example",
     "README.md",
     "CHANGELOG.md"

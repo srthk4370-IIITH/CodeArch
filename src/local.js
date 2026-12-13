@@ -15,6 +15,7 @@ const crypto = require('crypto');
 const { tarjan } = require('./analyze');
 const { describe } = require('./behavior');
 const { settle, settleVotes, isMiddle, canBeHard } = require('./triage');
+const { Governor } = require('./memory');
 
 const DEFAULT_URL = 'http://127.0.0.1:11434';
 const config = () => ({ url: (process.env.CODEARCH_LOCAL_URL || DEFAULT_URL).replace(/\/+$/, ''), model: process.env.CODEARCH_LOCAL_MODEL || '', off: process.env.CODEARCH_LOCAL === '0' });
@@ -24,10 +25,30 @@ const config = () => ({ url: (process.env.CODEARCH_LOCAL_URL || DEFAULT_URL).rep
 const pace = () => (process.env.CODEARCH_LOCAL_PACE === 'fast' ? 'fast' : 'quiet');
 // The options Ollama loads the model with. They must be the same on every request: a different
 // context size or thread count makes Ollama reload the model (about 15s of disk and CPU each time).
-const CTX = 8192;
+// The context is chosen once per job from the largest prompt it will send (startJob: 2048 or 4096) and
+// kept on the target, so asks and the job share one loaded model. Its KV cache is most of what the
+// context costs: about 0.11 MB a token for qwen3:1.7b, so 8192 held ~0.9 GB, 4096 holds ~0.45 GB.
+// A request that would not fit is trimmed in the middle of its code, never cut by the server.
+const CTX = 4096, CTX_MAX = 4096;
+const ctxOf = (target) => Number(process.env.CODEARCH_LOCAL_CTX) || target?.ctx || CTX;
 function runnerOptions(target) {
   const threads = Number(process.env.CODEARCH_LOCAL_THREADS) || (pace() === 'quiet' ? Math.max(2, Math.floor(require('os').cpus().length / 2)) : 0);
-  return { num_ctx: CTX, ...(threads ? { num_thread: threads } : {}), ...(target.cpu ? { num_gpu: 0 } : {}) };
+  return { num_ctx: ctxOf(target), ...(threads ? { num_thread: threads } : {}), ...(target.cpu ? { num_gpu: 0 } : {}) };
+}
+// A caller that needs more room (a question with many excerpts) raises the target's context once, up to
+// CTX_MAX; it is never lowered while the model is loaded (that would reload it).
+function needCtx(target, want) {
+  if (!want || process.env.CODEARCH_LOCAL_CTX) return;
+  const c = Math.min(CTX_MAX, want <= 2048 ? 2048 : 4096);
+  if (c > ctxOf(target)) target.ctx = c;
+}
+// Code is about 3 characters a token. A prompt longer than the context keeps its head and its tail.
+function fitPrompt(system, user, ctx, reserve) {
+  const room = Math.floor((ctx - reserve - 64) * 3) - String(system).length;
+  if (user.length <= room || room < 600) return user;
+  const headLen = Math.floor(room * 0.6), tailLen = room - headLen - 40;
+  const head = user.slice(0, headLen), tail = user.slice(-tailLen);
+  return `${head.slice(0, Math.max(head.lastIndexOf('\n'), 1))}\n  ... cut to fit ...\n${tail.slice(tail.indexOf('\n') + 1)}`;
 }
 const keepAlive = () => (pace() === 'fast' ? '15m' : '5m');
 
@@ -56,6 +77,7 @@ function pickModel(ids) {
 async function detect() {
   const c = config();
   if (c.off) return { ok: false, reason: 'off' };
+  c.url = require('./ollama').route(c.url); // CodeArch's own lean Ollama, when it runs one beside the person's (src/ollama.js)
   const get = async (p) => { const r = await fetch(c.url + p, { signal: AbortSignal.timeout(2000) }); if (!r.ok) throw new Error(String(r.status)); return r.json(); };
   let ids, kind = 'openai';
   try { await get('/api/version'); ids = ((await get('/api/tags')).models || []).map((m) => m.name); kind = 'ollama'; }
@@ -69,6 +91,18 @@ async function detect() {
   const model = want || pickModel(ids);
   if (!model) return { ok: false, url: c.url, kind, models: ids, reason: c.model ? `model ${c.model} not installed` : 'no suitable model' };
   return { ok: true, url: c.url, kind, model, models: ids, ...(c.model && !want ? { note: `${c.model} is not installed, using ${model}` } : {}) };
+}
+
+// GPU memory the model needs at the job's context: its weights (the download size), the KV cache (about
+// 0.11 MB a token for a 1.7b model, scaled by size) and a margin for the runtime. In MB.
+async function vramNeedMB(target) {
+  let mb = 1300;
+  try {
+    const tags = await (await fetch(`${target.url}/api/tags`, { signal: AbortSignal.timeout(2000) })).json();
+    const m = (tags.models || []).find((x) => x.name === target.model || x.model === target.model);
+    if (m?.size) mb = m.size / 2 ** 20;
+  } catch {}
+  return Math.round(mb + (ctxOf(target) * 0.11 * Math.max(0.5, mb / 1300)) + 250);
 }
 
 // Where Ollama placed the model after loading it: all on the GPU, split, or CPU only.
@@ -92,8 +126,10 @@ const clean = (t) => String(t || '').replace(/<think>[\s\S]*?<\/think>/g, '').re
 // of hard functions); its reasoning gets its own token room and is never part of the answer.
 const THINK_ROOM = 1024;
 const unthink = (t) => String(t || '').replace(/<think>[\s\S]*?<\/think>/g, '').replace(/^[\s\S]*<\/think>/, '').trim();
-async function chatRaw(target, system, user, { maxTokens = 120, signal, json = null, think = false, ctx = 0, model: pick = null } = {}) {
+async function chatRaw(target, system, user, { maxTokens = 120, signal, json = null, think = false, ctx = 0, model: pick = null, stats = null } = {}) {
   const { url, kind } = target, model = pick || target.model;
+  needCtx(target, ctx);
+  if (kind === 'ollama') user = fitPrompt(system, user, ctxOf(target), maxTokens + (think ? THINK_ROOM : 0));
   const messages = [{ role: 'system', content: system }, { role: 'user', content: user }];
   const sig = signal ? AbortSignal.any([signal, AbortSignal.timeout(180000)]) : AbortSignal.timeout(180000);
   const post = (p, body) => fetch(url + p, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: sig });
@@ -102,7 +138,7 @@ async function chatRaw(target, system, user, { maxTokens = 120, signal, json = n
     if (!r.ok) throw new Error(`local model answered ${r.status}`);
     const d = await r.json();
     if (d.eval_count && d.eval_duration) target.speed = Math.round(d.eval_count / (d.eval_duration / 1e9));
-    target.last = { inTok: d.prompt_eval_count, outTok: d.eval_count, loadMs: Math.round((d.load_duration || 0) / 1e6), firstMs: Math.round(((d.load_duration || 0) + (d.prompt_eval_duration || 0)) / 1e6) }; // for telemetry
+    if (stats) Object.assign(stats, { inTok: d.prompt_eval_count, outTok: d.eval_count, loadMs: Math.round((d.load_duration || 0) / 1e6), firstMs: Math.round(((d.load_duration || 0) + (d.prompt_eval_duration || 0)) / 1e6) }); // this call's own numbers, for telemetry
     return json ? unthink(d.message?.content) : clean(unthink(d.message?.content));
   }
   // OpenAI compatible: both common ways of turning thinking off; servers ignore what they do not know.
@@ -123,10 +159,9 @@ function kindOf(system) {
 }
 async function chat(target, system, user, opts = {}) {
   const tel = require('./telemetry'), kind = opts.kind || kindOf(system), t = tel.start({ kind, tier: 'local', model: opts.model || target.model, ...(opts.items ? { items: opts.items } : {}) });
-  target.last = null;
+  const l = {}; // per call: two chats at once (an ask beside the job) never swap their numbers
   try {
-    const r = await chatRaw(target, system, user, opts);
-    const l = target.last || {};
+    const r = await chatRaw(target, system, user, { ...opts, stats: l });
     t.end({ inTok: l.inTok, outTok: l.outTok, ok: true, ...(l.firstMs != null ? { firstTokenMs: l.firstMs } : {}), ...(l.loadMs > 1500 ? { loaded: l.loadMs } : {}) });
     if (l.loadMs > 1500 && kind !== 'load') tel.record({ kind: 'load', tier: 'local', model: opts.model || target.model, ms: l.loadMs });
     return r;
@@ -137,6 +172,8 @@ async function chat(target, system, user, opts = {}) {
 // -> the whole text. Measured like chat(): firstTokenMs is when the first words arrived.
 async function chatStream(target, system, user, { maxTokens = 400, signal, ctx = 0, onText = () => {}, model: pick = null } = {}) {
   const tel = require('./telemetry'), model = pick || target.model, t = tel.start({ kind: 'ask', tier: 'local', model, stream: true });
+  needCtx(target, ctx);
+  if (target.kind === 'ollama') user = fitPrompt(system, user, ctxOf(target), maxTokens);
   const messages = [{ role: 'system', content: system }, { role: 'user', content: user }];
   const sig = signal ? AbortSignal.any([signal, AbortSignal.timeout(180000)]) : AbortSignal.timeout(180000);
   let all = '', hold = '', inThink = false, inTok, outTok;
@@ -600,14 +637,29 @@ function startJob({ root, graph, cacheDir, target, onUpdate = () => {}, onProgre
   const sweepP = sweep.filter((id) => planned.has(id)), tailP = tail.filter((id) => planned.has(id));
   let total = sweepP.length + tailP.length;
   stats.planned = total; stats.functions = sweep.length + tail.length;
-  const state = new Map(); // id -> 'busy' | 'done'
+  const state = new Map(); // id -> 'busy' | 'done' | 'failed' (the model never answered; nothing saved)
+  const retries = new Map(), deferred = []; // functions whose call failed: asked again later, with backoff
   let done = 0;
   const tick = () => onProgress(done, total);
 
-  const sources = new Map();
-  const linesOf = (p) => { if (!sources.has(p)) { try { sources.set(p, fs.readFileSync(path.join(root, p), 'utf8').split('\n')); } catch { sources.set(p, []); } } return sources.get(p); };
+  // Source is read when a prompt needs it and kept in a small LRU (200 files or about 8 MB), not the
+  // whole repository for the whole run.
+  const sources = new Map(); let srcBytes = 0;
+  const LRU_FILES = Number(process.env.CODEARCH_LOCAL_LRU_FILES) || 200, LRU_BYTES = (Number(process.env.CODEARCH_LOCAL_LRU_MB) || 8) * 2 ** 20;
+  const linesOf = (p) => {
+    let v = sources.get(p);
+    if (v) { sources.delete(p); sources.set(p, v); return v.lines; }
+    let text = ''; try { text = fs.readFileSync(path.join(root, p), 'utf8'); } catch {}
+    v = { lines: text.split('\n'), bytes: text.length * 2 + 64 };
+    sources.set(p, v); srcBytes += v.bytes;
+    while (sources.size > 1 && (sources.size > LRU_FILES || srcBytes > LRU_BYTES)) { const [k, o] = sources.entries().next().value; sources.delete(k); srcBytes -= o.bytes; }
+    return v.lines;
+  };
+  target.srcCache = () => ({ files: sources.size, bytes: srcBytes });
   const fileLang = (p) => path.extname(p).slice(1);
   let fast = false, maxLines = 45, failures = 0;
+  // Five failed calls in a row stop the pass only when the server itself is gone, not for one bad function.
+  const alive = async () => { try { return (await fetch(target.url + (target.kind === 'ollama' ? '/api/version' : '/v1/models'), { signal: AbortSignal.timeout(3000) })).ok; } catch { return false; } };
 
   const summarizeFn = async (id) => {
     if (state.has(id) || signal?.aborted) return;
@@ -627,20 +679,29 @@ function startJob({ root, graph, cacheDir, target, onUpdate = () => {}, onProgre
       const a = parseAnswer(raw, fn.name);
       return a && !invented(a.purpose, p.code, p.callees).length ? { a, bad: null } : { a: null, bad: a ? 'invented' : 'unreadable' };
     };
-    let ans = null, bad = null, p = first;
-    try { const r = await tryAsk(first, 'fn5', FN_SYSTEM, false, 0, hash('fn4', m, first.user)); ans = r.a; bad = r.bad; failures = 0; }
-    catch (e) { if (signal?.aborted) return; if (++failures >= 5) throw e; } // one bad answer should not stop the pass
+    let ans = null, bad = null, p = first, threw = 0, answered = false;
+    try { const r = await tryAsk(first, 'fn5', FN_SYSTEM, false, 0, hash('fn4', m, first.user)); ans = r.a; bad = r.bad; answered = true; failures = 0; }
+    catch (e) { if (signal?.aborted) return; threw++; if (++failures >= 5) { if (!(await alive())) throw e; failures = 0; } } // one bad answer should not stop the pass
     if (signal?.aborted) return;
     // Nothing usable (unreadable, made up names, or the call failed): one more try with reasoning when
     // the model can, over more of the code. Not a loop: after that the function is left for the cloud.
     if (!ans && fn.tier !== 'trivial') {
       stats.retried++;
       p = fnPrompt({ id, f, fn, fns, callers, lines, maxLines: Math.max(maxLines * 2, 120), lang });
-      try { const r = await tryAsk(p, 'fn5t', FN_SYSTEM, await canThink(target), 8192, null, target.model); ans = r.a; bad = r.bad; if (ans) { stats.rescued++; failures = 0; } }
-      catch (e) { if (signal?.aborted) return; if (++failures >= 5) throw e; }
+      try { const r = await tryAsk(p, 'fn5t', FN_SYSTEM, await canThink(target), 0, null, target.model); ans = r.a; bad = r.bad; answered = true; if (ans) { stats.rescued++; failures = 0; } }
+      catch (e) { if (signal?.aborted) return; threw++; if (++failures >= 5) { if (!(await alive())) throw e; failures = 0; } }
       if (signal?.aborted) return;
-      if (!ans && !fn.needsCloud && fn.llmBy !== 'cloud') { fn.needsCloud = true; stats.needsCloud++; }
-      if (!ans && bad === 'invented') { fn.tier = 'hard'; fn.tierBy = 'check'; fn.tierWhy = ['the local summary named things not in the code']; } // made something up: static facts stay, the stronger model reads it
+    }
+    // The model never answered (timeout, server busy or reloading): nothing is marked or saved. The
+    // function goes back in the queue for later (30 s, 60 s, 120 s), then is left unread.
+    if (!ans && threw && !answered) {
+      const n = (retries.get(id) || 0) + 1; retries.set(id, n);
+      if (n <= 3) { state.delete(id); deferred.push({ id, at: Date.now() + (Number(process.env.CODEARCH_LOCAL_RETRY_MS) || 30000) * 2 ** (n - 1) }); stats.deferred = (stats.deferred || 0) + 1; return; }
+      state.set(id, 'failed'); done++; tick(); await fileIfReady(f); return;
+    }
+    if (!ans && fn.tier !== 'trivial') {
+      if (!fn.needsCloud && fn.llmBy !== 'cloud') { fn.needsCloud = true; stats.needsCloud++; }
+      if (bad === 'invented') { fn.tier = 'hard'; fn.tierBy = 'check'; fn.tierWhy = ['the local summary named things not in the code']; } // made something up: static facts stay, the stronger model reads it
     }
     if (ans && fn.llmBy !== 'cloud') {
       if (isMiddle(fn) && !NO_TIER.test(m)) {
@@ -675,7 +736,7 @@ function startJob({ root, graph, cacheDir, target, onUpdate = () => {}, onProgre
     const parse = (raw) => { try { return JSON.parse(raw); } catch { const m = String(raw || '').match(/\{[\s\S]*\}/); if (m) try { return JSON.parse(m[0]); } catch {} } return null; };
     let o = null;
     try { o = parse(await ask(hash(think ? 'how2t' : 'how1', target.model, p.user), p.system, p.user, 200, HOW_SCHEMA, think)); } catch (e) { if (signal?.aborted) return; }
-    if (!o?.purpose && think && !signal?.aborted) { try { o = parse(await ask(hash('how1', target.model, p.user), p.system, p.user, 200, HOW_SCHEMA, false, 8192)); } catch { return; } }
+    if (!o?.purpose && think && !signal?.aborted) { try { o = parse(await ask(hash('how1', target.model, p.user), p.system, p.user, 200, HOW_SCHEMA, false)); } catch { return; } }
     if (!o || fn.llmBy === 'cloud') return;
     const purpose = parseAnswer(JSON.stringify({ purpose: o.purpose, difficulty: 'hard' }), fn.name)?.purpose;
     const how = tidy(String(o.how || '').replace(/`/g, ''), 3);
@@ -689,19 +750,23 @@ function startJob({ root, graph, cacheDir, target, onUpdate = () => {}, onProgre
   // A file is summarized once its functions are; a module once its files are.
   const fileDone = new Set();
   const fileIfReady = async (f) => {
-    if (fileDone.has(f.path) || !f.functions.every((x) => x.tier === 'trivial' || !planned.has(`${f.path}#${x.name}`) || state.get(`${f.path}#${x.name}`) === 'done')) return;
+    if (fileDone.has(f.path) || !f.functions.every((x) => x.tier === 'trivial' || !planned.has(`${f.path}#${x.name}`) || /^(done|failed)$/.test(state.get(`${f.path}#${x.name}`) || ''))) return;
     fileDone.add(f.path);
     const items = f.functions.filter((fn) => fn.llm || fn.summary).slice(0, 25).map((fn) => `- ${fn.name}: ${firstSentence(fn.llm || fn.summary, 22)}`);
     const st = Object.entries(f.state).filter(([, v]) => !v.cls && v.mutable).map(([k]) => k);
     const list = (xs) => (xs.length ? xs.slice(0, 8).join(', ') + (xs.length > 8 ? ` and ${xs.length - 8} more` : '') : 'nothing in the repo');
     const about = firstSentence(f.header || '', 25);
     const user = `File: ${f.path}\n${about ? `Author's note: ${about}\n` : ''}Role: ${f.role}, layer ${f.layer} (0 = foundation)\nUses: ${list(f.deps)}\nUsed by: ${list(f.dependents)}\n${st.length ? `Shared state: ${st.join(', ')}\n` : ''}Functions:\n${items.join('\n') || '(none)'}`;
-    const text = tidy(await ask(hash('file3', target.model, user), FILE_SYSTEM, user, 180), 2);
+    // A failed call (timeout, reload) does not stop the job: the file is tried again at the end of the pass.
+    let text = '';
+    try { text = tidy(await ask(hash('file3', target.model, user), FILE_SYSTEM, user, 180), 2); }
+    catch (e) { if (signal?.aborted) return; fileDone.delete(f.path); return; }
     if (text) { f.llm = text; onUpdate('file', f.path, text); }
     const m = graph.modules?.[f.module];
     if (m && m.files.every((p) => fileDone.has(p))) {
       const mu = `Part: ${m.name}${m.dir ? ` (${m.dir})` : ''}\nFiles:\n${m.files.slice(0, 20).map((p) => `- ${p}: ${firstSentence(graph.files[p].llm || graph.files[p].summary, 25)}`).join('\n')}`;
-      const mt = tidy(await ask(hash('mod3', target.model, mu), MODULE_SYSTEM, mu, 140));
+      let mt = '';
+      try { mt = tidy(await ask(hash('mod3', target.model, mu), MODULE_SYSTEM, mu, 140)); } catch (e) { if (signal?.aborted) return; }
       if (mt) { m.llm = mt; onUpdate('mod', String(m.id), mt); }
     }
   };
@@ -825,7 +890,7 @@ function startJob({ root, graph, cacheDir, target, onUpdate = () => {}, onProgre
     urgent.unshift(...add.filter((id, i) => add.indexOf(id) === i));
     if (wake) { const w = wake; wake = null; w(); }
     // The pass already ended (everything swept): serve what is asked one at a time.
-    if (finished && !late && !signal?.aborted) late = (async () => { try { let id; while ((id = pick()) && !signal?.aborted) await run(id); } catch {} finally { late = null; save(); } })();
+    if (finished && !late && !signal?.aborted) late = (async () => { try { let id; while (!signal?.aborted && (await ease(), id = pick())) await run(id); } catch {} finally { late = null; save(); } })();
   };
   // What the model is reading right now, and what waits (shown live in the app).
   target.now = new Set();
@@ -834,6 +899,7 @@ function startJob({ root, graph, cacheDir, target, onUpdate = () => {}, onProgre
   const pick = () => {
     fromSweep = false;
     while (urgent.length) { const id = urgent.shift(); if (isNote(id) ? !notes.has(id) : !state.has(id)) return id; }
+    for (let i = 0, now = Date.now(); i < deferred.length; i++) if (deferred[i].at <= now) { const { id } = deferred.splice(i, 1)[0]; if (!state.has(id)) return id; i--; }
     if (finished) return null;
     if (!background) return null;
     while (next < sweepP.length) { const id = sweepP[next++]; if (!state.has(id)) { fromSweep = true; return id; } }
@@ -886,17 +952,25 @@ ${x.p.user}`).join('\n\n');
     if (dirty >= 10) save();
   };
 
-  // Background work waits while the machine is short of memory or busy; asked-for work goes first.
+  // Background work waits while the machine is short of memory or busy (src/memory.js: absolute
+  // thresholds held for a while, the model unloaded during a long pause, a smaller model first on a CPU).
+  // Asked-for work waits only when memory is critically low.
+  const ol = target.kind === 'ollama' ? require('./ollama') : null;
+  const gov = target.gov = new Governor({ target, ollama: ol, small: LIGHT });
+  const wakeUp = () => { if (wake) { const w = wake; wake = null; w(); } };
   const ease = async () => {
     let why;
     // Quiet pace: the background read also waits while nobody has the app open (target.away, set by the server).
-    while (!signal?.aborted && !urgent.length && (why = machineBusy(target.device === 'CPU') || (pace() === 'quiet' && target.away?.() ? 'away' : null))) {
-      target.paused = why;
+    while (!signal?.aborted && (why = (await gov.check({ urgent: urgent.length > 0, device: target.device })) || (!urgent.length && pace() === 'quiet' && target.away?.() ? 'away' : null))) {
+      target.paused = why; target.mem = gov.view();
       await new Promise((r) => { const t = setTimeout(r, 5000); wake = () => { clearTimeout(t); r(); }; signal?.addEventListener('abort', r, { once: true }); });
     }
-    target.paused = null;
+    target.paused = null; target.mem = gov.view();
   };
   const done$ = (async () => {
+    // One context size for the whole job, from the largest prompt it will send (see runnerOptions).
+    if (!target.ctx && target.kind === 'ollama') target.ctx = jobCtx([...planned].map((id) => fns.get(id).fn), await canThink(target));
+    if (ol) await ol.use(target.url, target.model);
     // Load the model once, see where it landed, and use the lighter model on a CPU if it is installed.
     // The first load can be slow (a cold disk, a busy machine): one more try before giving up.
     try { await chat(target, 'Reply with OK.', 'OK', { maxTokens: 2, signal }); }
@@ -907,10 +981,12 @@ ${x.p.user}`).join('\n\n');
       const lad = ladder(target, target.device, !!config().model), prev = target.model, prevDevice = target.device;
       if (lad.mid !== prev) {
         target.model = lad.mid;
+        if (ol) await ol.use(target.url, lad.mid);
         try { await chat(target, 'Reply with OK.', 'OK', { maxTokens: 2, signal }); target.device = await placement(target); } catch (e) { if (signal?.aborted) throw e; target.model = prev; target.device = prevDevice; }
         if (target.model !== prev && prevDevice === 'GPU' && target.device !== 'GPU') { target.model = prev; target.device = prevDevice; } // the bigger model does not fit the GPU: keep the smaller one
       }
       target.easyModel = target.model === lad.mid ? lad.easy : target.model; target.vote = target.model;
+      if (ol && target.easyModel !== target.model) await ol.use(target.url, target.easyModel);
     }
     fast = target.device === 'GPU' || (target.device == null && target.kind !== 'ollama');
     maxLines = fast ? 90 : 30;
@@ -924,8 +1000,10 @@ ${x.p.user}`).join('\n\n');
         await ease();
         const id = pick();
         if (id) { if (fromSweep) await prefetch(sweepP, next, id); await run(id); continue; }
-        if (background && next >= sweepP.length) return; // swept everything
-        await new Promise((r) => { wake = r; signal?.addEventListener('abort', r, { once: true }); });
+        if (background && next >= sweepP.length && !deferred.length) return; // swept everything
+        // Wait for an asked-for item, or until the next failed function is due again.
+        const due = deferred.length ? Math.max(500, Math.min(...deferred.map((d) => d.at)) - Date.now()) : 0;
+        await new Promise((r) => { const t = due ? setTimeout(r, due) : null; wake = () => { if (t) clearTimeout(t); r(); }; signal?.addEventListener('abort', r, { once: true }); });
       }
     };
     await Promise.all(Array.from({ length: concurrency }, worker));
@@ -950,7 +1028,7 @@ ${x.p.user}`).join('\n\n');
       for (const p of (graph.possible || []).slice(0, 10)) { if (signal?.aborted) break; await ease(); await explain(`check:${p.id}`); }
       for (const l of (graph.deps?.libs || []).filter((x) => !x.std && !x.what && x.fileCount).slice(0, 25)) { if (signal?.aborted) break; await ease(); await explain(`lib:${l.id}`); }
       // The one liners, with anything asked meanwhile served first.
-      for (const [i, id] of tailP.entries()) { if (signal?.aborted) break; let u; while (!signal?.aborted && (u = pick())) await run(u); if (!state.has(id)) { await prefetch(tailP, i + 1, id); await run(id); } }
+      for (const [i, id] of tailP.entries()) { if (signal?.aborted) break; let u; while (!signal?.aborted && (u = pick())) await run(u); if (!state.has(id)) { await ease(); await prefetch(tailP, i + 1, id); await run(id); } }
       // Second read of the hard functions, now that everything around them has a line.
       // The cloud covers some of them upfront (same ranking as cloud.js) or will on demand: no second local read for those.
       let covered = new Set();
@@ -966,18 +1044,36 @@ ${x.p.user}`).join('\n\n');
       for (const id of second) {
         if (signal?.aborted) break;
         let u; while (!signal?.aborted && (u = pick())) await run(u);
+        await ease();
         target.now.add(id);
         try { await deepen(id); } finally { target.now.delete(id); }
         done++; tick();
       }
-      // Links asked for while the sweep ran.
+      // Links asked for while the sweep ran, and functions whose call failed and are due again.
       let id; while (!signal?.aborted && (id = pick())) await run(id);
+      while (!signal?.aborted && deferred.length) {
+        await new Promise((r) => { const t = setTimeout(r, Math.max(200, Math.min(...deferred.map((d) => d.at)) - Date.now())); wake = () => { clearTimeout(t); r(); }; signal?.addEventListener('abort', r, { once: true }); });
+        while (!signal?.aborted && (await ease(), id = pick())) await run(id);
+      }
     }
     finished = true;
     if (urgent.length) focus([]);
     save();
   })();
-  return { focus, done: done$, save, stats };
+  // From the status pill: switch to another installed model for the rest of the session ("Use the
+  // smaller model"), or wake a paused read at once ("Run anyway").
+  const useModel = async (model) => { if (ol) await ol.use(target.url, model); await gov.useModel(model, 'asked'); target.mem = gov.view(); wakeUp(); };
+  done$.catch(() => {}); // a caller that looks later still sees the error; nobody looking never crashes the process
+  return { focus, done: done$, save, stats, useModel, poke: wakeUp, gov };
+}
+
+// The context a job needs: its largest function prompt (code lines up to the retry's limit, about
+// 11 tokens a line, plus the prompt around it), the answer, and reasoning room when the model reasons.
+function jobCtx(fnList, thinks) {
+  let lines = 0;
+  for (const fn of fnList) if (fn.tier !== 'trivial') lines = Math.max(lines, Math.min(120, (fn.end || fn.line) - fn.line + 1));
+  const need = lines * 11 + 700 + 200 + (thinks ? THINK_ROOM : 0);
+  return need <= 2048 ? 2048 : CTX_MAX;
 }
 
 // Whole sweep, waiting for the end: tests and the benchmark.
@@ -986,24 +1082,4 @@ async function summarizeRepo(opts) {
   await job.done.catch((e) => { if (!opts.signal?.aborted) throw e; });
 }
 
-// The machine comes first: background reading waits while memory is nearly full or the
-// processor is pegged by something else, and picks up again once there is room.
-// What a person asks for (hover, open, Explain) is never held back.
-const os = require('os');
-let cpuPrev = null, cpuBusyNow = false, cpuAt = 0;
-function machineBusy(onCpu) {
-  const free = os.freemem() / os.totalmem();
-  const low = process.env.CODEARCH_EASE === 'off' ? false : free < (machineBusy.held ? 0.12 : 0.08);
-  const now = Date.now();
-  if (now - cpuAt > 2000) {
-    const t = os.cpus().reduce((a, c) => { const x = c.times; a.idle += x.idle; a.all += x.user + x.nice + x.sys + x.idle + x.irq; return a; }, { idle: 0, all: 0 });
-    if (cpuPrev) { const all = t.all - cpuPrev.all, idle = t.idle - cpuPrev.idle; cpuBusyNow = all > 0 && 1 - idle / all > (machineBusy.held ? 0.8 : 0.9); }
-    cpuPrev = t; cpuAt = now;
-  }
-  // On a CPU the model itself fills the processor: only memory counts there.
-  const busy = process.env.CODEARCH_EASE !== 'off' && (low || (!onCpu && cpuBusyNow));
-  machineBusy.held = busy;
-  return busy ? (low ? 'memory' : 'cpu') : null;
-}
-
-module.exports = { chatStream, ladder, smallFn, BATCH_SYSTEM, BATCH_SCHEMA, pace, runnerOptions, FN_SYSTEM_STRICT, machineBusy, callPrompt, splitCall, CALL_SYSTEM, canThink, howPrompt, HOW_SYSTEM, HOW_SCHEMA, checkTargets, checkAnswer, libPrompt, concPrompt, parseConc, concTargets, CONC_SYSTEM, compact, FN_SYSTEM, FN_SCHEMA, fnPrompt, linkPrompt, mlinkPrompt, areaPrompt, ideaPrompt, parseIdea, restates, tidy, excerpt, parseAnswer, invented, detect, summarizeRepo, startJob, pickModel, chat, config, placement, stripComments, LADDER, LIGHT };
+module.exports = { chatStream, ladder, smallFn, BATCH_SYSTEM, BATCH_SCHEMA, pace, runnerOptions, FN_SYSTEM_STRICT, fitPrompt, jobCtx, ctxOf, vramNeedMB, callPrompt, splitCall, CALL_SYSTEM, canThink, howPrompt, HOW_SYSTEM, HOW_SCHEMA, checkTargets, checkAnswer, libPrompt, concPrompt, parseConc, concTargets, CONC_SYSTEM, compact, FN_SYSTEM, FN_SCHEMA, fnPrompt, linkPrompt, mlinkPrompt, areaPrompt, ideaPrompt, parseIdea, restates, tidy, excerpt, parseAnswer, invented, detect, summarizeRepo, startJob, pickModel, chat, config, placement, stripComments, LADDER, LIGHT };

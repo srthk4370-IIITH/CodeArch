@@ -19,8 +19,10 @@ function parseTarget(t) {
   return { kind: 'missing', path: t };
 }
 
-const run = (args, onLine) => new Promise((ok, fail) => {
-  const p = spawn('git', args, { stdio: ['ignore', 'ignore', 'pipe'] });
+// signal: aborting it stops the git process (a newer open replaces this one).
+const run = (args, onLine, signal) => new Promise((ok, fail) => {
+  if (signal?.aborted) return fail(new Error('Cancelled'));
+  const p = spawn('git', args, { stdio: ['ignore', 'ignore', 'pipe'], signal, windowsHide: true, env: { ...process.env, GIT_TERMINAL_PROMPT: '0' } });
   let err = '';
   p.stderr.on('data', (d) => { err += d; onLine?.(String(d).trim().split('\n').pop()); });
   p.on('error', fail);
@@ -28,7 +30,7 @@ const run = (args, onLine) => new Promise((ok, fail) => {
 });
 
 // Clones keep full history (for churn) but skip old file contents: --filter=blob:none.
-async function openTarget(target, onPhase = () => {}) {
+async function openTarget(target, onPhase = () => {}, signal) {
   const t = parseTarget(target);
   if (!t || t.kind === 'missing') throw new Error(`Not found: ${target}`);
   if (t.kind === 'path') {
@@ -40,18 +42,40 @@ async function openTarget(target, onPhase = () => {}) {
   const auth = gitAuthArgs(t.url);
   if (fs.existsSync(path.join(dir, '.git'))) {
     onPhase('updating');
-    try { await run([...auth, '-C', dir, 'pull', '--ff-only', '-q']); } catch { /* offline or diverged: use the cached copy */ }
+    try { await run([...auth, '-c', 'protocol.ext.allow=never', '-C', dir, 'pull', '--ff-only', '-q'], undefined, signal); } catch { if (signal?.aborted) throw new Error('Cancelled'); /* offline or diverged: use the cached copy */ }
   } else {
     onPhase('cloning');
     fs.mkdirSync(path.dirname(dir), { recursive: true });
-    await run([...auth, '-c', 'core.longpaths=true', 'clone', '--filter=blob:none', '--progress', '--', t.url, dir]);
+    // Clone beside the final folder and rename when it is whole, so a stopped or failed clone never leaves a half folder that looks like a repository.
+    const part = `${dir}.part-${process.pid}-${Date.now().toString(36)}`;
+    try {
+      await run([...auth, '-c', 'core.longpaths=true', '-c', 'protocol.ext.allow=never', 'clone', '--filter=blob:none', '--progress', '--', t.url, part], undefined, signal);
+      fs.rmSync(dir, { recursive: true, force: true });
+      fs.renameSync(part, dir);
+    } catch (e) { try { fs.rmSync(part, { recursive: true, force: true }); } catch {} throw e; }
   }
   return { root: dir, name: t.url.split('/').slice(-2).join('/').replace(/\.git$/, ''), url: t.url };
 }
 
 // <home>/cache/<name>-<hash>: what can be rebuilt for one project (graph, parse results, knowledge text,
 // search indexes, vectors, progress, visits). Older versions called the folder "projects": renamed once.
-const cacheName = (root) => { root = path.resolve(root); return `${path.basename(root)}-${crypto.createHash('sha1').update(root).digest('hex').slice(0, 8)}`; };
+// One folder, one name: real path (links and 8.3 names resolved), NFC, and on Windows and macOS (case-insensitive disks)
+// lower case. Used to hash the cache folder and to compare folders: two spellings of one Windows path are one repository.
+function realRoot(root) {
+  let p = path.resolve(String(root || ''));
+  try { p = fs.realpathSync.native ? fs.realpathSync.native(p) : fs.realpathSync(p); } catch {}
+  return p.normalize('NFC');
+}
+function normRoot(root) {
+  const p = realRoot(root);
+  return process.platform === 'win32' || process.platform === 'darwin' ? p.toLowerCase() : p;
+}
+const sameRoot = (a, b) => !!a && !!b && normRoot(a) === normRoot(b);
+// A stable id for a repository on this computer (the browser keys its notes and progress by it).
+const repoId = (root) => crypto.createHash('sha1').update(normRoot(root)).digest('hex').slice(0, 16);
+const cacheName = (root) => `${path.basename(realRoot(root))}-${crypto.createHash('sha1').update(normRoot(root)).digest('hex').slice(0, 8)}`;
+// Folders made before paths were normalised were named from the plain resolved path.
+const legacyCacheName = (root) => { root = path.resolve(root); return `${path.basename(root)}-${crypto.createHash('sha1').update(root).digest('hex').slice(0, 8)}`; };
 let renamed = null;
 const cacheRoot = () => {
   const h = home(), c = path.join(h, 'cache');
@@ -63,20 +87,21 @@ const cacheRoot = () => {
 };
 const cacheDirFor = (root) => {
   const d = path.join(cacheRoot(), cacheName(root));
+  if (!fs.existsSync(d)) { const old = path.join(cacheRoot(), legacyCacheName(root)); try { if (old !== d && fs.existsSync(old)) fs.renameSync(old, d); } catch {} }
   fs.mkdirSync(d, { recursive: true });
   return d;
 };
 
 function recent() {
-  try { return JSON.parse(fs.readFileSync(recentFile(), 'utf8')).filter((r) => fs.existsSync(r.root)); } catch { return []; }
+  try { return JSON.parse(fs.readFileSync(recentFile(), 'utf8')).filter((r) => fs.existsSync(r.root)).map((r) => ({ ...r, id: repoId(r.root) })); } catch { return []; }
 }
 function remember(entry) {
-  const list = [{ ...entry, opened: new Date().toISOString() }, ...recent().filter((r) => r.root !== entry.root)].slice(0, 12);
+  const list = [{ ...entry, opened: new Date().toISOString() }, ...recent().filter((r) => !sameRoot(r.root, entry.root))].slice(0, 12);
   try { fs.mkdirSync(home(), { recursive: true }); fs.writeFileSync(recentFile(), JSON.stringify(list, null, 2)); } catch {}
 }
 
 function forget(root) {
-  try { fs.writeFileSync(recentFile(), JSON.stringify(recent().filter((r) => r.root !== root), null, 2)); } catch {}
+  try { fs.writeFileSync(recentFile(), JSON.stringify(recent().filter((r) => !sameRoot(r.root, root)), null, 2)); } catch {}
 }
 
 // The system folder dialog. Resolves to a path, or null when cancelled or no dialog exists here.
@@ -92,5 +117,5 @@ function pickFolder() {
   }));
 }
 
-module.exports = { parseTarget, openTarget, cacheDirFor, cacheRoot, cacheName, recent, remember, forget, pickFolder, home };
+module.exports = { parseTarget, openTarget, cacheDirFor, cacheRoot, cacheName, normRoot, sameRoot, repoId, recent, remember, forget, pickFolder, home };
 Object.defineProperty(module.exports, 'HOME', { get: home, enumerable: true });

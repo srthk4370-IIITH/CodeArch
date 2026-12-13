@@ -30,7 +30,7 @@ function addComplexity(files, sources) {
 
 // Commits touching each file in the last year. Needs history: skipped for shallow clones.
 function churn(root) {
-  const git = (...args) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 * 1024 * 1024 });
+  const git = (...args) => require('./git').git(root, args);
   try {
     if (git('rev-parse', '--is-shallow-repository').trim() === 'true') return null;
     const prefix = git('rev-parse', '--show-prefix').trim(); // when root is a subfolder of the repo
@@ -48,7 +48,7 @@ function churn(root) {
 // Who has changed each file in the last two years: the people to ask about it, and files only
 // one person knows (a risk for a project and a good question for a newcomer).
 function owners(root) {
-  const git = (...args) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 * 1024 * 1024 });
+  const git = (...args) => require('./git').git(root, args);
   try {
     if (git('rev-parse', '--is-shallow-repository').trim() === 'true') return null;
     const prefix = git('rev-parse', '--show-prefix').trim();
@@ -85,7 +85,7 @@ function hotspots(list, counts) {
 // twice, and in a third of its commits). Big sweeping commits (formatting, renames) are skipped.
 // What a contributor touching one file usually has to touch too, which no import shows.
 function coChange(root, known) {
-  const git = (...args) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 * 1024 * 1024 });
+  const git = (...args) => require('./git').git(root, args);
   try {
     if (git('rev-parse', '--is-shallow-repository').trim() === 'true') return null;
     const prefix = git('rev-parse', '--show-prefix').trim();

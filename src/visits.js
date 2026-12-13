@@ -28,7 +28,7 @@ function snapshot(graph, root, prev = null) {
   }
   let head = null;
   try { head = require('./fingerprint').headCommit(root) || null; } catch {} // read from .git, no process started
-  if (!head) try { head = execFileSync('git', ['-C', root, 'rev-parse', 'HEAD'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch {}
+  if (!head) try { head = require('./git').git(root, ['rev-parse', 'HEAD']).trim(); } catch {}
   const libs = (graph.deps?.libs || []).filter((l) => !l.std).map((l) => l.id);
   return { at: Date.now(), head, files, fns, libs, meta };
 }
@@ -45,7 +45,7 @@ function compare(a, b, root) {
   };
   if (a.head && b.head && a.head !== b.head) {
     try {
-      out.commits = execFileSync('git', ['-C', root, 'log', '--no-merges', '-n', '30', '--format=%h%x1f%an%x1f%ar%x1f%s', `${a.head}..${b.head}`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })
+      out.commits = require('./git').git(root, ['log', '--no-merges', '-n', '30', '--format=%h%x1f%an%x1f%ar%x1f%s', `${a.head}..${b.head}`])
         .split('\n').filter(Boolean).map((l) => { const [hash, author, when, subject] = l.split('\x1f'); return { hash, author, when, subject }; });
     } catch {}
   }

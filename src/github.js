@@ -43,7 +43,7 @@ function remoteOf(root) {
   if (quick === '') return null;
   if (quick) { const m = quick.match(/github\.com[/:]([^/]+)\/([^/]+?)(\.git)?$/); return m ? { owner: m[1], repo: m[2] } : null; }
   try {
-    const url = execFileSync('git', ['-C', root, 'remote', 'get-url', 'origin'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+    const url = require('./git').git(root, ['remote', 'get-url', 'origin']).trim();
     const m = url.match(/github\.com[/:]([^/]+)\/([^/]+?)(\.git)?$/);
     return m ? { owner: m[1], repo: m[2] } : null;
   } catch { return null; }

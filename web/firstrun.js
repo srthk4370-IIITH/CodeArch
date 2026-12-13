@@ -121,3 +121,6 @@ document.addEventListener('click', (e) => {
   frShow(true);
 });
 { let again = false; try { again = sessionStorage.getItem('ca-fr-again') === '1'; sessionStorage.removeItem('ca-fr-again'); } catch {} if (again) setTimeout(() => frShow(true), 500); }
+
+// codearch --setup opens the page with ?setup=1: show the setup card even after it was finished once.
+if (new URLSearchParams(location.search).get('setup') === '1') { const go = () => setTimeout(() => frShow(true), 300); if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go, { once: true }); else go(); }

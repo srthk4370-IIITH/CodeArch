@@ -39,10 +39,12 @@ async function embedRaw(target, model, texts, signal) {
   return (await r.json()).data.map((d) => d.embedding);
 }
 const unit = (v) => { let n = 0; for (const x of v) n += x * x; n = Math.sqrt(n) || 1; return Float32Array.from(v, (x) => x / n); };
-const { packVec: pack, unpackVec: unpack } = require('./pack'); // int8 with a scale per vector; old float32 text is still read
+const { packVec: pack, unpackVec: unpack, writeAtomic } = require('./pack'); // int8 with a scale per vector; old float32 text is still read
 
 class MeaningIndex {
-  constructor({ graph, cacheDir, target }) { this.graph = graph; this.cacheDir = cacheDir; this.target = target; this.items = new Map(); this.model = null; this.building = null; this.store = null; }
+  constructor({ graph, cacheDir, target }) { this.graph = graph; this.cacheDir = cacheDir; this.target = target; this.items = new Map(); this.model = null; this.building = null; this.store = null; this.closed = false; }
+  // The repository was closed or replaced: this index writes nothing and starts no more work.
+  close() { this.closed = true; }
   docs() {
     const out = [];
     for (const f of Object.values(this.graph.files)) for (const fn of f.functions) {
@@ -55,17 +57,20 @@ class MeaningIndex {
   build(signal) {
     if (this.building) return this.building;
     this.building = (async () => {
-      this.model = this.model || await pickModel(this.target);
-      if (!this.model) return 0;
+      const picked = await pickModel(this.target);
+      if (!picked || this.closed) return 0;
+      // A different embedding model (even one with the same number of dimensions) makes every saved vector meaningless.
+      if (this.model && this.model !== picked) { this.items = new Map(); this.store = null; }
+      this.model = picked;
       const file = path.join(this.cacheDir, 'embeddings.json');
-      if (!this.store) { try { const s = JSON.parse(fs.readFileSync(file, 'utf8')); this.store = s.model === this.model ? s : { model: this.model, v: {} }; } catch { this.store = { model: this.model, v: {} }; } }
+      if (!this.store) { try { const s = JSON.parse(fs.readFileSync(file, 'utf8')); this.store = s.model === this.model && s.v && typeof s.v === 'object' ? s : { model: this.model, v: {} }; } catch { this.store = { model: this.model, v: {} }; } }
       const docs = this.docs(), todo = [];
       for (const d of docs) { const k = hash(d.doc); if (this.store.v[k]) this.items.set(d.id, { ...d, vec: unpack(this.store.v[k]) }); else todo.push({ ...d, k }); }
       const pre = prefix(this.model, 'd');
-      for (let i = 0; i < todo.length && !signal?.aborted; i += 48) {
+      for (let i = 0; i < todo.length && !signal?.aborted && !this.closed; i += 48) {
         const batch = todo.slice(i, i + 48);
         const vecs = await embed(this.target, this.model, batch.map((d) => pre + d.doc), signal);
-        batch.forEach((d, j) => { const u = unit(vecs[j]); this.store.v[d.k] = pack(u); this.items.set(d.id, { ...d, vec: u }); });
+        batch.forEach((d, j) => { const u = unit(vecs[j]); this.store.dim = u.length; this.store.v[d.k] = pack(u); this.items.set(d.id, { ...d, vec: u }); });
         if (i % 480 === 0) this.save();
       }
       // Lines that no longer exist drop out of the saved store.
@@ -76,15 +81,17 @@ class MeaningIndex {
     })().finally(() => { this.building = null; });
     return this.building;
   }
-  save() { try { fs.writeFileSync(path.join(this.cacheDir, 'embeddings.json'), JSON.stringify(this.store)); } catch {} }
+  save() { if (this.closed) return; try { writeAtomic(path.join(this.cacheDir, 'embeddings.json'), JSON.stringify({ ...this.store, v2: 1, model: this.model })); } catch {} }
   async search(q, k = 8) {
-    if (!this.model) this.model = await pickModel(this.target);
+    const picked = await pickModel(this.target);
+    if (!picked) return { off: true, results: [] };
+    if (picked !== this.model || !this.items.size) await this.build(); // a changed model rebuilds everything
     if (!this.model) return { off: true, results: [] };
-    if (!this.items.size) await this.build();
     const [v] = await embed(this.target, this.model, [prefix(this.model, 'q') + q]);
     const qv = unit(v), qw = new Set(words(q));
     const scored = [];
     for (const it of this.items.values()) {
+      if (it.vec.length !== qv.length) continue;
       let s = 0; for (let i = 0; i < qv.length; i++) s += qv[i] * it.vec[i];
       const nw = words(it.name); if (nw.some((w) => qw.has(w))) s += 0.04;
       scored.push([s, it]);

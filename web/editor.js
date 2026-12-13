@@ -37,7 +37,7 @@ async function edOpen(path, line) {
   const ed = edChoice();
   if (ed === 'system' || edCli()) {
     const r = await postJson('/api/editor/open', { editor: ed, file: path, line }).catch(() => ({ error: 'Could not reach CodeArch.' }));
-    return edToast(r.error || `Opened ${base(path)} in ${ed === 'system' ? 'your default app' : edLabel(ed)}`, !!r.error);
+    return edToast(r.error || (r.revealed ? `Showed ${base(path)} in its folder` : `Opened ${base(path)} in ${ed === 'system' ? 'your default app' : edLabel(ed)}`), !!r.error);
   }
   const abs = edAbs(path); if (!abs) return edToast('The repository location is not known yet.', true);
   const a = document.createElement('a'); a.href = edUrl(ed, abs, line); a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove();

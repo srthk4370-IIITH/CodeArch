@@ -1,9 +1,5 @@
 node_modules/
 .codearch/
 .env
-onboarding/report-*.txt
-onboarding/bench-*.txt
-onboarding/ai-*.txt
-__pycache__/
 dist/
 bench/results-*.json
