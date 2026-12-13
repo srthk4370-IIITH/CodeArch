@@ -103,7 +103,16 @@ function startServer({ root: initialRoot = null, port }) {
     L.abort.signal.addEventListener('abort', () => clearInterval(watch), { once: true });
     // A queue: what the learner opens goes first; the background sweep runs only where it is cheap.
     L.target = target;
-    L.job = local.startJob({ root: dir, graph: s.graph, cacheDir: cache, target, signal: L.abort.signal,
+    // Functions the cloud will explain upfront skip the second local read (same size rule as ai.js).
+    const cloudIds = () => {
+      try {
+        if (!require('./ai').available()) return null;
+        const g = s.graph, n = Object.values(g.files).reduce((a, f) => a + f.functions.length, 0);
+        const limit = Number(process.env.CODEARCH_UPFRONT) || Math.max(25, Math.round(n * 0.06));
+        return require('./cloud').cloudCandidates(g, { limit });
+      } catch { return null; }
+    };
+    L.job = local.startJob({ root: dir, graph: s.graph, cacheDir: cache, target, signal: L.abort.signal, cloudIds,
       onUpdate: (kind, id, v) => { const u = { seq: ++L.seq, kind, id, ...(typeof v === 'string' ? { text: v } : v) }; L.updates.push(u); s.applied?.record(s.graph, u); },
       onProgress: (d, n) => { L.done = d; L.total = n; L.device = target.device; L.speed = target.speed; L.model = target.model; L.background = target.background; } });
     // Changed code is read first.
@@ -111,7 +120,7 @@ function startServer({ root: initialRoot = null, port }) {
     if (ch) L.job.focus([...ch.fns.changed, ...ch.fns.added].slice(0, 200));
     try {
       await L.job.done;
-      if (!L.abort.signal.aborted) { L.status = 'done'; ai.invalidate(s.graph); meaningFor(s, target).build(L.abort.signal).catch(() => {}); }
+      if (!L.abort.signal.aborted) { L.status = 'done'; ai.invalidate(s.graph); meaningFor(s, target).build(L.abort.signal).catch(() => {}); ragFor(s).build(L.abort.signal).catch(() => {}); }
     } catch (e) { if (!L.abort.signal.aborted) { L.status = 'error'; L.error = String(e.message || e); } }
     finally { clearInterval(watch); }
   }
@@ -120,6 +129,12 @@ function startServer({ root: initialRoot = null, port }) {
   function meaningFor(s, target) {
     if (!s.meaning) s.meaning = new (require('./meaning').MeaningIndex)({ graph: s.graph, cacheDir: repo.cacheDirFor(root), target });
     return s.meaning;
+  }
+
+  // Code retrieval (BM25 plus embeddings when a model is installed), kept in the repository's data dir.
+  function ragFor(s) {
+    if (!s.rag) s.rag = new (require('./rag').RagIndex)({ graph: s.graph, root: rootAbs, dataDir, getTarget: () => (s.local?.target?.ok ? s.local.target : null) });
+    return s.rag;
   }
 
   // A busy GPU (another program holds it): follow CODEARCH_GPU_BUSY, or ask in the app and wait.
@@ -473,7 +488,16 @@ function startServer({ root: initialRoot = null, port }) {
       if (p === '/api/changes') return json(res, 200, changes(root));
       if (p === '/api/history') { const f = url.searchParams.get('path') || ''; return json(res, 200, state.graph && (state.graph.files[f] || state.graph.tree?.includes(f)) ? { commits: history(root, f) } : { commits: [] }); }
       if (p === '/api/diff') return json(res, 200, { text: diffText(root) });
-      if (p === '/api/search') return json(res, 200, state.graph ? rank.search(state.graph, url.searchParams.get('q') || '') : []);
+      if (p === '/api/search') {
+        if (!state.graph) return json(res, 200, []);
+        const q = url.searchParams.get('q') || '';
+        try {
+          const rg = require('./rag'), hits = await ragFor(state).search(q, { k: 40 });
+          const rows = rg.filesFrom(state.graph, hits, q);
+          if (rows.length) return json(res, 200, rows.slice(0, 40));
+        } catch {}
+        return json(res, 200, rank.search(state.graph, q));
+      }
       if (p === '/api/knowledge' && req.method === 'GET') return json(res, 200, { text: readKnowledge() });
       if (p === '/api/knowledge' && req.method === 'POST') {
         if (!isJson(req)) return json(res, 415, { error: 'JSON only' });
@@ -495,41 +519,72 @@ function startServer({ root: initialRoot = null, port }) {
       }
       if (p === '/api/ask' && req.method === 'POST') {
         if (!isJson(req)) return json(res, 415, { error: 'JSON only' });
-        if (!ai.available()) return json(res, 400, { error: 'Set up AI in Settings first.' });
         if (!state.graph) return json(res, 503, { error: 'analysis not ready' });
         const { question, focus, history = [], fresh = false } = await body(req);
+        const cloudOk = ai.available();
+        const lt = state.local?.target?.ok ? state.local.target : null; // the local model, when it is up
+        if (!cloudOk && !lt) return json(res, 400, { error: 'Set up AI in Settings first.' });
         const send = sse(res);
-        // A first question asked again about the same place gets its saved answer: no tokens spent.
-        const answersFile = path.join(dataDir, 'answers.json');
-        let answers = {};
-        try { answers = JSON.parse(fs.readFileSync(answersFile, 'utf8')); } catch {}
-        const key = !history.length ? require('crypto').createHash('sha1').update(JSON.stringify([String(question || '').trim().toLowerCase().replace(/\s+/g, ' '), focus?.file || '', focus?.fn || '', providers.modelLabel(), readKnowledge().length])).digest('hex').slice(0, 20) : null;
-        if (key && !fresh && answers[key]) {
-          send('text', answers[key].text);
-          send('meta', { cached: true, at: answers[key].at, model: answers[key].model });
-          send('done', {});
-          return res.end();
+        const first = !history.length;
+        const rg = require('./rag'), { QCache, citedDeps } = require('./qcache');
+        const rag = ragFor(state);
+        const qc = new QCache({ file: path.join(dataDir, 'answers.json'), graph: state.graph, root: rootAbs });
+        let qv; // the question's embedding, asked for once
+        const embedQ = async () => (qv === undefined ? (qv = await rag.embedQuery(question)) : qv);
+        // A question asked before about the same place (or a near copy of it) gets its saved answer, while the code it used is unchanged.
+        if (first && !fresh) {
+          const hit = await qc.lookup(question, focus, rag.semantic ? embedQ : null).catch(() => null);
+          if (hit) {
+            send('text', hit.entry.answer);
+            send('meta', { cached: true, similar: hit.similar, saved: true, at: hit.entry.at, model: hit.entry.model });
+            send('done', {}); return res.end();
+          }
         }
         // Exact questions about the code map (where defined, who calls) are answered here, free.
-        const exact = !history.length && !fresh ? require('./lookup').localAnswer(state.graph, question) : null;
+        const exact = first && !fresh ? require('./lookup').localAnswer(state.graph, question) : null;
         if (exact) { send('text', exact); send('meta', { local: true }); send('done', {}); return res.end(); }
-        const route = ai.routeQuestion(question, focus, history);
+        // The best code chunks for the question: used by the local model and as the cloud model's context.
+        let hits = [];
+        try { hits = await rag.search(String(question || ''), { k: 20, qvec: rag.semantic ? await embedQ() : null }); } catch {}
+        const hitDeps = (n) => hits.slice(0, n).map((h) => ({ file: h.file, fn: h.fn || undefined }));
+        const remember = async (answer, model, cites, deps) => {
+          if (!first || String(answer).trim().length < 40) return;
+          const embedding = rag.semantic ? await embedQ().catch(() => null) : null;
+          const all = [...deps, ...(focus?.file ? [{ file: focus.file, fn: focus.fn || undefined }] : [])];
+          qc.put({ question, focus, answer, model, cites, deps: all.slice(0, 30), embedding });
+        };
+        let route = ai.routeQuestion(question, focus, history, { local: !!lt });
+        if (route === 'local') {
+          const r = hits.length && !fresh ? await rg.answerLocal({ index: rag, graph: state.graph, question, target: lt, hits, chat: local.chat, invented: local.invented }).catch(() => null) : null;
+          if (r) {
+            send('meta', { model: lt.model, route: 'local', local: false, byLocalModel: true, cites: r.cites });
+            send('text', r.text);
+            await remember(r.text, lt.model, r.cites, [...r.cites.map((c) => ({ file: c.file })), ...hitDeps(6)]);
+            send('done', {}); return res.end();
+          }
+          // Not sure or not verified: the cloud model gets the same small context. Without one, say where to look.
+          route = ai.routeQuestion(question, focus, history);
+          if (!cloudOk) {
+            send('meta', { local: true });
+            send('text', hits.length ? `The local model was not sure, so no answer is given. The code most likely involved:\n${hits.slice(0, 6).map((h) => `- \`${h.file}:${h.line}\`${h.fn ? ` ${h.fn}` : ''}`).join('\n')}` : 'Nothing in the code matched this question. Try other words, or set up a cloud model in Settings.');
+            send('done', {}); return res.end();
+          }
+        }
+        if (!cloudOk) { send('error', 'Set up AI in Settings first.'); return res.end(); }
         const model = route === 'fast' ? await providers.fastModel() : null;
         send('meta', { model: model || providers.modelLabel(), route });
         const focusText = focus ? `\n\n(The user is looking at ${focus.fn ? `function ${focus.fn} in ` : ''}\`${focus.file}\`.)` : '';
         // Earlier turns are clipped: a long chat should not resend whole answers every time.
         const past = history.slice(-10).map((m) => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: String(m.content || '').slice(0, 2000) }));
         const lean = route === 'fast';
-        const messages = [...past, { role: 'user', content: ai.askContext(state.graph, question, focus, lean ? 6000 : 20000, lean) + String(question || '') + focusText }];
+        const retrieved = hits.length ? { block: rg.contextBlock(rag, hits, lean ? 5000 : 12000) } : null;
+        const messages = [...past, { role: 'user', content: ai.askContext(state.graph, question, focus, lean ? 6000 : 20000, lean, retrieved) + String(question || '') + focusText }];
         let text = '';
+        const read = [];
         try {
           await ai.runAgent({ root, graph: state.graph, system: lean ? ai.askSystemLean(state.graph) : ai.askSystem(state.graph, readKnowledge(), root), messages, model,
-            onText: (t) => { text += t; send('text', t); }, onTool: (n, i) => send('tool', { name: n, input: i }) });
-          if (key && text.trim().length > 40) {
-            answers[key] = { text, at: new Date().toISOString(), model: model || providers.modelLabel() };
-            const keys = Object.keys(answers); for (const k of keys.slice(0, Math.max(0, keys.length - 300))) delete answers[k];
-            try { fs.writeFileSync(answersFile, JSON.stringify(answers)); } catch {}
-          }
+            onText: (t) => { text += t; send('text', t); }, onTool: (n, i) => { if (i?.path) read.push({ file: String(i.path), fn: n === 'read_function' ? i.name : undefined }); send('tool', { name: n, input: i }); } });
+          await remember(text, model || providers.modelLabel(), [], [...citedDeps(state.graph, text), ...read.filter((d) => state.graph.files[d.file]), ...hitDeps(8)]);
           send('done', {});
         } catch (e) { send('error', providers.friendlyError(e)); }
         return res.end();

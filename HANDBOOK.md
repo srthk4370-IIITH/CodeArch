@@ -560,3 +560,19 @@ Done:
 - `web/field.js`: city made only of dots (lattice towers, curving dot ground, stars) under one horizon rim light; amber marks where the program starts, coral marks cycles or broken files, everything else monochrome; unlit ghost city on home; loading follows the real analysis stages with real counts, reticle, tick bar, timer, Skip once the graph is ready; camera descends into the city at 100%; `fdCity` reused in the overview hero.
 - Home: chrome headline, recent cards in one row, tiny corner text.
 Not checked live: loading motion and the descent (reopens are instant from the saved analysis).
+
+## Round 6 plan (2026-12-13, done below)
+- Backend: cascade fixes 1 to 4 (second local vote on borderline hard, skip deepen for cloud-covered, content-hash cache keys, one thinking-mode retry before cloud); hybrid code search in `.codearch/` (code-aware BM25 + nomic-embed-text per function, fused, expanded along calls), local model reranks and answers where/which questions with cites, cloud only with the small retrieved context; answer cache for all questions keyed on the code used, reused for near-identical questions.
+- Loading: city as a blueprint on a plain dark floor, camera tilts as towers rise while scanning, windows light up per file as the model reads; one seamless longer move, no horizon. Fix the mid-load break.
+- Home: city or something better; chosen direction "code becoming structure" (code lines fold into a small live graph), text left, visual right, no overlap.
+- Understand (Guide) page: still not premium; show the information artistically.
+
+## 2026-12-13 Round 6: smarter model cascade, code search, answer cache, new home, loading, Understand page
+Done:
+- `src/triage.js`, `src/local.js`: second local vote for borderline hard functions (hard needs both); one retry with thinking and a wider excerpt before marking `needsCloud`; cache keys on code plus callee names (`fn5`, cloud `c2`), old keys migrated; deeper local pass skips functions the cloud covers (`cloudIds` wired in `src/server.js`). Tests: `test/local-cascade.js`.
+- `src/rag.js`: hybrid search in `.codearch/` (code-aware BM25 plus nomic-embed-text vectors, fused, expanded along calls, grouped by file); powers `/api/search`. Local model answers where/which/what-does questions with checked file:line cites; cloud only when unsure, with the same small context.
+- `src/qcache.js`: answer cache for all questions, exact or near-identical (cosine 0.92), invalid once the cited code changes. Tests: `test/rag.js`.
+- Home (`web/homeviz.js`, `web/homeviz.css`): text left; right, code lines scroll past a lens and become a live function graph; recent repos as a compact list.
+- Loading (`web/field.js`, `web/boot.js`): horizon removed; blueprint floor, camera tilts as towers rise, windows light per file read, links last, descent; breaks fixed (dead render loop, camera snap, graph swap jump, resize blank frame, app fade gap).
+- Understand page (`web/overview.js`, `web/overview.css`): chrome name hero, file strip (one hairline per file), numbers as a sentence, section bars with plain descriptions, numbered chapter list, editorial chapter body.
+Next: UI for "Saved answer" meta; check loading live on a fresh repo; light theme pass.

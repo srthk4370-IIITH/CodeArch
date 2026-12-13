@@ -33,6 +33,7 @@ function adopt(fn, text, how, name, deep = false) {
   if (text && !worse) { fn.llm = text; fn.llmBy = 'cloud'; }
   if (how) fn.how = how;
   fn.read = 'cloud';
+  fn.needsCloud = false;
   if (deep) fn.deep = true; // the full write-up (steps, trap, example), not the batch line
 }
 
@@ -49,6 +50,16 @@ function importance(graph, p, fn) {
   return 2 * (fn.in || 0) + (f.entry ? 4 : 0) + Math.min(10, f.dependents.length) + (fn.exported ? 2 : 0) + Math.min(6, (fn.complexity || 1) / 5);
 }
 
+// Which functions the upfront cloud pass will cover: the same ranking summarizeHard uses. The local
+// model uses it to skip a second read of functions the cloud explains anyway.
+const wanted = (fn, includeEasy) => fn.tier === 'hard' || fn.needsCloud || (includeEasy && fn.tier === 'easy' && !fn.llm);
+function cloudCandidates(graph, { includeEasy = false, limit = Infinity } = {}) {
+  const all = [];
+  for (const f of Object.values(graph.files)) for (const fn of f.functions) if (wanted(fn, includeEasy)) all.push({ id: `${f.path}#${fn.name}`, p: f.path, fn });
+  all.sort((a, b) => importance(graph, b.p, b.fn) - importance(graph, a.p, a.fn));
+  return new Set(all.slice(0, limit).map((x) => x.id));
+}
+
 // Upfront the run covers only the most important hard functions (limit); the rest are explained
 // when a learner opens them (ids), so cloud cost follows what is actually read.
 async function summarizeHard({ root, graph, cacheDir, budget = { limit: Infinity, used: 0 }, share = 0.35, includeEasy = false, limit = Infinity, ids = null, onUpdate = () => {}, onProgress = () => {}, signal }) {
@@ -62,13 +73,9 @@ async function summarizeHard({ root, graph, cacheDir, budget = { limit: Infinity
   for (const f of Object.values(graph.files)) for (const fn of f.functions) fns.set(`${f.path}#${fn.name}`, { f, fn });
   const adj = new Map([...fns.keys()].map((id) => [id, new Set()]));
   for (const e of graph.fnEdges) if (adj.has(e.from) && fns.has(e.to)) adj.get(e.from).add(e.to);
-  const want = ({ fn }) => fn.tier === 'hard' || (includeEasy && fn.tier === 'easy' && !fn.llm);
   let chosen;
   if (ids) chosen = new Set(ids.filter((id) => fns.has(id)));
-  else {
-    const ranked = [...fns.keys()].filter((id) => want(fns.get(id))).sort((a, b) => importance(graph, fns.get(b).f.path, fns.get(b).fn) - importance(graph, fns.get(a).f.path, fns.get(a).fn));
-    chosen = new Set(ranked.slice(0, limit));
-  }
+  else chosen = cloudCandidates(graph, { includeEasy, limit });
   const order = tarjan([...fns.keys()], adj).flat().filter((id) => chosen.has(id));
   const seenCode = new Map(); // id -> code and callees shown to the model, for the check
   const sources = new Map();
@@ -86,7 +93,10 @@ async function summarizeHard({ root, graph, cacheDir, budget = { limit: Infinity
     const facts = describe(fn.behavior || {}, fn);
     const text = `### id: ${id}  [${fn.tier}${fn.tier === 'hard' ? `: ${(fn.tierWhy || []).join(', ')}` : ''}]\n${facts ? `Facts: ${facts}\n` : ''}${callIds.length ? `Calls: ${callIds.map((c) => c.split('#')[1]).join(', ')}\n` : ''}${fn.llm ? `Local draft: ${fn.llm}\n` : ''}\`\`\`${path.extname(f.path).slice(1)}\n${code}\n\`\`\``;
     seenCode.set(id, { code, callees: [...new Set(fn.out)] });
-    return { id, text, callIds, key: hash(model, code, calls.join('\n'), fn.tier) };
+    // Content hash: the code and the NAMES of what it calls, not their summary text or tier, so a
+    // changed neighbour or a tier flip does not pay again. The old key is read once as a fallback.
+    const names = [...new Set(callIds.map((c) => c.split('#')[1]))].sort();
+    return { id, text, callIds, key: hash('c2', model, code.replace(/[ \t]+$/gm, ''), names.join(',')), legacy: hash(model, code, calls.join('\n'), fn.tier) };
   };
 
   // The same check as for the local model: names the code does not contain mean the answer is
@@ -102,14 +112,16 @@ async function summarizeHard({ root, graph, cacheDir, budget = { limit: Infinity
     onUpdate('fn', id, { text: fn.llm, how: fn.how || null, by: fn.llmBy, read: fn.read, local: fn.llmLocal || null });
   };
 
-  let done = 0, sent = 0, spent = 0;
+  let done = 0, sent = 0, spent = 0, migrated = false;
   const errors = [];
   const pending = [];
   for (const id of order) {
     const b = block(id);
+    if (!cache[b.key] && cache[b.legacy]) { cache[b.key] = cache[b.legacy]; migrated = true; } // old key: moved to the new one
     if (cache[b.key]) { apply(id, cache[b.key]); done++; continue; }
     pending.push(b);
   }
+  if (migrated) try { fs.writeFileSync(cacheFile, JSON.stringify(cache)); } catch {}
   onProgress(done, order.length);
   // Batches first, then up to three in flight. A batch waits only for the batches holding
   // functions it calls, so callers still see their callees' cloud summaries.
@@ -302,7 +314,7 @@ function finishOne({ id, fn, name, got, usage, model, key, cache, cacheFile, cod
   return { functions: 1 + extra.length, requests: usage.input ? 1 : 0, tokens: Math.round(usage.input + usage.output + 0.1 * usage.cached), model, cached: !usage.input };
 }
 
-module.exports = { summarizeHard, explainOne, importance, parseArray, SYSTEM, ONE_SYSTEM, numberedCode };
+module.exports = { cloudCandidates, summarizeHard, explainOne, importance, parseArray, SYSTEM, ONE_SYSTEM, numberedCode };
 
 // Concepts the catalog does not cover: the fast model names what a learner needs to know to read
 // this function, in plain words, with a search query (links are built locally, so they never

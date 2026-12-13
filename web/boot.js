@@ -59,7 +59,7 @@
     const label = st.phase === 'parse' && (st.detail?.total || st.files) ? `Reading ${btFmt(st.detail?.total || st.files)} files` : s[0];
     if ($b('btStage').firstChild.textContent !== label) $b('btStage').firstChild.textContent = label;
     const d = st.detail;
-    if (d?.total) st.files = d.total;
+    if (d?.total) { st.files = d.total; if (!st.hinted && window.fd) { st.hinted = 1; fd.count(d.total); } }
     $b('btCount').textContent = st.phase === 'parse' && d?.total ? `${btFmt(d.done)} of ${btFmt(d.total)} files read` : st.files ? `${btFmt(st.files)} files${d?.functions ? ' | ' + btFmt(d.functions) + ' functions' : ''}` : '';
     if (!(btReplay && btFreeze != null)) st.raf = requestAnimationFrame(btRender);
   }
@@ -83,11 +83,12 @@
     const go = () => {
       st.done = true; cancelAnimationFrame(st.raf);
       // fly into the core, then fade to the app
-      const fly = btReduced.matches || st.skip ? 0 : 760;
+      const fly = btReduced.matches || st.skip ? 0 : 1000;
       if (fly && window.fd) fd.fly(fly);
       el.classList.add('flying');
-      setTimeout(() => el.classList.add('leaving'), fly ? 480 : 0);
-      setTimeout(() => { document.body.classList.add('boot-in'); el.remove(); res(); setTimeout(() => document.body.classList.remove('boot-in'), 900); }, fly ? fly + 60 : 0);
+      // the app fades in underneath while the descent finishes, so there is never an empty frame
+      setTimeout(() => { document.body.classList.add('boot-in'); el.classList.add('leaving'); }, fly ? fly * 0.62 : 0);
+      setTimeout(() => { el.remove(); res(); setTimeout(() => document.body.classList.remove('boot-in'), 900); }, fly ? fly + 560 : 0);
     };
     if (btReplay) { if (btFreeze != null) return; return void setTimeout(() => { st.target = 100; go(); }, Math.max(0, st.t0 + btLen * 1000 - performance.now())); }
     st.target = 100; $b('btSkip')?.classList.add('on');

@@ -14,7 +14,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { tarjan } = require('./analyze');
 const { describe } = require('./behavior');
-const { settle } = require('./triage');
+const { settle, settleVotes, isMiddle, canBeHard } = require('./triage');
 
 const DEFAULT_URL = 'http://127.0.0.1:11434';
 const config = () => ({ url: (process.env.CODEARCH_LOCAL_URL || DEFAULT_URL).replace(/\/+$/, ''), model: process.env.CODEARCH_LOCAL_MODEL || '', off: process.env.CODEARCH_LOCAL === '0' });
@@ -132,6 +132,8 @@ async function retryFetch(url, n) {
   throw new Error('offline');
 }
 Example answer: {"purpose":"Keeps user and feed data loading through brief network drops by retrying with growing waits.","difficulty":"easy"}`;
+// Second opinion on a "hard" vote: same task, stricter wording, so a lucky first answer is not enough.
+const FN_SYSTEM_STRICT = FN_SYSTEM.replace(/"difficulty": "hard" if[^\n]*/, '"difficulty": "hard" only if a developer would have to read it several times: tricky ordering, many interacting cases or easy to get wrong. Plain loops, lookups, formatting and wiring are "easy". When unsure say "easy".');
 const FN_SCHEMA = { type: 'object', properties: { purpose: { type: 'string' }, difficulty: { type: 'string', enum: ['easy', 'hard'] } }, required: ['purpose', 'difficulty'] };
 
 // Second read of a hard function, once the whole repository has a line: who calls it (with what they
@@ -449,19 +451,22 @@ function parseIdea(text) {
 // The local pass is a queue: what the learner looks at goes first (focus), then everything else in
 // callee-first order, on its own, on a GPU or a CPU (CODEARCH_LOCAL_BACKGROUND=off reads only what is
 // opened). Hard functions get a draft after the middle band, one liners come last.
-function startJob({ root, graph, cacheDir, target, onUpdate = () => {}, onProgress = () => {}, signal, concurrency = null, background = null }) {
+function startJob({ root, graph, cacheDir, target, onUpdate = () => {}, onProgress = () => {}, signal, concurrency = null, background = null, cloudIds = null }) {
   const cacheFile = path.join(cacheDir, 'local-summaries.json');
   let cache = {};
   try { cache = JSON.parse(fs.readFileSync(cacheFile, 'utf8')); } catch {}
   let dirty = 0;
   const save = () => { if (!dirty) return; try { fs.writeFileSync(cacheFile, JSON.stringify(cache)); dirty = 0; } catch {} };
-  const ask = async (key, system, user, maxTokens, json = null, think = false, ctx = 0) => {
+  const ask = async (key, system, user, maxTokens, json = null, think = false, ctx = 0, alt = null) => {
     if (cache[key]) return cache[key];
+    if (alt && cache[alt]) { cache[key] = cache[alt]; dirty++; return cache[key]; } // older key: moved to the content key
     const t = await chat(target, system, user, { maxTokens, signal, json, think, ctx });
     if (t) { cache[key] = t; if (++dirty >= 10) save(); }
     return t;
   };
 
+  // Counts of what the cascade did: second votes, retries, what was left to the cloud.
+  const stats = target.stats = { votes: 0, confirmed: 0, overruled: 0, retried: 0, rescued: 0, needsCloud: 0, deepenSkipped: 0 };
   const fns = new Map();
   for (const f of Object.values(graph.files)) for (const fn of f.functions) fns.set(`${f.path}#${fn.name}`, { f, fn });
   const adj = new Map([...fns.keys()].map((id) => [id, new Set()]));
@@ -489,16 +494,45 @@ function startJob({ root, graph, cacheDir, target, onUpdate = () => {}, onProgre
     state.set(id, 'busy');
     // Already read by the cloud model (this session or a saved one): its line stays, nothing to ask.
     if (fn.llmBy === 'cloud') { state.set(id, 'done'); done++; tick(); onUpdate('fn', id, { read: fn.read || 'cloud' }); await fileIfReady(f); return; }
-    const { user, code, callees } = fnPrompt({ id, f, fn, fns, callers: callersOf.get(id) || [], lines: linesOf(f.path), maxLines, lang: fileLang(f.path) });
-    let ans = null;
-    try { ans = parseAnswer(await ask(hash('fn4', target.model, user), FN_SYSTEM, user, 160, FN_SCHEMA), fn.name); failures = 0; }
+    const lang = fileLang(f.path), lines = linesOf(f.path), callers = callersOf.get(id) || [];
+    const first = fnPrompt({ id, f, fn, fns, callers, lines, maxLines, lang });
+    // Content key: the code and the NAMES of what it calls. A changed neighbour summary or a tier flip
+    // does not ask again; the old key (whole prompt) is read once as a fallback.
+    const body = compact(stripComments(lines.slice(fn.line - 1, fn.end || fn.line), lang)).map((l) => l.trim()).join('\n');
+    const names = [...new Set(first.callees.map((c) => c.split('#')[1]))].sort().join(',');
+    const tryAsk = async (p, tag, system, think = false, ctx = 0, legacy = null) => {
+      const raw = await ask(hash(tag, target.model, body, names), system, p.user, 160, FN_SCHEMA, think, ctx, legacy);
+      const a = parseAnswer(raw, fn.name);
+      return a && !invented(a.purpose, p.code, p.callees).length ? { a, bad: null } : { a: null, bad: a ? 'invented' : 'unreadable' };
+    };
+    let ans = null, bad = null, p = first;
+    try { const r = await tryAsk(first, 'fn5', FN_SYSTEM, false, 0, hash('fn4', target.model, first.user)); ans = r.a; bad = r.bad; failures = 0; }
     catch (e) { if (signal?.aborted) return; if (++failures >= 5) throw e; } // one bad answer should not stop the pass
     if (signal?.aborted) return;
-    if (ans) {
-      if (invented(ans.purpose, code, callees).length) {
-        // Made something up: keep the static facts and mark it for the stronger model.
-        if (fn.tier !== 'trivial') { fn.tier = 'hard'; fn.tierBy = 'check'; fn.tierWhy = ['the local summary named things not in the code']; }
-      } else if (fn.llmBy !== 'cloud') { if (fn.tier !== 'trivial' && !NO_TIER.test(target.model)) settle(fn, ans.difficulty); fn.llm = ans.purpose; }
+    // Nothing usable (unreadable, made up names, or the call failed): one more try with reasoning when
+    // the model can, over more of the code. Not a loop: after that the function is left for the cloud.
+    if (!ans && fn.tier !== 'trivial') {
+      stats.retried++;
+      p = fnPrompt({ id, f, fn, fns, callers, lines, maxLines: Math.max(maxLines * 2, 120), lang });
+      try { const r = await tryAsk(p, 'fn5t', FN_SYSTEM, await canThink(target), 8192); ans = r.a; bad = r.bad; if (ans) { stats.rescued++; failures = 0; } }
+      catch (e) { if (signal?.aborted) return; if (++failures >= 5) throw e; }
+      if (signal?.aborted) return;
+      if (!ans && !fn.needsCloud && fn.llmBy !== 'cloud') { fn.needsCloud = true; stats.needsCloud++; }
+      if (!ans && bad === 'invented') { fn.tier = 'hard'; fn.tierBy = 'check'; fn.tierWhy = ['the local summary named things not in the code']; } // made something up: static facts stay, the stronger model reads it
+    }
+    if (ans && fn.llmBy !== 'cloud') {
+      if (isMiddle(fn) && !NO_TIER.test(target.model)) {
+        // A "hard" vote must survive a second, stricter ask (never for trivial or rule floored functions).
+        let second;
+        if (ans.difficulty === 'hard' && canBeHard(fn)) {
+          stats.votes++;
+          try { const r = await tryAsk(p, 'fn5s', FN_SYSTEM_STRICT); second = r.a ? r.a.difficulty : 'easy'; } // an unreadable second answer is not agreement
+          catch (e) { if (signal?.aborted) return; second = 'easy'; }
+        }
+        const verdict = settleVotes(fn, ans.difficulty, second);
+        if (verdict) stats[verdict]++;
+      }
+      fn.llm = ans.purpose;
     }
     // Read, whatever came of it: the app counts what is left from this mark.
     if (!fn.read) fn.read = 'local';
@@ -744,7 +778,15 @@ function startJob({ root, graph, cacheDir, target, onUpdate = () => {}, onProgre
       // The one liners, with anything asked meanwhile served first.
       for (const id of tail) { if (signal?.aborted) break; let u; while (!signal?.aborted && (u = pick())) await run(u); if (!state.has(id)) await run(id); }
       // Second read of the hard functions, now that everything around them has a line.
-      const second = [...fns.keys()].filter((id) => { const x = fns.get(id).fn; return x.tier === 'hard' && x.llmBy !== 'cloud' && !x.howLocal; });
+      // The cloud covers some of them upfront (same ranking as cloud.js) or will on demand: no second local read for those.
+      let covered = new Set();
+      try { covered = typeof cloudIds === 'function' ? new Set(cloudIds(graph)) : cloudIds ? new Set(cloudIds) : new Set(); } catch {}
+      const second = [...fns.keys()].filter((id) => {
+        const x = fns.get(id).fn;
+        if (x.tier !== 'hard' || x.llmBy === 'cloud' || x.howLocal) return false;
+        if (covered.has(id) || x.needsCloud) { stats.deepenSkipped++; return false; }
+        return true;
+      });
       total += second.length; tick();
       for (const id of second) {
         if (signal?.aborted) break;
@@ -760,7 +802,7 @@ function startJob({ root, graph, cacheDir, target, onUpdate = () => {}, onProgre
     if (urgent.length) focus([]);
     save();
   })();
-  return { focus, done: done$, save };
+  return { focus, done: done$, save, stats };
 }
 
 // Whole sweep, waiting for the end: tests and the benchmark.
@@ -789,4 +831,4 @@ function machineBusy(onCpu) {
   return busy ? (low ? 'memory' : 'cpu') : null;
 }
 
-module.exports = { machineBusy, callPrompt, splitCall, CALL_SYSTEM, canThink, howPrompt, HOW_SYSTEM, HOW_SCHEMA, checkTargets, checkAnswer, libPrompt, concPrompt, parseConc, concTargets, CONC_SYSTEM, compact, FN_SYSTEM, FN_SCHEMA, fnPrompt, linkPrompt, mlinkPrompt, areaPrompt, ideaPrompt, parseIdea, restates, tidy, excerpt, parseAnswer, invented, detect, summarizeRepo, startJob, pickModel, chat, config, placement, stripComments, LADDER, LIGHT };
+module.exports = { FN_SYSTEM_STRICT, machineBusy, callPrompt, splitCall, CALL_SYSTEM, canThink, howPrompt, HOW_SYSTEM, HOW_SCHEMA, checkTargets, checkAnswer, libPrompt, concPrompt, parseConc, concTargets, CONC_SYSTEM, compact, FN_SYSTEM, FN_SCHEMA, fnPrompt, linkPrompt, mlinkPrompt, areaPrompt, ideaPrompt, parseIdea, restates, tidy, excerpt, parseAnswer, invented, detect, summarizeRepo, startJob, pickModel, chat, config, placement, stripComments, LADDER, LIGHT };

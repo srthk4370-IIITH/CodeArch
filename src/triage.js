@@ -64,17 +64,33 @@ function triageAll(graph) {
   return counts;
 }
 
+// Only the middle band is the local model's call: trivial and rule floored functions are fixed.
+const isMiddle = (fn) => fn.tier !== 'trivial' && !fn.tierFloor;
+// A small function with no effects cannot be voted hard: that would send it to the paid model for nothing.
+function canBeHard(fn) {
+  const lines = (fn.end || fn.line) - fn.line + 1;
+  return !(lines <= 8 && (fn.complexity || 1) <= 3 && !(fn.behavior?.effects || []).length);
+}
+
 // The local model's verdict, respecting the rules' floor.
 function settle(fn, modelSays) {
   if (fn.tier === 'trivial' || fn.tierFloor) return fn.tier;
-  // A ceiling as well as a floor: a small function with no effects cannot be voted hard, since
-  // that would send it to the paid model for nothing.
-  const lines = (fn.end || fn.line) - fn.line + 1;
-  if (modelSays === 'hard' && lines <= 8 && (fn.complexity || 1) <= 3 && !(fn.behavior?.effects || []).length) modelSays = 'easy';
+  if (modelSays === 'hard' && !canBeHard(fn)) modelSays = 'easy';
   fn.tier = modelSays === 'hard' ? 'hard' : 'easy';
   fn.tierBy = 'model';
   fn.tierWhy = [fn.tier === 'hard' ? 'the local model found it subtle' : 'the local model read it in one pass'];
   return fn.tier;
 }
 
-module.exports = { ruleTier, triageAll, settle, inCycle, LABEL };
+// Self-consistency: a "hard" vote on a middle band function counts only when a second, differently
+// phrased ask agrees. second is undefined when it was not asked (a first "easy" never needs one).
+// Disagreement keeps it easy and says why. Returns 'confirmed', 'overruled' or null (no second vote).
+function settleVotes(fn, first, second) {
+  if (first !== 'hard' || second === undefined) { settle(fn, first); return null; }
+  if (second === 'hard') { settle(fn, 'hard'); return 'confirmed'; }
+  settle(fn, 'easy');
+  if (fn.tierBy === 'model') fn.tierWhy = [...fn.tierWhy, 'the local model was unsure'];
+  return 'overruled';
+}
+
+module.exports = { ruleTier, triageAll, settle, settleVotes, isMiddle, canBeHard, inCycle, LABEL };

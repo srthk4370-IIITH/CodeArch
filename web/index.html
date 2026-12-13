@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="/mapviews.css">
 <link rel="stylesheet" href="/links.css">
 <link rel="stylesheet" href="/field.css">
+<link rel="stylesheet" href="/homeviz.css">
 <link rel="stylesheet" href="/story.css">
 <link rel="stylesheet" href="/overview.css">
 <script>
@@ -39,15 +40,15 @@
 </div>
 
 <div id="home" class="hidden">
-  <canvas class="fd-canvas" aria-hidden="true"></canvas>
-  <div class="home-vig" aria-hidden="true"></div>
   <div class="home-top">
     <span class="home-brand"><span class="mark"></span>CodeArch</span>
     <span class="grow"></span>
     <button class="models-pill" id="homeModels" title="Models and keys"><i class="m-dot"></i><span>Models</span></button>
     <button class="icon-btn" id="homeSettings" title="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg></button>
   </div>
-  <main class="home-main">
+  <main class="home-main hv-main">
+   <div class="hv-copy">
+    <p class="hv-eyebrow">Code, becoming structure</p>
     <h1 class="home-title" aria-label="Understand any codebase."><span class="hw" style="--i:0" aria-hidden="true">Understand</span> <span class="hw" style="--i:1" aria-hidden="true">any</span> <span class="hw" style="--i:2" aria-hidden="true">codebase.</span></h1>
     <p class="home-tag">Paste a link or pick a folder. See how it all fits together.</p>
     <form id="homeForm" class="home-field">
@@ -59,6 +60,11 @@
     </form>
     <div id="homeError" class="hidden"></div>
     <div id="homeRecent"></div>
+   </div>
+   <div class="hv-stage" id="hvStage" role="img" aria-label="Source code scrolling past a lens, its functions and calls becoming a graph">
+    <canvas class="hv-code"></canvas><canvas class="hv-graph"></canvas>
+    <p class="hv-cap" id="hvCap" aria-hidden="true"></p>
+   </div>
   </main>
   <footer class="home-foot"><span>Local. Your code stays on this machine.</span><span>Move to look around</span></footer>
 </div>
@@ -215,6 +221,7 @@
 <script defer src="/callriver.js"></script>
 <script defer src="/shapes.js"></script>
 <script defer src="/field.js"></script>
+<script defer src="/homeviz.js"></script>
 <script defer src="/boot.js"></script>
 </body>
 </html>

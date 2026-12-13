@@ -95,7 +95,7 @@
 .fd-skip.on { opacity: 1; pointer-events: auto; transform: translate(-50%, 0); }
 .fd-skip:hover { background: var(--lp-fill-h); }
 #loading.flying .bt, #loading.flying .bt-foot, #loading.flying .fd-skip { opacity: 0; transition: opacity .3s; }
-#loading.leaving { transition: opacity .28s linear; }
+#loading.leaving { transition: opacity .5s ease-in; }
 #loading.leaving .bt { transform: none; }
 /* hover label on a tower */
 .fd-tip { position: fixed; left: 0; top: 0; z-index: 70; pointer-events: none; padding: 5px 9px 5px 8px; border-radius: 7px; font: 500 11px var(--mono); letter-spacing: .02em; color: #e9edf3; background: rgba(10, 11, 14, .88); border: 1px solid rgba(255, 255, 255, .14); white-space: nowrap; opacity: 0; transition: opacity .15s; }

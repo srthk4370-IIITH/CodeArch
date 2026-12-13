@@ -392,8 +392,14 @@ function askSystemLean(graph) {
 
 // The slice of the repo a question is about: the file or function in view, then the files the
 // question's words point to, each as its skeleton (signatures, summaries, facts), within a cap.
-function askContext(graph, question, focus, maxChars = 20000, lean = false) {
+// retrieved (optional): { block } from rag.contextBlock, the best code chunks for the question.
+// With it the context is those chunks plus the file in view, a fraction of whole-file skeletons.
+function askContext(graph, question, focus, maxChars = 20000, lean = false, retrieved = null) {
   if (!lean && skeleton(graph).length < 16000) return ''; // already in the system prompt
+  if (retrieved?.block) {
+    const head = focus?.file && graph.files[focus.file] ? skeletonOf(graph.files[focus.file]).slice(0, 2500) + '\n\n' : '';
+    return `<relevant>\n${(head + retrieved.block).slice(0, maxChars).trim()}\n</relevant>\n\n`;
+  }
   const files = [];
   const add = (p) => { if (graph.files[p] && !files.includes(p)) files.push(p); };
   if (focus?.file) { add(focus.file); for (const p of graph.files[focus.file]?.deps || []) add(p); }
@@ -412,11 +418,15 @@ function askContext(graph, question, focus, maxChars = 20000, lean = false) {
 // Which model answers a question. Short lookups about the function in view ("what does this
 // return", "where is it called") go to the fast model; explanations of how and why stay on the
 // main model. CODEARCH_ROUTE=off sends everything to the main model.
-function routeQuestion(question, focus, history = []) {
+// 'local' (only when the caller says a local model is ready): where / which / what-does lookups and
+// short focused questions, answered from retrieved code by the local model, cloud only if unsure.
+function routeQuestion(question, focus, history = [], { local = false } = {}) {
   if (process.env.CODEARCH_ROUTE === 'off' || history.length) return 'main';
   const q = String(question || '').trim();
   if (q.length > 140) return 'main';
-  if (/\b(why|how (does|do|is|are|can|would|should)|explain|architecture|design|flow|compare|refactor|bug|fix|review|test|improve|security|performance|diff)\b/i.test(q)) return 'main';
+  const deep = /\b(why|how (does|do|is|are|can|would|should)|explain|architecture|design|flow|compare|refactor|bug|fix|review|test|improve|security|performance|diff)\b/i;
+  if (local && !deep.test(q) && (/^(where|which|who)\b/i.test(q) || /^what (does|is|are|do)\b/i.test(q) || (focus?.file && q.length <= 90))) return 'local';
+  if (deep.test(q)) return 'main';
   if (focus?.file && /^(what|where|which|who|does|is|are|list|show|find)\b/i.test(q)) return 'fast';
   return 'main';
 }
