@@ -16,6 +16,7 @@
   const st = { t0: 0, phase: 'starting', detail: null, enteredAt: 0, target: 0, shown: 0, files: null, raf: 0, done: false, lastTick: -1, lastPct: -1 };
 
   function btBuild() {
+    return; // the bar is a hairline now, drawn by CSS from --p
     const box = $b('btTicks'); if (!box || box.children.length) return;
     for (let i = 0; i < N; i++) { const t = document.createElement('i'); if (i % 7 === 3 || i % 11 === 6) { t.dataset.tint = 1; t.style.setProperty('--tint', BT_TINT[(i * 3) % BT_TINT.length]); } t.style.setProperty('--d', (i * 9) + 'ms'); box.appendChild(t); }
   }
@@ -51,8 +52,7 @@
     if (st.target - st.shown < 0.05) st.shown = st.target;
     const pct = Math.min(100, Math.floor(st.shown + 0.0001));
     if (pct !== st.lastPct) { st.lastPct = pct; $b('btPct').textContent = pct; }
-    const lit = Math.floor((st.shown / 100) * N + (st.shown >= 99.9 ? 1 : 0));
-    if (lit !== st.lastTick) { const k = $b('btTicks').children; for (let i = 0; i < N; i++) k[i].classList.toggle('on', i < lit); st.lastTick = lit; }
+    $b('btTicks').style.setProperty('--p', (st.shown / 100).toFixed(4));
     if (window.fd) fd.progress(st.shown / 100);
     $b('btTime').textContent = btTime(Math.max(0, btReplay && btFreeze != null ? btFreeze * btLen : (now - st.t0) / 1000));
     const s = BT_STAGES[st.phase] || BT_STAGES.starting;
@@ -81,9 +81,12 @@
     if (!el) return res();
     const go = () => {
       st.done = true; cancelAnimationFrame(st.raf);
-      document.body.classList.add('boot-in');
-      el.classList.add('leaving');
-      setTimeout(() => { el.remove(); res(); setTimeout(() => document.body.classList.remove('boot-in'), 900); }, btReduced.matches ? 0 : 520);
+      // fly into the core, then fade to the app
+      const fly = btReduced.matches ? 0 : 760;
+      if (fly && window.fd) fd.fly(fly);
+      el.classList.add('flying');
+      setTimeout(() => el.classList.add('leaving'), fly ? 480 : 0);
+      setTimeout(() => { document.body.classList.add('boot-in'); el.remove(); res(); setTimeout(() => document.body.classList.remove('boot-in'), 900); }, fly ? fly + 60 : 0);
     };
     if (btReplay) { if (btFreeze != null) return; return void setTimeout(() => { st.target = 100; go(); }, Math.max(0, st.t0 + btLen * 1000 - performance.now())); }
     st.target = 100;

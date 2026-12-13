@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="/links.css">
 <link rel="stylesheet" href="/field.css">
 <link rel="stylesheet" href="/story.css">
+<link rel="stylesheet" href="/overview.css">
 <script>
   try { const t = localStorage.getItem('ca-theme'); if (t) document.documentElement.dataset.theme = t; } catch {}
 </script>
@@ -20,24 +21,26 @@
 <body>
 
 <div id="loading">
-  <canvas class="fd-canvas" data-dim aria-hidden="true"></canvas>
+  <canvas class="fd-canvas" aria-hidden="true"></canvas>
   <div class="bt">
-    <svg class="bt-reticle" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="15"/><path d="M24 2v11M24 35v11M2 24h11M35 24h11"/><circle cx="24" cy="24" r="1.6" class="dot"/></svg>
     <div class="load-title" id="loadTitle">Mapping the codebase</div>
     <div class="bt-repo" id="btRepoLine"><span id="btRepo"></span></div>
-    <div class="bt-pct"><span id="btPct">0</span><sup>%</sup></div>
-    <div class="bt-ticks" id="btTicks" aria-hidden="true"></div>
-    <pre id="loadError" class="hidden"></pre>
-  </div>
-  <div class="bt-foot" role="status">
-    <span id="btStage">Starting<em id="btTime">0:00</em></span>
-    <span id="btCount"></span>
+    <div class="bt-low">
+      <div class="bt-pct"><span id="btPct">0</span><sup>%</sup></div>
+      <div class="bt-ticks" id="btTicks" aria-hidden="true"></div>
+      <div class="bt-foot" role="status">
+        <span id="btStage">Starting<em id="btTime">0:00</em></span>
+        <span id="btCount"></span>
+      </div>
+      <pre id="loadError" class="hidden"></pre>
+    </div>
   </div>
   <ol id="loadSteps" class="sr-only"></ol>
 </div>
 
 <div id="home" class="hidden">
   <canvas class="fd-canvas" aria-hidden="true"></canvas>
+  <div class="home-vig" aria-hidden="true"></div>
   <div class="home-top">
     <span class="home-brand"><span class="mark"></span>CodeArch</span>
     <span class="grow"></span>
@@ -45,18 +48,19 @@
     <button class="icon-btn" id="homeSettings" title="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg></button>
   </div>
   <main class="home-main">
-    <h1 class="home-title">Understand any <span class="home-hl">codebase</span>.</h1>
+    <h1 class="home-title" aria-label="Understand any codebase."><span class="hw" style="--i:0" aria-hidden="true">Understand</span> <span class="hw" style="--i:1" aria-hidden="true">any</span> <span class="hw" style="--i:2" aria-hidden="true">codebase.</span></h1>
     <p class="home-tag">Paste a link or pick a folder. See how it all fits together.</p>
     <form id="homeForm" class="home-field">
       <svg viewBox="0 0 24 24" class="ico"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>
       <input id="homeInput" placeholder="GitHub link, owner/repo or a folder path" autocomplete="off" spellcheck="false" aria-label="Repository to open">
-      <kbd class="home-kbd" aria-hidden="true">/</kbd>
+      <kbd class="home-kbd" aria-hidden="true"><b>/</b> to focus</kbd>
       <button class="icon-btn" id="homeBrowse" type="button" title="Choose a folder on this computer"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></button>
       <button class="btn primary" type="submit">Open</button>
     </form>
     <div id="homeError" class="hidden"></div>
     <div id="homeRecent"></div>
   </main>
+  <footer class="home-foot">Runs on your machine. Your code stays where it is.</footer>
 </div>
 
 <header id="top">
@@ -196,6 +200,7 @@
 <script defer src="/vendor/dagre.js"></script>
 <script defer src="/vendor/cytoscape-dagre.js"></script>
 <script defer src="/app.js"></script>
+<script defer src="/overview.js"></script>
 <script defer src="/explore.js"></script>
 <script defer src="/contrib.js"></script>
 <script defer src="/stack.js"></script>

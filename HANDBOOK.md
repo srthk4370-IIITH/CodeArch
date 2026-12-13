@@ -543,3 +543,13 @@ Done:
 - Map views (`web/mapviews.css`, `web/callriver.js`, app.js): glass cards, faint curved edges drawn under nodes, hover lights sky out and rose in; Calls is a river like Links; section drilldown fits on first render; Parts cards larger with three summary lines; Flow as a quiet timeline.
 - Story: hero with the repo summary and stats, one chapter per idea in diagram order, sticky diagram that lights the chapter in view, Idea flows and What happens when restyled.
 Next: user review, then polish.
+
+## 2026-12-13 Round 4: code city, cinematic repo overview, river hover, Idea flows spine
+Plan (user review): home still same and loading plain, first page after opening a repo too plain, Links hover broken, Idea flows UI bad; take the feeling of Apple and tryfarsight.space without copying.
+Decisions (asked): a code-native centrepiece; galaxy rejected as unrelated to code; code city chosen.
+Done:
+- `web/field.js`: WebGL code city (files as towers by size, districts by section, light trails along real links), synthetic city on home, towers rise while loading, swoop in at 100%; `fdCity(canvas, opts)` for reuse; city sits lower on home.
+- `web/overview.js` + `web/overview.css`: Guide page hero with the repo's own city, large name, summary, two actions, section legend that lights districts; numbers band; chapter tiles; open chapters with refined type and a progress bar.
+- Links and Calls rivers: wide invisible hover lines along each stream; the page-wide tip hider now skips map views, so stream hover shows what the link does.
+- Story Idea flows: vertical spine with step cards, side calls indented, call notes between steps, files list; sticky Story tabs on glass.
+- Model cascade reviewed (report held for the next round).
