@@ -553,3 +553,10 @@ Done:
 - Links and Calls rivers: wide invisible hover lines along each stream; the page-wide tip hider now skips map views, so stream hover shows what the link does.
 - Story Idea flows: vertical spine with step cards, side calls indented, call notes between steps, files list; sticky Story tabs on glass.
 - Model cascade reviewed (report held for the next round).
+
+## 2026-12-13 Round 5: dot city in Farsight's spirit
+Plan (user): the solid city looked cheap; take the thinking behind tryfarsight.space, not its look.
+Done:
+- `web/field.js`: city made only of dots (lattice towers, curving dot ground, stars) under one horizon rim light; amber marks where the program starts, coral marks cycles or broken files, everything else monochrome; unlit ghost city on home; loading follows the real analysis stages with real counts, reticle, tick bar, timer, Skip once the graph is ready; camera descends into the city at 100%; `fdCity` reused in the overview hero.
+- Home: chrome headline, recent cards in one row, tiny corner text.
+Not checked live: loading motion and the descent (reopens are instant from the saved analysis).
