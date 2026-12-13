@@ -2552,7 +2552,8 @@ function fnTip(ev, p, name) {
   showTip(ev.clientX, ev.clientY, `${fn.name}(${fn.params})`, sumOf(fn), `${(TIER[fn.tier] || TIER.easy).label} · ${base(p)}:${fn.line} · ${byLabel(fn)}`);
 }
 document.addEventListener('mouseover', (e) => {
-  if (!S.G || e.target.closest('#cy')) return;
+  // The map views own their tips (ring, rivers, story diagram); leave those alone.
+  if (!S.G || e.target.closest('#cy, #ring, #river, #callriver, .st-dsvg, .mx-card')) return;
   const el = e.target.closest('[data-goto],[data-sel],[data-path],[data-open]');
   if (!el) return hideTip();
   if (el.dataset.goto) return fnTip(e, ...el.dataset.goto.split('#'));

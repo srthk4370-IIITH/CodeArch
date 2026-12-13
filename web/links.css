@@ -56,3 +56,5 @@
 /* Zoom and save do not apply here; fit means "back to the middle". */
 .map-zoom.lk-on #zoomIn, .map-zoom.lk-on #zoomOut, .map-zoom.lk-on #mapPng { display: none; }
 #river .rv-trail:not(:has(button)) { display: none; }
+
+.rv-hit { fill: none; stroke: transparent; stroke-width: 12px; pointer-events: stroke; cursor: pointer; }

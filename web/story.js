@@ -82,7 +82,7 @@ function stOverview() {
 }
 
 const stSpark = '<svg class="st-spark" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="st-sg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4fb3ff"/><stop offset="1" stop-color="#ff8f7a"/></linearGradient></defs><path fill="url(#st-sg)" d="M12 2l1.9 6.1L20 10l-6.1 1.9L12 18l-1.9-6.1L4 10l6.1-1.9z"/></svg>';
-const stCap = (t) => t.replace(/(^|s)(S)/g, (m, a, b) => a + b.toUpperCase());
+const stCap = (t) => t.replace(/(^|\s)(\S)/g, (m, a, b) => a + b.toUpperCase());
 const stNum = (k) => String(k + 1).padStart(2, '0');
 const stReduced = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
@@ -160,23 +160,39 @@ function stFnNode(id, full) {
   const f = stFnId(id), p = stPath(id);
   return { id, title: stName(id), sub: stSum(id, full ? 100 : 70), badge: stBase(p), color: stColor(p), tip: `${p}${f?.line ? ':' + f.line : ''}` };
 }
-function stIdeaFlowSvg(idea, opts = {}) {
+/* The spine: one idea as a vertical story. Main path in order, side calls indented under their step. */
+function stSpine(i, o = {}) {
+  const mini = !!o.mini, inSet = new Set(i.functions || []), main = [], seen = new Set();
+  [i.start, ...(i.flow || [])].forEach((id) => { if (id && !seen.has(id) && stFnId(id) && main.length < (mini ? 8 : 12)) { seen.add(id); main.push(id); } });
+  if (!main.length) return '';
+  const notes = S.G.callNotes || {}, edges = S.G.fnEdges || [];
+  const used = new Set(main);
+  const items = main.map((id, k) => {
+    const f = stFnId(id), p = stPath(id), sum = stSum(id, 150), col = stColor(p);
+    const br = []; if (!mini) for (const e of edges) if (e.from === id && inSet.has(e.to) && !used.has(e.to) && stFnId(e.to) && !br.includes(e.to)) br.push(e.to);
+    const brHtml = br.length ? `<ul class="st-br">${br.map((b, n) => { const bp = stPath(b), bs = stSum(b, 90); return `<li class="${n >= 3 ? 'st-brx' : ''}" ${n >= 3 ? 'hidden' : ''}><button class="st-bs" data-st-go="${esc(b)}" title="${esc(bp)}${stFnId(b)?.line ? ':' + stFnId(b).line : ''}"><b>${esc(stName(b))}</b><span class="st-chip">${esc(stBase(bp))}</span>${bs ? `<span class="st-bsum">${esc(bs)}</span>` : ''}</button></li>`; }).join('')}${br.length > 3 ? `<li class="st-brm"><button data-st-brmore="1">+${br.length - 3} more</button></li>` : ''}</ul>` : '';
+    const nx = main[k + 1], cap = nx ? notes[id + '>' + nx] : '';
+    return `<li class="st-s st-rv" style="--i:${Math.min(k, 6)};--c:${col}"><span class="st-dot"></span>
+      <button class="st-sc" data-st-go="${esc(id)}"><span class="st-sn">${String(k + 1).padStart(2, '0')}</span><span class="st-sb"><span class="st-sh"><b class="st-sf">${esc(stName(id))}</b><span class="st-chip">${esc(stBase(p))}</span></span>${sum ? `<span class="st-ss">${esc(sum)}</span>` : ''}<span class="st-sl">${esc(p)}${f?.line ? ':' + f.line : ''}</span></span></button>${brHtml}
+      ${cap ? `<p class="st-scap">${esc(stTrim(cap, 120))}</p>` : ''}</li>`;
+  }).join('');
+  return `<ol class="st-sp${mini ? ' st-sp-mini' : ''}">${items}</ol>`;
+}
+function stIdeaFlowSvg(idea) {
   const i = typeof idea === 'string' ? (S.G.ideas || []).find((x) => x.id === idea) : idea; if (!i) return '';
-  const { set, edges } = stFlowData(i, opts.cap || 12);
-  if (!set.length) return '';
-  const nodes = set.map((id) => stFnNode(id, false));
-  return `<div class="st-scroll st-mini-wrap">${stChart(nodes, edges, i.start, { w: 190, h: 70, gx: 24, gy: 46, cls: 'st-mini' })}</div>`;
+  const h = stSpine(i, { mini: true }); return h ? `<div class="st-mini-wrap">${h.replace(/ st-rv"/g, ' st-rv in"')}</div>` : '';
 }
 const stSeg = (items, attr, cur) => `<div class="st-segw"><div class="st-seg" role="tablist">${items.map(([id, label, title]) => `<button role="tab" aria-selected="${id === cur}" class="${id === cur ? 'on' : ''}" ${attr}="${esc(id)}" ${title ? `title="${esc(title)}"` : ''}>${esc(label)}</button>`).join('')}</div></div>`;
 function stFlows() {
   const ideas = S.G.ideas || [];
   if (!ideas.length) return `<p class="st-empty">No ideas were found, so there is nothing to chart.</p>`;
   const i = ideas.find((x) => x.id === S.stIdea) || ideas[0], what = stIdeaWhat(i);
-  const { set, edges } = stFlowData(i, 15);
-  const nodes = set.map((id) => stFnNode(id, true));
-  return `${stSeg(ideas.map((x) => [x.id, stCap(stIdeaName(x))]), 'data-st-idea', i.id)}
-    <div class="st-focus"><h2 class="st-h cap">${esc(stIdeaName(i))}</h2><p class="st-p">${what ? stSpark : ''}${esc(what || `It starts at ${stName(i.start)}.`)}</p><p class="st-note">Each box is a function, numbered in the order the work reaches it. Arrows show who calls whom. Click a box to open it.</p></div>
-    <div class="st-scroll">${stChart(nodes, edges, i.start, { w: 240, h: 92, gx: 40, gy: 64, per: 3, nums: true, extra: 10 })}</div>`;
+  const pick = `<div class="st-pk" role="tablist" aria-label="Ideas">${ideas.map((x) => { const m = S.G.files[x.files?.[0]]?.module; return `<button role="tab" aria-selected="${x.id === i.id}" class="${x.id === i.id ? 'on' : ''}" data-st-idea="${esc(x.id)}" style="--c:${typeof modColor === 'function' && m != null ? modColor(+m || 0) : 'var(--accent)'}"><i></i>${esc(stCap(stIdeaName(x)))}</button>`; }).join('')}</div>`;
+  const cnt = new Map(); for (const id of i.functions || []) { const p = stPath(id); cnt.set(p, (cnt.get(p) || 0) + 1); }
+  const files = [...cnt].sort((a, b) => b[1] - a[1]).slice(0, 12);
+  const side = files.length ? `<aside class="st-lv"><div class="st-lv-in"><h3>Where this idea lives</h3>${files.map(([p, n]) => `<button data-st-file="${esc(p)}" title="${esc(p)}"><span>${esc(stBase(p))}</span><em>${n}</em></button>`).join('')}</div></aside>` : '';
+  return `${pick}<div class="st-fh"><h2 class="st-fn-h">${esc(stCap(stIdeaName(i)))}</h2><p class="st-fwhat">${what ? stSpark : ''}${esc(what || `It starts at ${stName(i.start)}.`)}</p><p class="st-fstat"><span>${plural((i.functions || []).length, 'function')}</span><span>${plural((i.files || []).length, 'file')}</span></p></div>
+    <div class="st-fl"><div class="st-fl-main">${stSpine(i) || '<p class="st-empty">No steps to show for this idea.</p>'}</div>${side}</div>`;
 }
 
 /* ---- what happens when ---- */
@@ -280,6 +296,7 @@ function renderStory() {
     if (t.closest('[data-st-more]')) { S.stMore = true; renderStory(); return; }
     const en = t.closest('[data-st-entry]'); if (en) { S.stEntry = en.dataset.stEntry; renderStory(); return; }
     const tg = t.closest('[data-st-tog]'); if (tg) { const k = tg.dataset.stTog; S.stOpen[k] = S.stOpen[k] === false ? true : false; S.stKeep = true; renderStory(); return; }
+    const bm = t.closest('[data-st-brmore]'); if (bm) { const ul = bm.closest('.st-br'); ul.querySelectorAll('.st-brx').forEach((x) => { x.hidden = false; }); bm.parentElement.remove(); return; }
     const go1 = t.closest('[data-st-go]'); if (go1) { const id = go1.dataset.stGo; gotoFn(stPath(id), stName(id)); return; }
     const fl = t.closest('[data-st-file]'); if (fl) { const p = fl.dataset.stFile; select(p); go('map'); return; }
     const dn = t.closest('.st-dn'); if (dn) { jump(dn.dataset.ch); return; }
