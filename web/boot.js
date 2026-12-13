@@ -53,7 +53,7 @@
     if (pct !== st.lastPct) { st.lastPct = pct; $b('btPct').textContent = pct; }
     const lit = Math.floor((st.shown / 100) * N + (st.shown >= 99.9 ? 1 : 0));
     if (lit !== st.lastTick) { const k = $b('btTicks').children; for (let i = 0; i < N; i++) k[i].classList.toggle('on', i < lit); st.lastTick = lit; }
-    if (window.hz) hz.progress(st.shown / 100);
+    if (window.fd) fd.progress(st.shown / 100);
     $b('btTime').textContent = btTime(Math.max(0, btReplay && btFreeze != null ? btFreeze * btLen : (now - st.t0) / 1000));
     const s = BT_STAGES[st.phase] || BT_STAGES.starting;
     if ($b('btStage').firstChild.textContent !== s[0]) $b('btStage').firstChild.textContent = s[0];

@@ -44,7 +44,8 @@ function ixDetail(i) {
   const concepts = (i.concepts || []).filter((id) => S.G.concepts?.[id]);
   return `<div class="page ix-detail"><button class="ix-back" data-ix-back>All ideas</button>
   <div class="page-h"><div class="eyebrow"><i></i>Idea</div><h1>${esc(ixName(i))}</h1><p>${esc(ixWhat(i))}</p></div>
-  <div class="ix-meta"><span>${esc(ixCount(i))}</span>${ixChips(i)}<button class="btn" data-ix-map="${esc(i.id)}">Show on map</button></div>
+  <div class="ix-meta"><span>${esc(ixCount(i))}</span>${ixChips(i)}<button class="btn" data-ix-map="${esc(i.id)}">Show on map</button>${typeof stIdeaFlowSvg === 'function' ? `<button class="btn" data-ix-chart="${esc(i.id)}">${S.ixChart === i.id ? 'Hide flowchart' : 'Flowchart'}</button>` : ''}</div>
+  ${S.ixChart === i.id && typeof stIdeaFlowSvg === 'function' ? `<section class="ix-sec"><h3>Flowchart</h3>${stIdeaFlowSvg(i)}</section>` : ''}
   <section class="ix-sec"><h3>Where it starts</h3>${fnRow(i.start)}</section>
   ${i.flow.length > 1 ? `<section class="ix-sec"><h3>How it flows</h3><div class="ix-steps">${i.flow.map((id, n) => fnRow(id, n + 1)).join('')}</div></section>` : ''}
   ${concepts.length ? `<section class="ix-sec"><h3>Concepts needed</h3><div class="concepts">${concepts.map((id) => `<button class="concept" data-concept-open="${esc(id)}">${esc(S.G.concepts[id].name)}</button>`).join('')}</div></section>` : ''}
@@ -65,6 +66,7 @@ $('#ideas').addEventListener('click', (e) => {
   const card = t.closest('[data-idea]'); if (card) { S.ideaSel = card.dataset.idea; renderIdeas(); return; }
   if (t.closest('[data-ix-back]')) { S.ideaSel = null; renderIdeas(); return; }
   const all = t.closest('[data-ix-all]'); if (all) { S.ideaAll = S.ideaAll === all.dataset.ixAll ? null : all.dataset.ixAll; renderIdeas(true); return; }
+  const ch = t.closest('[data-ix-chart]'); if (ch) { S.ixChart = S.ixChart === ch.dataset.ixChart ? null : ch.dataset.ixChart; renderIdeas(true); return; }
   const m = t.closest('[data-ix-map]'); if (m) { const i = S.G.ideas.find((x) => x.id === m.dataset.ixMap); if (i) ixOnMap(i); return; }
   const fn = t.closest('[data-fn]'); if (fn) { const id = fn.dataset.fn; gotoFn(ixPath(id), ixFnName(id)); return; }
   const f = t.closest('[data-ix-file]'); if (f) { openFile(f.dataset.ixFile); return; }

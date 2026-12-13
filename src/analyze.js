@@ -373,6 +373,8 @@ async function analyze(root, { onProgress = () => {}, cacheFile = null } = {}) {
   try { out.deps = require('./deps').inventory(root, files, allPaths); } catch (e) { out.deps = { manifests: [], libs: [], error: String(e.message) }; }
   // Settings it reads, ways in, project files, its own vocabulary.
   try { require('./facts').addAll(out, root, files); } catch (e) { out.factsError = String(e.message); }
+  // Main data types and who makes, changes and reads them (no AI).
+  try { out.shapes = require('./shapes').addShapes(out.files, logic); } catch { out.shapes = []; }
   cache.save(new Set(scanned.map((f) => f.path)));
   out.readingOrder = [...list].sort((a, b) => a.layer - b.layer || b.impact - a.impact).map((f) => f.path);
   return out;

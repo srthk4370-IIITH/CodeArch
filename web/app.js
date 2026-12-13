@@ -1,6 +1,6 @@
 /* CodeArch explorer. Read only. Vanilla JS + Cytoscape.
    Colour meaning (kept consistent everywhere): layer ramp teal->indigo = foundation->entry,
-   red = problem, amber = attention, green = healthy/tested, blue = selection, violet = AI. */
+   red = problem, amber = attention, green = healthy/tested, blue = selection, teal = AI. */
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -19,7 +19,7 @@ const S = {
 /* ---------- colour ---------- */
 // Layer ramp is relative: 0 = foundation, max = entry/orchestration.
 const layerColor = (l) => { const max = Math.max(1, (S.G?.stats.layers || 1) - 1); return css(`--l${Math.round((l / max) * 4)}`); };
-const MODULE_COLORS = ['#6aa0ff', '#3ec7a6', '#f0a35e', '#c48cf0', '#4cc0dd', '#ee86ad', '#e3c25a', '#9aa9c4', '#8ccf6e', '#ff8f73', '#7f8cff', '#56d0c0'];
+const MODULE_COLORS = ['#4fb3ff', '#3ee6c1', '#ffb547', '#ff7a6b', '#9be15d', '#ff8fb8', '#f5d06f', '#3fd0e8', '#ffa07a', '#6fe3b0', '#7fa8ff', '#c9d66b'];
 const modColor = (id) => MODULE_COLORS[id % MODULE_COLORS.length];
 function severity(f) {
   if (!S._sev) {
@@ -322,8 +322,8 @@ $('#homeBtn').addEventListener('click', () => { location.href = '/?home=1'; });
 
 /* ---------- spaces, pages & panes ---------- */
 // Four spaces in the top bar. Understand and Contribute hold several pages, shown as tabs under it.
-const VIEWS = ['overview', 'ideas', 'breakdown', 'map', 'code', 'lessons', 'stack', 'present', 'health', 'contribute'];
-const SPACES = { understand: ['overview', 'ideas', 'breakdown', 'stack', 'lessons'], map: ['map'], code: ['code'], contribute: ['contribute', 'health'] };
+const VIEWS = ['overview', 'story', 'ideas', 'breakdown', 'map', 'code', 'lessons', 'stack', 'present', 'health', 'contribute'];
+const SPACES = { understand: ['overview', 'ideas', 'breakdown', 'stack', 'lessons'], story: ['story'], map: ['map'], code: ['code'], contribute: ['contribute', 'health'] };
 const spaceOf = (v) => Object.keys(SPACES).find((k) => SPACES[k].includes(v)) || 'understand';
 S.lastIn = {}; S.ctab = 'start';
 function go(view) {
@@ -339,6 +339,7 @@ function go(view) {
   if (view === 'lessons') { renderLearn(); renderLesson(); focusConcepts(); }
   if (view === 'present') renderPresent();
   if (view === 'ideas' && typeof renderIdeas === 'function') renderIdeas();
+  if (view === 'story' && typeof renderStory === 'function') renderStory();
   if (view === 'stack' && typeof renderStack === 'function') renderStack();
   if (view === 'breakdown') renderBreakdown();
   if (view === 'health') renderInsights(S.healthOpen);
@@ -913,7 +914,7 @@ const shortFn = (n) => n.split('.').pop();
 const fnFocus = () => S.sel || S.G.findings.hubs[0]?.file || Object.keys(S.G.files)[0];
 const shortLine = (t, n = 60) => { t = firstSent(t).replace(/\.$/, ''); return t.length > n ? t.slice(0, n).replace(/\s+\S*$/, '') + '…' : t; };
 // A small ring in the corner of each box: empty until a model reads it, filling as it is read
-// (green: the local model, violet: the cloud model).
+// (green: the local model, teal: the cloud model).
 const readImgCache = new Map();
 function readImg(frac, ai) {
   if (!frac && (!S.local || S.local.status === 'off')) return undefined;
@@ -1339,7 +1340,7 @@ function highlightGraph() {
   cy.elements().removeClass('faded out in hit hl-out hl-in up down e-up e-down onpath');
   if (S.mode !== 'functions') cy.nodes().removeClass('me');
   const plain = cy.elements().not(':parent');
-  // Functions view: a picked function lights up who calls it (violet, upstream) and what it calls
+  // Functions view: a picked function lights up who calls it (teal, upstream) and what it calls
   // (blue, downstream), four steps each way; a traced path lights up green.
   if (S.mode === 'allfns') {
     if (S.fnPath?.length) {

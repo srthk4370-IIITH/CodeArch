@@ -17,6 +17,7 @@ npm run bench:local [repo] [models]                # compare local models on rea
 Settings live in the git ignored `.env` (written by the onboarder or the in-app Settings).
 
 ## Built
+- **Round 2 (2026-12-13)**: Aurora colours (AI is mint-teal, no purple); home and loading run a pointer-reactive code-glyph field (`web/field.js`, horizon removed); ring hover picks the nearest dot, tooltip opens outward, solid highlight lines with moving dots, click a band to zoom into a section with a chip (Only this section, Whole ring, Esc); Ask the map bar and guided Tour on the map (`web/mapx.js`); Links mode is a two-column river (`web/links.js`); Story space with How it works (idea flowchart, hover for files), Idea flows (function flowchart per idea, also in the Ideas detail) and What happens when (call timeline from an entry) (`web/story.js`); Data shapes: structs, classes and types with fields and where they are made, changed and read (`src/shapes.js`, details panel, palette). 353 tests pass.
 - **Analysis** (16 languages): file and call graphs, SCC layers, modules (Louvain), impact, tests per file, complexity, churn, hotspots (top tenth near the worst), findings.
 - **Split dependencies** (`src/detach.js`): functions that share nothing with their file are detachable; edges go to them; placement cycles told apart from real cycles.
 - **Behaviour from code** (`src/behavior.js`): effects, loops, built collections, changes, return shape, errors; summaries never use names or comments.

@@ -137,7 +137,7 @@ function rgDraw(intro = true) {
   const host = rgEl(); if (!host || !S.G) return;
   hideTip();
   const m = rgBuild();
-  Object.assign(rg, { leaves: m.leaves, edges: m.edges, secs: m.secs, R: m.R, spacing: m.spacing, fns: m.fns, hover: null, pin: null, marked: [], dens: Math.min(1.4, Math.max(0.55, Math.sqrt(900 / Math.max(1, m.edges.length)))) });
+  Object.assign(rg, { leaves: m.leaves, edges: m.edges, secs: m.secs, R: m.R, spacing: m.spacing, fns: m.fns, hover: null, pin: null, zoomSec: null, marked: [], dens: Math.min(1.4, Math.max(0.55, Math.sqrt(900 / Math.max(1, m.edges.length)))) });
   const maxLab = Math.max(6, ...rg.leaves.map((L) => L.label.length));
   rg.zone = Math.min(150, maxLab * 6.4 + 10);
   // A band hugs the dots with the section name written along it; file names sit outside the band.
@@ -188,6 +188,7 @@ function rgDraw(intro = true) {
   const els = rg.svg.querySelectorAll('.rg-leaf');
   els.forEach((g, i) => { const L = rg.leaves[i]; L.g = g; L.dEl = g.querySelector('.rg-d'); L.rEl = g.querySelector('.rg-rd'); L.eEl = g.querySelector('.rg-en'); });
   rg.sizedK = null; rg.slR = null;
+  host.querySelector('.rg-chip')?.remove();
   host.classList.remove('rg-dim');
   rgNote(m);
   rgLegend();
@@ -263,9 +264,11 @@ function rgPaint() {
   if (rgPaintLines(ctx, rg.k, now, anim) && anim) rgRedraw(); else rg.intro = false;
 }
 
-/* ---------- highlight: blue = what it uses, violet = what uses it ---------- */
+/* ---------- highlight: blue = what it uses, teal = what uses it ---------- */
 function rgPinFromState() {
   const L = rg.leaves; if (!L.length) return null;
+  // A tour step or a map question holds the light until it is closed; picking a file takes over from a question.
+  if (rg.ask && (rg.ask.key === 'tour' || !S.sel)) { const ids = L.filter(rg.ask.match).map((x) => x.i); if (ids.length) return { key: rg.ask.key, set: new Set(ids) }; }
   const idx = (id) => L.find((x) => x.id === id)?.i;
   if (rg.fns && S.fnPath?.length) { const ids = S.fnPath.map(idx).filter((i) => i != null); return ids.length ? { set: new Set(ids), path: ids } : null; }
   if (!rg.fns && S.trace?.files?.length) { const ids = S.trace.files.map(idx).filter((i) => i != null); return ids.length ? { set: new Set(ids) } : null; }
@@ -287,7 +290,8 @@ function rgApply() {
   if (!tgt) { host.classList.remove('rg-dim'); rg.hlg.innerHTML = ''; return; }
   const mark = (L, c) => { L.g.classList.add('on'); if (c) L.g.classList.add(c); rg.marked.push([L, c]); };
   let paths = '', n = 0, total = 0;
-  const add = (e, c) => { total++; if (n >= 900) return; n++; paths += `<path class="rg-hl ${c}${e.cyc ? ' c' : ''}" d="${e.d}"/>`; };
+  // A solid line, plus a few travelling dots on the nearest ones so direction reads at a glance.
+  const add = (e, c) => { total++; if (n >= 900) return; n++; const cl = `${c}${e.cyc ? ' c' : ''}`; paths += `<path class="rg-hl ${cl}" d="${e.d}"/>`; if (n <= 40) paths += `<path class="rg-pu ${cl}" d="${e.d}"/>`; };
   if (tgt.path) {
     const pe = new Map(rg.edges.map((e) => [e.s + '>' + e.t, e]));
     tgt.path.forEach((i, j) => { mark(rg.leaves[i], 'me'); if (j && pe.has(tgt.path[j - 1] + '>' + i)) add(pe.get(tgt.path[j - 1] + '>' + i), 'p'); });
@@ -313,39 +317,60 @@ function rgSetHover(t) {
 function rgWire() {
   const host = rgEl(); if (!host || host._rgWired) return; host._rgWired = true;
   const hit = (el) => el.closest?.('[data-i],[data-s],[data-f]');
-  host.addEventListener('mouseover', (ev) => {
-    ev.stopPropagation();
-    if (rg.drag) return;
+  // Hover picks the nearest dot by angle, so the pointer does not have to land on a 4px dot.
+  const pickAt = (ev) => {
     const el = hit(ev.target);
-    if (!el) { rgSetHover(null); hideTip(); return; }
-    if (el.dataset.i != null) {
-      const L = rg.leaves[+el.dataset.i];
-      rgSetHover({ key: 'l' + L.i, set: new Set([L.i]) });
-      return L.fn ? fnTip(ev, L.path, L.fn) : fileTip(ev, L.path);
+    if (el) return el.dataset.i != null ? { leaf: rg.leaves[+el.dataset.i] } : el.dataset.f != null ? { file: el.dataset.f } : { sec: rg.secs[+el.dataset.s] };
+    if (!rg.leaves.length) return null;
+    const r0 = host.getBoundingClientRect(), x = (ev.clientX - r0.left - rg.x) / rg.k, y = (ev.clientY - r0.top - rg.y) / rg.k;
+    const rad = Math.hypot(x, y);
+    if (rad > rg.Rh - rg.BW / 2 - 1 && rad < rg.Rh + rg.BW / 2 + 1) {
+      let th = Math.atan2(y, x); const s = rg.secs.find((q) => [th, th + 2 * Math.PI, th - 2 * Math.PI].some((t) => t >= q.th0 && t <= q.th1));
+      if (s) return { sec: s };
     }
-    if (el.dataset.f != null) {
-      const ids = rg.leaves.filter((x) => x.path === el.dataset.f).map((x) => x.i);
-      rgSetHover({ key: 'f' + el.dataset.f, set: new Set(ids) });
-      return fileTip(ev, el.dataset.f);
-    }
-    const s = rg.secs[+el.dataset.s];
+    if (rad < rg.R * 0.72 || rad > rg.Rb + 12 / rg.k) return null;
+    const th = Math.atan2(y, x); let best = null, bd = Infinity;
+    for (const L of rg.leaves) { let d = Math.abs(L.th - th); if (d > Math.PI) d = 2 * Math.PI - d; if (d < bd) { bd = d; best = L; } }
+    return best && bd * rg.R * rg.k < Math.max(18, rg.spacing * rg.k * 1.6) ? { leaf: best } : null;
+  };
+  let pend = null;
+  const onPick = () => {
+    const ev = pend; pend = null; if (!ev || rg.drag || rg.tween) return;
+    const t = pickAt(ev);
+    if (!t) { if (rg.hover?.key?.startsWith('find') || rg.hover?.key === 'tour') return; rgSetHover(null); hideTip(); host.style.cursor = ''; return; }
+    host.style.cursor = 'pointer';
+    if (t.leaf) { const L = t.leaf; if (rg.hover?.key === 'l' + L.i) return; rgSetHover({ key: 'l' + L.i, set: new Set([L.i]) }); L.fn ? fnTip(ev, L.path, L.fn) : fileTip(ev, L.path); return tipOut(ev); }
+    if (t.file) { if (rg.hover?.key === 'f' + t.file) return; rgSetHover({ key: 'f' + t.file, set: new Set(rg.leaves.filter((x) => x.path === t.file).map((x) => x.i)) }); return fileTip(ev, t.file); }
+    const s = t.sec; if (rg.hover?.key === 's' + s.si) return;
     rgSetHover({ key: 's' + s.si, set: new Set(s.leaves.map((x) => x.i)) });
-    showTip(ev.clientX, ev.clientY, s.name, plural(s.leaves.length, rg.fns ? 'function' : 'file'), 'Click to open this section');
-  });
+    showTip(ev.clientX, ev.clientY, s.name, plural(s.leaves.length, rg.fns ? 'function' : 'file'), rg.zoomSec === s ? 'Click to see only this section' : 'Click to zoom into this section');
+  };
+  host.addEventListener('pointermove', (ev) => { if (ev.pointerType === 'touch') return; const first = !pend; pend = ev; if (first) requestAnimationFrame(onPick); });
+  host._rgPick = pickAt;
   host.addEventListener('mouseleave', () => { rgSetHover(null); hideTip(); });
-  host.addEventListener('mousemove', (ev) => { const t = $('#tip'); if (!t.classList.contains('hidden') && hit(ev.target)) { const r = t.getBoundingClientRect(); t.style.left = Math.min(ev.clientX + 14, innerWidth - r.width - 8) + 'px'; t.style.top = Math.min(ev.clientY + 14, innerHeight - r.height - 8) + 'px'; } });
+  // The tip opens on the outer side of the ring, so it never covers the lines it describes.
+  const tipOut = (ev) => {
+    const t = $('#tip'); if (t.classList.contains('hidden') || !rg.hover) return;
+    const r0 = host.getBoundingClientRect(), cx = r0.left + rg.x, cy = r0.top + rg.y, r = t.getBoundingClientRect();
+    const right = ev.clientX >= cx, below = ev.clientY >= cy;
+    let x = right ? ev.clientX + 22 : ev.clientX - r.width - 22, y = below ? ev.clientY + 14 : ev.clientY - r.height - 14;
+    t.style.left = Math.max(8, Math.min(x, innerWidth - r.width - 8)) + 'px'; t.style.top = Math.max(8, Math.min(y, innerHeight - r.height - 8)) + 'px';
+  };
+  host.addEventListener('mousemove', tipOut);
   host.addEventListener('click', (ev) => {
     if (rg.moved) { rg.moved = false; return; }
-    const el = hit(ev.target);
-    if (!el) return clearSelection();
-    if (el.dataset.i != null) { const L = rg.leaves[+el.dataset.i]; return L.fn ? select(L.path, { fn: L.fn }) : select(L.path); }
-    if (el.dataset.f != null) return select(el.dataset.f);
-    const s = rg.secs[+el.dataset.s]; hideTip();
-    if (rg.fns) { S.fnScope = s.id; S.fnPath = null; renderGraph(); } else openModule(s.id);
+    if (ev.target.closest('.rg-chip')) return;
+    const t = pickAt(ev);
+    if (!t) return rg.zoomSec ? rgUnzoom() : clearSelection();
+    if (t.leaf) { const L = t.leaf; return L.fn ? select(L.path, { fn: L.fn }) : select(L.path); }
+    if (t.file) return select(t.file);
+    hideTip();
+    if (rg.zoomSec === t.sec) return rgOnlySec(t.sec);
+    rgZoomSec(t.sec);
   });
   host.addEventListener('dblclick', (ev) => {
-    const el = hit(ev.target); if (!el || el.dataset.i == null) return;
-    const L = rg.leaves[+el.dataset.i]; return L.fn ? gotoFn(L.path, L.fn) : openFile(L.path);
+    const t = pickAt(ev); if (!t?.leaf) return;
+    const L = t.leaf; return L.fn ? gotoFn(L.path, L.fn) : openFile(L.path);
   });
   host.addEventListener('wheel', (ev) => {
     ev.preventDefault();
@@ -388,6 +413,60 @@ function rgZoomAt(px, py, f) {
   rg.x = px - ((px - rg.x) * k) / k0; rg.y = py - ((py - rg.y) * k) / k0; rg.k = k;
   rgView();
 }
+
+/* ---------- zoom into a section, or any set of dots ---------- */
+function rgBoxOf(leaves) {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  const put = (x, y) => { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); };
+  for (const L of leaves) { const c = Math.cos(L.th), s = Math.sin(L.th); put(L.x * 0.9, L.y * 0.9); put(c * rg.Rb, s * rg.Rb); }
+  return { x0, y0, x1, y1 };
+}
+// Glide the view so the given dots fill the panel; labels become readable on the way in.
+function rgGlideTo(leaves, { pad = 0.86, maxK = 4, left = 0, bottom = 0 } = {}) {
+  const host = rgEl(), W = host.clientWidth - left, H = host.clientHeight - bottom; if (!W || !leaves.length) return;
+  const b = rgBoxOf(leaves), bw = Math.max(40, b.x1 - b.x0), bh = Math.max(40, b.y1 - b.y0);
+  const k = Math.max(0.05, Math.min(maxK, pad * Math.min(W / bw, (H - 130) / bh)));
+  const cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2;
+  rgTween(k, left + W / 2 - cx * k, H / 2 + 20 - cy * k);
+}
+function rgTween(k1, x1, y1, ms = 620) {
+  const k0 = rg.k, x0 = rg.x, y0 = rg.y, t0 = performance.now();
+  cancelAnimationFrame(rg.tween || 0);
+  if (rgReduced()) { Object.assign(rg, { k: k1, x: x1, y: y1, tween: 0 }); return rgView(); }
+  // Zoom in log space so the glide feels even at every scale.
+  const step = (now) => {
+    const p = Math.min(1, (now - t0) / ms), e = 1 - Math.pow(1 - p, 4);
+    const k = Math.exp(Math.log(k0) + (Math.log(k1) - Math.log(k0)) * e), f = (k - k0) / ((k1 - k0) || 1);
+    const w = Math.abs(k1 - k0) < 1e-6 ? e : f;
+    rg.k = k; rg.x = x0 + (x1 - x0) * w; rg.y = y0 + (y1 - y0) * w; rgView();
+    rg.tween = p < 1 ? requestAnimationFrame(step) : 0;
+  };
+  rg.tween = requestAnimationFrame(step);
+}
+function rgZoomSec(s) {
+  rg.zoomSec = s; rgGlideTo(s.leaves);
+  rgChip(s.name, plural(s.leaves.length, rg.fns ? 'function' : 'file'), [['Only this section', () => rgOnlySec(s)], ['Whole ring', rgUnzoom]]);
+  if (!rg.fns && typeof showModule === 'function' && S.G.modules[s.id]) showModule(s.id);
+}
+function rgOnlySec(s) { rgChip(null); rg.zoomSec = null; if (rg.fns) { S.fnScope = s.id; S.fnPath = null; renderGraph(); } else openModule(s.id); }
+function rgUnzoom() {
+  rg.zoomSec = null; rgChip(null);
+  const host = rgEl(), { k, x, y } = rg; rgFit(); const t = { k: rg.k, x: rg.x, y: rg.y };
+  Object.assign(rg, { k, x, y }); rgTween(t.k, t.x, t.y);
+}
+// A small floating chip that says where you are, with ways back.
+function rgChip(title, sub, acts = []) {
+  const host = rgEl(); let c = host.querySelector('.rg-chip');
+  if (!title) { if (c) { c.classList.add('out'); setTimeout(() => c.remove(), 220); } return; }
+  if (!c) { c = document.createElement('div'); c.className = 'rg-chip'; host.appendChild(c); }
+  c.classList.remove('out');
+  c.innerHTML = `<b>${esc(title)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}${acts.map(([t], i) => `<button data-a="${i}">${esc(t)}</button>`).join('')}`;
+  c.querySelectorAll('button').forEach((b) => { b.onclick = (ev) => { ev.stopPropagation(); acts[+b.dataset.a][1](); }; });
+}
+addEventListener('keydown', (ev) => {
+  if (ev.key !== 'Escape' || !rgVisible() || /INPUT|TEXTAREA/.test(document.activeElement?.tagName)) return;
+  if (rg.zoomSec) rgUnzoom();
+});
 
 /* ---------- legend, hooks ---------- */
 function rgLegend() {

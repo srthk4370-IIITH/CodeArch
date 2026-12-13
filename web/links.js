@@ -1,9 +1,16 @@
-/* ---------- Links: one file, every file that uses it and every file it uses ---------- */
+/* ---------- Links: one file in the middle, the files that use it on the left, the files it uses on the right ---------- */
+// "Two-column river": streams flow from callers into the centre card and out to the files it uses.
 // Hooks into app.js by wrapping graphElements, renderGraph, renderDetails, renderLegend,
 // renderCrumbs, select, go and fileBrief. Every top-level name here starts with lk.
-const lkMax = 14;
+const lkTop = 12;
 const lkOpen = new Set();
-let lkHold = false, lkTimer = 0;
+const lk = { trail: [], prev: null, more: new Set(), hov: null, edges: new Map(), W: 0, H: 0, timer: 0, built: false, gid: 0 };
+const lkMotion = () => !matchMedia('(prefers-reduced-motion: reduce)').matches;
+const lkRound = (n) => Math.round(n * 10) / 10;
+const lkClamp = (n, a, b) => Math.max(a, Math.min(b, n));
+const lkWeight = (e) => Math.max(1, (e.names || []).length, (e.uses || []).length, (e.calls || []).length);
+const lkHost = () => $('#river');
+const lkVisible = () => !!lkHost() && !lkHost().classList.contains('hidden');
 
 // The file in the middle: the picked one, else the one last shown, else the most used file.
 function lkCenter() {
@@ -12,6 +19,7 @@ function lkCenter() {
   if (S.lkAt && F[S.lkAt]) return S.lkAt;
   return S.G.findings.hubs[0]?.file || Object.keys(F)[0];
 }
+
 function lkRel(p) {
   const G = S.G, imp = (x) => G.files[x]?.impact || 0;
   const ok = (e) => e.from !== e.to && G.files[e.from] && G.files[e.to] && (S.showTypes || !e.typeOnly);
@@ -21,109 +29,197 @@ function lkRel(p) {
 }
 const lkNames = (e) => { const n = e.names || []; return n.slice(0, 3).join(', ') + (n.length > 3 ? ` +${n.length - 3}` : ''); };
 const lkModName = (m) => S.G.modules[m]?.name || 'Other';
-
-function lkElements() {
-  const G = S.G, c = lkCenter(), els = [];
-  S.lkAt = c;
-  const { inn, out } = lkRel(c);
-  // A few over the limit still show one by one: a group of one or two files says less than the files.
-  const cut = (l) => l.slice(0, l.length <= lkMax + 4 ? l.length : lkMax);
-  const heads = { in: cut(inn), out: cut(out) };
-  const shown = new Set([c]);
-  for (const e of heads.in) shown.add(e.from);
-  for (const e of heads.out) shown.add(e.to);
-  const rest = { in: inn.slice(heads.in.length).filter((e) => !shown.has(e.from)), out: out.slice(heads.out.length).filter((e) => !shown.has(e.to)) };
-  const groups = { in: lkGroups(rest.in, 'from'), out: lkGroups(rest.out, 'to') };
-  const wordy = shown.size + groups.in.length + groups.out.length <= lkMax + 1;
-  const node = (p, role) => {
-    const f = G.files[p], col = modColor(f.module), sev = severity(f), name = base(p);
-    const sub = wordy ? shortLine(sumOf(f), 62) : '';
-    const label = sub ? `${name}\n${sub}` : name;
-    return { data: { id: p, label, color: role === 'c' ? css('--text') : sev ? sevColor(sev) : col, bg: col, bga: role === 'c' ? 0.24 : 0.12, w: wordy ? 230 : labelW(name, 7.4) + 14, h: wordy ? 34 + Math.ceil(Math.max(1, sub.length) / 33) * 15 : 38, ri: readFrac([p]) }, classes: `lkn ${role === 'c' ? 'lkc' : ''} ${wordy ? 'lkwordy' : ''}` };
-  };
-  els.push(node(c, 'c'));
-  for (const p of shown) if (p !== c) els.push(node(p, 'o'));
-  const ask = [], seen = new Set();
-  const edge = (e) => {
-    const id = e.from + '>' + e.to; if (seen.has(id)) return; seen.add(id);
-    const known = !!G.linkNotes?.[id]; if (!known) ask.push('link:' + id);
-    els.push({ data: { id, source: e.from, target: e.to, color: modColor(G.files[e.from].module), label: lkNames(e) }, classes: `lke ${e.to === c ? 'lkin' : 'lkout'} ${known || !localLive() ? '' : 'unread'}` });
-  };
-  heads.in.forEach(edge); heads.out.forEach(edge);
-  // A file that is on both sides keeps one box; the arrow back to it still shows.
-  for (const e of out) if (shown.has(e.to)) edge(e);
-  for (const e of inn) if (shown.has(e.from)) edge(e);
-  for (const side of ['in', 'out']) for (const g of groups[side]) {
-    const id = `lkG:${side}:${g.key}`, col = g.key === '*' ? css('--text2') : modColor(+g.key);
-    els.push({ data: { id, label: `${g.n} more in ${g.name}`, color: col, bg: col, bga: 0.06, w: 190, h: 40, mod: g.key }, classes: 'lkn lkg' });
-    const sid = side === 'in' ? id : c, tid = side === 'in' ? c : id;
-    els.push({ data: { id: sid + '>' + tid, source: sid, target: tid, color: col, label: '' }, classes: `lke ${side === 'in' ? 'lkin' : 'lkout'}` });
-  }
-  focusLocal(ask.slice(0, 24));
-  const note = `${base(c)}: used by ${plural(inn.length, 'file')}, uses ${plural(out.length, 'file')}`;
-  return { els, center: c, layout: { name: 'dagre', rankDir: 'LR', nodeSep: 10, rankSep: 260 }, note: inn.length + out.length ? note : `${base(c)} has no links to other files` };
-}
-// The files past the cut, one group per section (the smallest sections share a last group).
-function lkGroups(list, end) {
-  const by = new Map();
-  for (const e of list) { const m = S.G.files[e[end]].module; (by.get(m) || by.set(m, []).get(m)).push(e); }
-  const sorted = [...by].sort((a, b) => b[1].length - a[1].length);
-  const top = sorted.slice(0, 6).map(([m, es]) => ({ key: String(m), n: es.length, name: lkModName(m) }));
-  const left = sorted.slice(6).reduce((n, [, es]) => n + es.length, 0);
-  if (left) top.push({ key: '*', n: left, name: 'other sections' });
-  return top;
-}
-
+// The map layer is ours, so the Cytoscape canvas gets no elements in this mode.
 const lkGE0 = graphElements;
-graphElements = function () { return S.mode === 'links' ? lkElements() : lkGE0(); };
+graphElements = function () {
+  if (S.mode !== 'links') return lkGE0();
+  const c = lkCenter(), { inn, out } = lkRel(c);
+  S.lkAt = c;
+  return { els: [], center: c, layout: { name: 'grid' }, note: inn.length + out.length ? `${base(c)}: used by ${plural(inn.length, 'file')}, uses ${plural(out.length, 'file')}` : `${base(c)} has no links to other files` };
+};
 
-// Styles for this mode, added on top of the map's own.
-function lkStyle() {
-  const cy = S.cy, text2 = css('--text2'), accent = css('--accent'), ai = css('--ai');
-  cy.style()
-    .selector('node.lkn').style({ height: 'data(h)', 'text-wrap': 'wrap', 'text-max-width': 210, 'font-size': 12, 'line-height': 1.4, 'font-family': 'Geist Mono, monospace', 'border-width': 1.5 })
-    .selector('node.lkn.lkwordy').style({ 'font-family': 'Geist, Inter, sans-serif', 'text-justification': 'left' })
-    .selector('node.lkc').style({ 'border-width': 2.6, 'font-weight': 600, 'z-index': 8 })
-    .selector('node.lkg').style({ 'border-style': 'dashed', 'font-family': 'Geist, Inter, sans-serif', 'font-weight': 500 })
-    .selector('edge.lkin').style({ 'line-color': ai, 'target-arrow-color': ai, opacity: 0.75 })
-    .selector('edge.lkout').style({ 'line-color': accent, 'target-arrow-color': accent, opacity: 0.75 })
-    .selector('edge.lke').style({ 'font-size': 10, 'font-family': 'Geist Mono, monospace', color: text2, 'text-background-color': css('--bg'), 'text-background-opacity': 0.9, 'text-background-padding': 2, 'min-zoomed-font-size': 7 })
-    // Names sit near the far file, where the lines are apart, not where they meet in the middle.
-    .selector('edge.lkin').style({ 'source-label': 'data(label)', 'source-text-offset': 150 })
-    .selector('edge.lkout').style({ 'target-label': 'data(label)', 'target-text-offset': 150 })
-    .update();
-  cy.fit(undefined, 64);
-  if (cy.zoom() > 1.2) { cy.zoom(1.2); cy.center(); }
-  // Click re-centres (after a beat, so a double click can open the file instead).
-  cy.removeListener('tap', 'node'); cy.removeListener('dbltap', 'node');
-  cy.on('tap', 'node', (e) => {
-    const n = e.target, id = n.id();
-    if (n.hasClass('lkg')) { if (n.data('mod') !== '*') showModule(+n.data('mod')); return; }
-    lkHold = true; try { select(id); } finally { lkHold = false; }
-    clearTimeout(lkTimer);
-    if (id !== graphElements.last?.center) lkTimer = setTimeout(() => { if (S.mode === 'links' && S.view === 'map') renderGraph(); }, 260);
+/* ---------- the river ---------- */
+function lkInit(host) {
+  if (lk.built) return;
+  lk.built = true;
+  host.innerHTML = '<div class="rv-stage"><div class="rv-trail"></div><svg class="rv-svg" aria-hidden="true"></svg><div class="rv-pills"></div><div class="rv-card"></div></div>';
+  lk.stage = host.firstChild; lk.svg = $('.rv-svg', host); lk.pills = $('.rv-pills', host); lk.card = $('.rv-card', host); lk.trailEl = $('.rv-trail', host);
+  const hov = (ev) => { const t = ev.target.closest?.('[data-k]'); lkHover(t || null, ev.clientX, ev.clientY); };
+  host.addEventListener('mouseover', hov);
+  host.addEventListener('mouseleave', () => lkHover(null));
+  host.addEventListener('mousemove', (ev) => { const t = $('#tip'); if (lk.hov && !t.classList.contains('hidden')) { const r = t.getBoundingClientRect(); t.style.left = Math.min(ev.clientX + 14, innerWidth - r.width - 8) + 'px'; t.style.top = Math.min(ev.clientY + 14, innerHeight - r.height - 8) + 'px'; } });
+  host.addEventListener('focusin', (ev) => { const t = ev.target.closest?.('[data-k]'); if (t) { const r = t.getBoundingClientRect(); lkHover(t, r.left + r.width / 2, r.bottom); } });
+  host.addEventListener('focusout', (ev) => { if (ev.target.closest?.('[data-k]')) lkHover(null); });
+  host.addEventListener('click', (ev) => {
+    const more = ev.target.closest('[data-more]'); if (more) { lk.more.add(more.dataset.more); lkDraw(false); return; }
+    const tr = ev.target.closest('[data-t]'); if (tr) { clearTimeout(lk.timer); select(tr.dataset.t); return; }
+    if (ev.target.closest('[data-open]')) { openFile(lkCenter()); return; }
+    const p = ev.target.closest('[data-p]');
+    if (p) { const path = p.dataset.p; clearTimeout(lk.timer); lk.timer = setTimeout(() => { if (S.mode === 'links') select(path); }, 240); }
   });
-  cy.on('dbltap', 'node', (e) => {
-    const n = e.target; clearTimeout(lkTimer);
-    if (n.hasClass('lkg')) { if (n.data('mod') !== '*') openModule(+n.data('mod')); return; }
-    openFile(n.id());
-  });
-  cy.on('mouseover', 'node.lkg', (e) => { const ev = e.originalEvent; showTip(ev.clientX, ev.clientY, e.target.data('label'), 'Files in this section that are linked to this one', 'Click to see the section, double click to open it'); });
+  host.addEventListener('dblclick', (ev) => { const p = ev.target.closest('[data-p]'); if (p) { clearTimeout(lk.timer); openFile(p.dataset.p); } });
+  host.addEventListener('keydown', lkKeys);
+  new ResizeObserver(() => { if (!lkVisible() || S.mode !== 'links') return; const h = lkHost(); if (h.clientWidth !== lk.W || h.clientHeight !== lk.H) lkDraw(false); }).observe(host);
+  // Fit means "back to the middle of this file"; zoom and save do not apply to this view.
+  $('.map-zoom').addEventListener('click', (ev) => {
+    if (!lkVisible()) return;
+    const b = ev.target.closest('button'); if (!b) return;
+    ev.stopPropagation();
+    if (b.id === 'fitBtn') { lk.more.clear(); lkHost().scrollTop = 0; lkDraw(true); }
+  }, true);
 }
+
+function lkKeys(ev) {
+  const keys = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'];
+  if (!keys.includes(ev.key) || ev.altKey || ev.ctrlKey || ev.metaKey) return;
+  const all = [...lkHost().querySelectorAll('.rv-pill')]; if (!all.length) return;
+  const col = (s) => all.filter((x) => x.dataset.side === s);
+  const cur = document.activeElement?.closest?.('.rv-pill');
+  let next = null;
+  if (!cur) next = ev.key === 'ArrowRight' ? col('out')[0] || col('in')[0] : col('in')[0] || col('out')[0];
+  else {
+    const side = cur.dataset.side, i = +cur.dataset.i, mine = col(side);
+    if (ev.key === 'ArrowDown') next = mine[i + 1];
+    else if (ev.key === 'ArrowUp') next = mine[i - 1];
+    else {
+      const toward = ev.key === 'ArrowLeft' ? 'in' : 'out';
+      if (side !== toward) { const o = col(toward); next = o[Math.min(i, o.length - 1)]; }
+    }
+  }
+  ev.preventDefault(); ev.stopPropagation();
+  next?.focus();
+}
+
+function lkHover(el, x, y) {
+  const k = el ? el.dataset.k : null;
+  if (k === lk.hov) return;
+  lk.hov = k;
+  const st = lk.stage; if (!st) return;
+  st.classList.toggle('rv-dim', !!k);
+  st.querySelectorAll('[data-k]').forEach((n) => n.classList.toggle('on', !!k && n.dataset.k === k));
+  if (!k) { hideTip(); return; }
+  const e = lk.edges.get(el.dataset.e); if (!e) return;
+  const note = S.G.linkNotes?.[el.dataset.e];
+  const calls = lkCalls(e).slice(0, 6).map((c) => `${shortFn(c.a)}() calls ${shortFn(c.b)}()`);
+  const names = e.names || [];
+  const what = calls.length ? calls.join(' · ') : names.length ? `Imports ${names.slice(0, 8).join(', ')}${names.length > 8 ? ` +${names.length - 8}` : ''}` : 'Imports the whole file';
+  const more = lkCalls(e).length - calls.length;
+  showTip(x, y, `${base(e.from)} uses ${base(e.to)}`, note || what + (more > 0 ? ` · +${more} more` : ''), note ? what : e.cycle ? 'These two files depend on each other' : '');
+}
+
+// One ribbon: left end (x0, y0, thickness t0) to right end (x1, y1, t1), an S curve.
+function lkRibbon(x0, y0, t0, x1, y1, t1) {
+  const m = (x0 + x1) / 2, r = lkRound;
+  return `M${r(x0)},${r(y0 - t0 / 2)}C${r(m)},${r(y0 - t0 / 2)} ${r(m)},${r(y1 - t1 / 2)} ${r(x1)},${r(y1 - t1 / 2)}L${r(x1)},${r(y1 + t1 / 2)}C${r(m)},${r(y1 + t1 / 2)} ${r(m)},${r(y0 + t0 / 2)} ${r(x0)},${r(y0 + t0 / 2)}Z`;
+}
+
+function lkDraw(anim = true) {
+  const host = lkHost();
+  if (!S.G || S.mode !== 'links' || !host || !lkVisible()) return;
+  lkInit(host);
+  const W = host.clientWidth, H = host.clientHeight;
+  if (W < 80 || H < 80) return;
+  const G = S.G, c = lkCenter(), f = G.files[c]; if (!f) return;
+  lk.W = W; lk.H = H;
+  const moved = lk.prev !== c;
+  if (moved) {
+    lk.trail = lk.trail.filter((p) => G.files[p] && p !== c);
+    if (lk.prev && G.files[lk.prev]) {
+      const back = lk.trail.indexOf(c);
+      if (back < 0) { lk.trail = lk.trail.filter((p) => p !== lk.prev); lk.trail.push(lk.prev); if (lk.trail.length > 8) lk.trail.shift(); }
+    }
+    lk.more.clear(); lk.prev = c; host.scrollTop = 0;
+  }
+  S.lkAt = c;
+  if (graphElements.last) graphElements.last.center = c; else graphElements.last = { center: c };
+  lk.hov = null; hideTip();
+
+  const { inn, out } = lkRel(c);
+  const rank = (list, end) => list.slice().sort((a, b) => lkWeight(b) - lkWeight(a) || (G.files[b[end]].impact || 0) - (G.files[a[end]].impact || 0) || a[end].localeCompare(b[end]));
+  const mk = (list, kind, end) => {
+    const all = rank(list, end), cut = all.length <= lkTop + 2 || lk.more.has(kind) ? all.length : lkTop;
+    return { kind, end, shown: all.slice(0, cut), rest: all.length - cut };
+  };
+  const sides = [mk(inn, 'in', 'from'), mk(out, 'out', 'to')];
+
+  // Geometry.
+  const cardW = lkClamp(W * 0.26, 180, 300), cardH = 150, pad = 24, rowH = 40, pillH = 32, top = 72;
+  const pillW = Math.max(110, Math.min(250, (W - cardW - pad * 2 - 150) / 2));
+  const rows = Math.max(1, ...sides.map((s) => s.shown.length + (s.rest > 0 ? 1 : 0)));
+  const stageH = Math.max(H, top + rows * rowH + 40), cy = stageH / 2, cx = W / 2;
+  const cardL = cx - cardW / 2, cardR = cx + cardW / 2;
+  Object.assign(lk.stage.style, { width: W + 'px', height: stageH + 'px' });
+  lk.svg.setAttribute('viewBox', `0 0 ${W} ${stageH}`);
+  lk.svg.setAttribute('width', W); lk.svg.setAttribute('height', stageH);
+  lk.stage.classList.toggle('rv-fresh', anim && lkMotion());
+  lk.stage.classList.remove('rv-dim');
+
+  const bad = css('--bad'), centreCol = modColor(f.module);
+  const ask = []; lk.edges = new Map();
+  let defs = '', paths = '', pills = '';
+  for (const s of sides) {
+    const n = s.shown.length, rowsN = n + (s.rest > 0 ? 1 : 0);
+    const px = s.kind === 'in' ? pad : W - pad - pillW;
+    const slot = (cardH - 30) / Math.max(1, n);
+    s.shown.forEach((e, i) => {
+      const p = e[s.end], fp = G.files[p], id = e.from + '>' + e.to, known = !!G.linkNotes?.[id];
+      lk.edges.set(id, e);
+      if (!known) ask.push('link:' + id);
+      const w = lkWeight(e), col = e.cycle ? bad : modColor(fp.module);
+      const yc = cy + (i - (rowsN - 1) / 2) * rowH;
+      const yCard = cy - cardH / 2 + 15 + (i + 0.5) * slot;
+      const t = Math.min(18, 3 + 2.2 * Math.sqrt(w)), te = Math.min(t, slot * 0.9);
+      const gid = 'rvg' + (lk.gid++), k = `${s.kind}:${p}`;
+      const endCol = e.cycle ? bad : centreCol;
+      let x0, y0, t0, x1, y1, t1, g0, g1;
+      if (s.kind === 'in') { x0 = px + pillW; y0 = yc; t0 = t; x1 = cardL; y1 = yCard; t1 = te; g0 = [col, 0.7]; g1 = [endCol, 0.3]; }
+      else { x0 = cardR; y0 = yCard; t0 = te; x1 = px; y1 = yc; t1 = t; g0 = [endCol, 0.3]; g1 = [col, 0.7]; }
+      defs += `<linearGradient id="${gid}" gradientUnits="userSpaceOnUse" x1="${lkRound(x0)}" y1="0" x2="${lkRound(x1)}" y2="0"><stop offset="0" stop-color="${g0[0]}" stop-opacity="${g0[1]}"/><stop offset="1" stop-color="${g1[0]}" stop-opacity="${g1[1]}"/></linearGradient>`;
+      paths += `<path class="rv-r ${e.cycle ? 'cyc' : ''}" d="${lkRibbon(x0, y0, t0, x1, y1, t1)}" fill="url(#${gid})" data-k="${esc(k)}" data-p="${esc(p)}" data-e="${esc(id)}" style="--c:${col};animation-delay:${i * 40}ms"/>`;
+      const unread = !known && localLive();
+      pills += `<button class="rv-pill ${s.kind} ${e.cycle ? 'cyc' : ''} ${unread ? 'unread' : ''}" data-k="${esc(k)}" data-p="${esc(p)}" data-e="${esc(id)}" data-side="${s.kind}" data-i="${i}" aria-label="${esc(base(p))}, ${s.kind === 'in' ? 'uses' : 'used by'} ${esc(base(c))}. Enter to centre on it" style="left:${lkRound(px)}px;top:${lkRound(yc - pillH / 2)}px;width:${lkRound(pillW)}px;--c:${col};animation-delay:${i * 35}ms"><i class="rv-dot"></i><span class="rv-n">${esc(base(p))}</span><span class="rv-w" title="${w === 1 ? '1 name' : w + ' names'} used">${w}</span></button>`;
+    });
+    if (s.rest > 0) {
+      const yc = cy + (n - (rowsN - 1) / 2) * rowH;
+      pills += `<button class="rv-pill rv-more" data-more="${s.kind}" data-side="${s.kind}" data-i="${n}" style="left:${lkRound(px)}px;top:${lkRound(yc - pillH / 2)}px;width:${lkRound(pillW)}px;animation-delay:${n * 35}ms">+${s.rest} more</button>`;
+    }
+  }
+  lk.svg.innerHTML = `<defs>${defs}</defs>${paths}`;
+  lk.pills.innerHTML = pills;
+  focusLocal(ask.slice(0, 24));
+
+  // The centre card keeps its element, so colour and place glide to the new file.
+  const card = lk.card;
+  Object.assign(card.style, { left: lkRound(cardL) + 'px', top: lkRound(cy - cardH / 2) + 'px', width: lkRound(cardW) + 'px', height: cardH + 'px' });
+  card.style.setProperty('--c', centreCol);
+  const sum = sumOf(f) ? shortLine(sumOf(f), 130) : c;
+  card.innerHTML = `<div class="rv-k"><i class="rv-dot"></i>${esc(lkModName(f.module))}</div><div class="rv-t" title="${esc(c)}">${esc(base(c))}</div><div class="rv-s">${esc(sum)}</div><div class="rv-m"><span>Used by <b>${inn.length}</b></span><span>Uses <b>${out.length}</b></span><button class="rv-open" data-open="1" title="Read this file">Read it</button></div>${inn.length + out.length ? '' : '<div class="rv-none">No links to other files</div>'}`;
+  if (moved && lkMotion()) { card.classList.remove('rv-pulse'); void card.offsetWidth; card.classList.add('rv-pulse'); }
+
+  // Trail of earlier centres, click to go back.
+  lk.trailEl.innerHTML = lk.trail.map((p) => `<button data-t="${esc(p)}" title="${esc(p)}">${esc(base(p))}</button><span>›</span>`).join('') + `<b>${esc(base(c))}</b>`;
+  const note = $('#graphNote'); if (note) note.textContent = `${base(c)}: used by ${plural(inn.length, 'file')}, uses ${plural(out.length, 'file')}`;
+  renderCrumbs();
+}
+
 const lkRG0 = renderGraph;
 let lkLast = null;
 renderGraph = function () {
-  lkRG0(); if (S.mode === 'links' && S.cy) lkStyle();
+  lkRG0();
+  const links = S.mode === 'links', rv = lkHost();
+  if (rv) rv.classList.toggle('hidden', !links);
+  $('.map-zoom')?.classList.toggle('lk-on', links && S.mapModule == null);
+  if (links && S.G) { $('#cy').classList.add('hidden'); lkDraw(true); }
   // The panel follows the mode: the link list in Links, the usual details elsewhere.
-  if ((S.mode === 'links') !== (lkLast === 'links') || S.mode === 'links') renderDetails();
+  if (links !== (lkLast === 'links') || links) renderDetails();
   lkLast = S.mode;
 };
 
 const lkRL0 = renderLegend;
 renderLegend = function () {
   if (S.mode !== 'links') return lkRL0();
-  const line = (c, dash) => `<i style="height:0;border-top:2px ${dash ? 'dashed' : 'solid'} ${c};border-radius:0"></i>`;
-  $('#legend').innerHTML = `<span>${line(css('--ai'))}Files that use it, on the left</span><span>${line(css('--accent'))}Files it uses, on the right</span><span>Text on a line: what is imported</span><span>${line('#8b93a2', true)}Dashed: not explained yet</span><span>Click a file to centre on it, double click to read it</span>`;
+  const sw = (c) => `<i style="width:16px;height:6px;border-radius:3px;background:${c}"></i>`;
+  $('#legend').innerHTML = `<span>${sw(css('--ai'))}Left: files that use it</span><span>${sw(css('--accent'))}Right: files it uses</span><span>Thicker stream: more of it is used</span><span>${sw(css('--bad'))}Red: the two depend on each other</span><span>Dashed pill: not explained yet</span><span>Click a file to centre on it, double click to read it</span>`;
 };
 const lkRC0 = renderCrumbs;
 renderCrumbs = function () {
@@ -137,12 +233,12 @@ renderCrumbs = function () {
 const lkSel0 = select;
 select = function (...a) {
   lkSel0(...a);
-  if (S.mode === 'links' && S.view === 'map' && S.cy && !lkHold && graphElements.last?.center !== lkCenter()) renderGraph();
+  if (S.mode === 'links' && S.view === 'map' && lk.prev !== lkCenter()) lkDraw(true);
 };
 const lkGo0 = go;
 go = function (view) {
   lkGo0(view);
-  if (view === 'map' && S.mode === 'links' && S.cy && graphElements.last?.center !== lkCenter()) renderGraph();
+  if (view === 'map' && S.mode === 'links' && lk.prev !== lkCenter()) lkDraw(true);
 };
 
 // The panel beside the map: every file on each side, grouped by section, each opening to its function level uses.
@@ -215,10 +311,10 @@ if (typeof paletteActions === 'function') {
     return out;
   };
 }
-// A line stops being dashed once the local model has explained it.
+// A pill stops being dashed once the local model has explained its link.
 const lkAU0 = applyUpdates;
 applyUpdates = function (list) {
   const r = lkAU0(list);
-  if ((list || []).some((u) => u.kind === 'link') && S.mode === 'links' && S.view === 'map' && S.cy) S.cy.edges().forEach((e) => { if (S.G.linkNotes?.[e.id()]) e.removeClass('unread'); });
+  if ((list || []).some((u) => u.kind === 'link') && S.mode === 'links' && S.view === 'map' && lk.built) lk.pills.querySelectorAll('.unread').forEach((p) => { if (S.G.linkNotes?.[p.dataset.e]) p.classList.remove('unread'); });
   return r;
 };

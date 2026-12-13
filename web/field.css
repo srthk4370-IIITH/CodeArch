@@ -1,0 +1,23 @@
+/* Living code field: canvas, headline, recent cards. Pairs with field.js. */
+.fd-canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; pointer-events: none; z-index: 0; animation: lpFade 1.4s var(--lp-ease) both; }
+#loading .fd-canvas { position: absolute; animation-duration: 1.6s; }
+
+.home-title { position: relative; margin: 0 auto; padding: 0 20px; max-width: 16ch; font: 600 clamp(40px, 7vw, 84px) / 1.03 var(--sans); letter-spacing: -.045em; text-align: center; color: var(--lp-text); text-wrap: balance; text-shadow: 0 0 36px var(--lp-bg), 0 0 12px var(--lp-bg); animation: lpRise .9s var(--lp-ease) .3s both; }
+.home-hl { background: linear-gradient(100deg, var(--accent), var(--ai)); -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none; }
+.home-tag { margin: clamp(12px, 2.4vh, 22px) 0 clamp(22px, 4vh, 38px); font-size: clamp(14px, 1.5vw, 17px); letter-spacing: -.01em; color: var(--lp-t2); text-shadow: 0 0 14px var(--lp-bg), 0 0 4px var(--lp-bg); animation: lpRise .9s var(--lp-ease) .6s both; }
+.home-main { padding-top: clamp(40px, 15vh, 160px); }
+
+/* recent cards lean toward the pointer; the grid drifts a few pixels with it */
+#home { --px: 0; --py: 0; }
+#home .recent-grid { transform: translate(calc(var(--px) * -5px), calc(var(--py) * -3px)); transition: transform .5s var(--lp-ease); }
+#home .recent { transform: perspective(800px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: border-color .2s, background .2s, transform .22s ease-out; will-change: transform; }
+#home .recent:hover, #home .recent:focus-visible { transform: perspective(800px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(-2px); }
+#home .recent:active { transform: perspective(800px) scale(.985); }
+
+/* boot: ring forms behind the counter */
+.bt { padding-top: clamp(28px, 17vh, 160px); }
+
+@media (prefers-reduced-motion: reduce) {
+  #home .recent-grid, #home .recent { transform: none !important; transition: none; }
+  .fd-canvas { animation: none; }
+}

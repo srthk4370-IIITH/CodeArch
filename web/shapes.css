@@ -1,0 +1,21 @@
+/* Data shapes: the main types of a file and who makes, changes and reads them. */
+.sh-card { margin: 8px 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--glass-b, var(--panel2)); backdrop-filter: blur(10px); }
+.sh-card.sh-flash { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-bg); }
+.sh-head { display: flex; align-items: baseline; gap: 8px; }
+.sh-name { font-family: 'Geist Mono', ui-monospace, monospace; font-size: 13px; font-weight: 600; color: var(--text); overflow-wrap: anywhere; }
+.sh-kind { font-size: 10.5px; letter-spacing: .05em; text-transform: uppercase; color: var(--accent); }
+.sh-doc { margin: 3px 0 6px; font-size: 12px; color: var(--text2); }
+.sh-tbl { width: 100%; border-collapse: collapse; margin: 6px 0; font-size: 11.5px; }
+.sh-tbl td { padding: 2px 0; border-top: 1px solid var(--line); vertical-align: top; }
+.sh-tbl td:first-child { font-family: 'Geist Mono', ui-monospace, monospace; color: var(--text); padding-right: 10px; white-space: nowrap; }
+.sh-tbl td:last-child { color: var(--text3); font-family: 'Geist Mono', ui-monospace, monospace; overflow-wrap: anywhere; }
+.sh-more { background: none; border: 0; padding: 0; color: var(--accent); font-size: 11.5px; cursor: pointer; }
+.sh-row { display: flex; gap: 8px; margin-top: 6px; align-items: baseline; }
+.sh-lab { flex: 0 0 62px; font-size: 11px; color: var(--text3); }
+.sh-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.sh-chip { border: 1px solid var(--line2); background: transparent; color: var(--text2); border-radius: 999px; padding: 1px 8px; font-size: 11px; font-family: 'Geist Mono', ui-monospace, monospace; cursor: pointer; }
+.sh-chip:hover { color: var(--text); border-color: var(--accent); }
+.sh-made .sh-chip { border-color: var(--good); }
+.sh-changed .sh-chip { border-color: var(--warn); }
+.sh-read .sh-chip { border-color: var(--line2); }
+.sh-none { font-size: 11.5px; color: var(--text3); }
