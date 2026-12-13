@@ -1,0 +1,98 @@
+/* Map views (Parts, Calls, section drilldown, Flow): same glass language as the ring map. */
+
+/* ---------- Flow: a quiet timeline ---------- */
+#flow { overflow: auto; }
+.fl-bar { padding: 8px 12px; border: 1px solid var(--hair); border-radius: 14px; background: var(--fill); backdrop-filter: blur(10px); width: fit-content; max-width: 100%; }
+.fl-tree { position: relative; padding-bottom: 40px; }
+.fl-row { padding: 3px 0 3px calc(var(--d) * 30px); }
+/* the rail runs down the left of each lane, with a short elbow into the row; both end before the text */
+.fl-row::before { left: calc(var(--d) * 30px - 17px); top: -2px; bottom: -2px; border-left: 1px solid var(--hair); }
+.fl-row::after { content: ''; position: absolute; left: calc(var(--d) * 30px - 17px); top: 19px; width: 12px; border-top: 1px solid var(--hair-strong); border-radius: 0 0 0 6px; }
+.fl-row[style*="--d:0;"]::after { display: none; }
+.fl-tog { width: 22px; height: 24px; margin-top: 3px; border-radius: 8px; color: var(--text3); }
+.fl-tog:hover { background: var(--fill-hover); }
+.fl-main { gap: 3px 10px; padding: 7px 14px 8px; border: 1px solid transparent; border-radius: 14px; background: transparent; transition: background .16s ease, border-color .16s ease, box-shadow .2s ease; position: relative; }
+.fl-main::before { content: ''; position: absolute; left: 0; top: 11px; width: 3px; height: 14px; border-radius: 3px; background: var(--c, var(--accent)); opacity: .55; transition: opacity .16s ease, height .16s ease; }
+.fl-main:hover { background: var(--fill); border-color: var(--hair); box-shadow: 0 10px 30px -18px var(--c, var(--accent)); }
+.fl-main:hover::before { opacity: 1; height: 22px; }
+.fl-row[style*="--d:0;"] .fl-main { background: var(--fill); border-color: color-mix(in srgb, var(--good) 38%, transparent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--good) 8%, transparent); }
+.fl-row[style*="--d:0;"] .fl-main::before { background: var(--good); opacity: 1; }
+.fl-name { font-weight: 600; letter-spacing: -.005em; }
+.fl-file { font-size: 11.5px; opacity: .9; }
+.fl-how { border-color: var(--hair); background: var(--fill); }
+.fl-sum { color: var(--text2); line-height: 1.5; }
+.fl-simple { padding-top: 9px; }
+
+/* ---------- Canvas: a soft stage behind the graph ---------- */
+#cy { background: radial-gradient(ellipse at 50% 45%, color-mix(in srgb, var(--accent) 5%, transparent), transparent 70%); }
+
+@media (prefers-reduced-motion: reduce) {
+  .fl-main, .fl-main::before { transition: none; }
+}
+
+/* ---------- Calls river: the Links river rules, copied for #callriver ---------- */
+/* Links mode: the two-column river. Every rule is scoped to #callriver. */
+#callriver { position: relative; flex: 1; min-height: 0; overflow: auto; scrollbar-gutter: stable; outline: none; }
+#callriver .rv-stage { position: relative; min-width: 100%; }
+#callriver .rv-svg { position: absolute; left: 0; top: 0; overflow: visible; }
+#callriver .rv-r { cursor: pointer; opacity: .9; transition: opacity .18s ease, filter .18s ease; stroke: none; }
+#callriver .rv-r.on { opacity: 1; filter: brightness(1.35) saturate(1.15); stroke: var(--c); stroke-opacity: .55; stroke-width: 1px; }
+#callriver .rv-dim .rv-r:not(.on) { opacity: .1; }
+#callriver .rv-dim .rv-pill:not(.on) { opacity: .38; }
+
+#callriver .rv-pill { position: absolute; display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 10px 0 11px; box-sizing: border-box; cursor: pointer; text-align: left;
+  font: 500 12px var(--mono); color: var(--text); border-radius: 10px; border: 1px solid var(--line2); border-left: 3px solid var(--c, var(--line2));
+  background: color-mix(in srgb, var(--c, #888) 8%, var(--panel2)); transition: opacity .18s ease, border-color .18s ease, background .18s ease, box-shadow .18s ease, transform .18s ease; }
+#callriver .rv-pill .rv-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--c); flex: none; }
+#callriver .rv-pill .rv-n { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#callriver .rv-pill .rv-w { flex: none; font: 600 10.5px var(--sans); color: var(--text3); padding: 1px 6px; border-radius: 8px; background: rgba(127, 127, 127, .14); }
+#callriver .rv-pill.on, #callriver .rv-pill:focus-visible { border-color: var(--c); background: color-mix(in srgb, var(--c) 18%, var(--panel2)); box-shadow: 0 0 0 1px var(--c), 0 8px 24px -10px var(--c); outline: none; }
+#callriver .rv-pill.on .rv-w, #callriver .rv-pill:focus-visible .rv-w { color: var(--text); }
+#callriver .rv-pill.cyc { border-color: var(--bad); border-left-color: var(--bad); }
+#callriver .rv-pill.cyc .rv-dot { background: var(--bad); }
+#callriver .rv-pill.unread { border-style: dashed; border-left-style: solid; }
+#callriver .rv-pill.rv-more { justify-content: center; border-style: dashed; border-left-width: 1px; color: var(--text2); font-family: var(--sans); background: transparent; }
+#callriver .rv-pill.rv-more:hover, #callriver .rv-pill.rv-more:focus-visible { color: var(--text); border-color: var(--accent); box-shadow: none; }
+
+#callriver .rv-card { position: absolute; box-sizing: border-box; padding: 16px 18px; border-radius: 18px; overflow: hidden; display: flex; flex-direction: column; gap: 6px; z-index: 2;
+  border: 1px solid color-mix(in srgb, var(--c) 55%, transparent);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--c) 16%, var(--panel)), color-mix(in srgb, var(--c) 4%, var(--panel)));
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  box-shadow: 0 0 46px -14px var(--c), 0 18px 40px -22px rgba(0, 0, 0, .7);
+  transition: left .45s cubic-bezier(.2, .8, .2, 1), top .45s cubic-bezier(.2, .8, .2, 1), width .45s cubic-bezier(.2, .8, .2, 1), border-color .45s ease, background .45s ease, box-shadow .45s ease; }
+#callriver .rv-card .rv-k { display: flex; align-items: center; gap: 7px; font: 600 11px var(--sans); letter-spacing: .04em; text-transform: uppercase; color: var(--text2); }
+#callriver .rv-card .rv-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--c); box-shadow: 0 0 10px var(--c); transition: background .45s ease; }
+#callriver .rv-card .rv-t { font: 650 17px var(--mono); color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#callriver .rv-card .rv-s { font: 400 12.5px/1.45 var(--sans); color: var(--text2); display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+#callriver .rv-card .rv-m { margin-top: auto; display: flex; align-items: center; gap: 12px; font: 400 11.5px var(--sans); color: var(--text3); }
+#callriver .rv-card .rv-m b { color: var(--text); font-weight: 600; }
+#callriver .rv-card .rv-open { margin-left: auto; font: 600 11.5px var(--sans); color: var(--accent); background: var(--accent-bg); border: 0; border-radius: 8px; padding: 4px 10px; cursor: pointer; }
+#callriver .rv-card .rv-open:hover { filter: brightness(1.2); }
+#callriver .rv-card .rv-none { position: absolute; left: 0; right: 0; bottom: 44px; text-align: center; font: 12px var(--sans); color: var(--text3); }
+#callriver .rv-card.rv-pulse { animation: rv-pulse .5s cubic-bezier(.2, .8, .2, 1); }
+
+#callriver .rv-trail { position: absolute; left: 16px; right: 16px; top: 66px; justify-content: center; display: flex; align-items: center; flex-wrap: wrap; gap: 4px 6px; z-index: 3; font: 12px var(--mono); color: var(--text3); pointer-events: none; }
+#callriver .rv-trail > * { pointer-events: auto; }
+#callriver .rv-trail button { font: inherit; color: var(--text2); background: transparent; border: 0; padding: 3px 7px; border-radius: 7px; cursor: pointer; }
+#callriver .rv-trail button:hover { background: var(--hover); color: var(--text); }
+#callriver .rv-trail b { color: var(--text); font-weight: 600; padding: 3px 7px; }
+
+#callriver .rv-fresh .rv-pill { animation: rv-pop .38s cubic-bezier(.2, .8, .2, 1) backwards; }
+#callriver .rv-fresh .rv-r { transform-box: fill-box; transform-origin: 0 50%; animation: rv-draw .7s cubic-bezier(.2, .8, .2, 1) backwards; }
+@keyframes rv-pop { from { opacity: 0; transform: translateY(6px) scale(.97); } }
+@keyframes rv-draw { from { opacity: 0; transform: scaleX(0); } }
+@keyframes rv-pulse { 0% { transform: scale(.975); } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) {
+  #callriver .rv-card, #callriver .rv-pill, #callriver .rv-r { transition: none; }
+  #callriver .rv-card.rv-pulse, #callriver .rv-fresh .rv-pill, #callriver .rv-fresh .rv-r { animation: none; }
+}
+/* Zoom and save do not apply here; fit means "back to the middle". */
+#callriver .rv-trail:not(:has(button)) { display: none; }
+#callriver .rv-pill.cr-pill { font-size: 13px; padding-right: 8px; }
+#callriver .cr-file { flex: none; max-width: 42%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 500 10.5px var(--sans); color: var(--text3); padding: 2px 7px; border-radius: 8px; background: color-mix(in srgb, var(--c) 14%, transparent); }
+#callriver .rv-card .cr-at { font: 500 11.5px var(--mono); color: var(--text3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#callriver .rv-card .rv-m { flex-wrap: wrap; gap: 4px 12px; }
+#callriver .rv-pill.on .cr-file { color: var(--text); }
+#callriver .rv-card { background: linear-gradient(160deg, color-mix(in srgb, var(--text) 8%, var(--bg)), color-mix(in srgb, var(--text) 4%, var(--bg))); }
+#callriver .rv-pill { background: color-mix(in srgb, var(--text) 5%, var(--bg)); }
+#callriver .rv-pill.on { background: color-mix(in srgb, var(--text) 9%, var(--bg)); }

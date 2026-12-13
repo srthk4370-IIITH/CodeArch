@@ -149,6 +149,7 @@ function rgDraw(intro = true) {
   const lo = 0.05 * rg.dens, hi = 0.34 * rg.dens;
   const secIdx = new Map(rg.secs.map((s) => [s.id, s.si]));
   rg.eN = []; rg.eC = [];
+  rg.edges.forEach((e, i) => { e.ix = i; });
   for (const e of rg.edges) {
     const A = rg.leaves[e.s], B = rg.leaves[e.t], col = e.cyc ? bad : e.col;
     const g = rg.ctx.createLinearGradient(A.x, A.y, B.x, B.y);
@@ -289,9 +290,9 @@ function rgApply() {
   rg.marked = [];
   if (!tgt) { host.classList.remove('rg-dim'); rg.hlg.innerHTML = ''; return; }
   const mark = (L, c) => { L.g.classList.add('on'); if (c) L.g.classList.add(c); rg.marked.push([L, c]); };
-  let paths = '', n = 0, total = 0;
+  let paths = '', hits = '', n = 0, total = 0;
   // A solid line, plus a few travelling dots on the nearest ones so direction reads at a glance.
-  const add = (e, c) => { total++; if (n >= 900) return; n++; const cl = `${c}${e.cyc ? ' c' : ''}`; paths += `<path class="rg-hl ${cl}" d="${e.d}"/>`; if (n <= 40) paths += `<path class="rg-pu ${cl}" d="${e.d}"/>`; };
+  const add = (e, c) => { total++; if (n >= 900) return; n++; const cl = `${c}${e.cyc ? ' c' : ''}`; paths += `<path class="rg-hl ${cl}" data-ln="${e.ix}" d="${e.d}"/>`; if (n <= 400) hits += `<path class="rg-hit" data-e="${e.ix}" d="${e.d}"/>`; if (n <= 40) paths += `<path class="rg-pu ${cl}" d="${e.d}"/>`; };
   if (tgt.path) {
     const pe = new Map(rg.edges.map((e) => [e.s + '>' + e.t, e]));
     tgt.path.forEach((i, j) => { mark(rg.leaves[i], 'me'); if (j && pe.has(tgt.path[j - 1] + '>' + i)) add(pe.get(tgt.path[j - 1] + '>' + i), 'p'); });
@@ -303,7 +304,7 @@ function rgApply() {
       for (const ei of rg.leaves[i].ins) { const e = rg.edges[ei]; if (seen.has(ei)) continue; seen.add(ei); if (tgt.set.has(e.s)) continue; add(e, 'i'); mark(rg.leaves[e.s], 'i'); }
     }
   }
-  rg.hlg.innerHTML = paths;
+  rg.hlg.innerHTML = paths + hits;
   rg.hlg.style.opacity = total > 300 ? 0.55 : total > 80 ? 0.75 : 1;
   host.classList.add('rg-dim');
 }
@@ -316,10 +317,11 @@ function rgSetHover(t) {
 /* ---------- interaction ---------- */
 function rgWire() {
   const host = rgEl(); if (!host || host._rgWired) return; host._rgWired = true;
-  const hit = (el) => el.closest?.('[data-i],[data-s],[data-f]');
+  const hit = (el) => el.closest?.('[data-i],[data-s],[data-f],[data-e]');
   // Hover picks the nearest dot by angle, so the pointer does not have to land on a 4px dot.
   const pickAt = (ev) => {
     const el = hit(ev.target);
+    if (el?.dataset.e != null) return { edge: rg.edges[+el.dataset.e] };
     if (el) return el.dataset.i != null ? { leaf: rg.leaves[+el.dataset.i] } : el.dataset.f != null ? { file: el.dataset.f } : { sec: rg.secs[+el.dataset.s] };
     if (!rg.leaves.length) return null;
     const r0 = host.getBoundingClientRect(), x = (ev.clientX - r0.left - rg.x) / rg.k, y = (ev.clientY - r0.top - rg.y) / rg.k;
@@ -328,17 +330,22 @@ function rgWire() {
       let th = Math.atan2(y, x); const s = rg.secs.find((q) => [th, th + 2 * Math.PI, th - 2 * Math.PI].some((t) => t >= q.th0 && t <= q.th1));
       if (s) return { sec: s };
     }
-    if (rad < rg.R * 0.72 || rad > rg.Rb + 12 / rg.k) return null;
+    // Near the dots (a few pixels either side) or over the names when they show; nothing from further away.
+    const onDots = Math.abs(rad - rg.R) * rg.k < 14, onNames = !rgEl().classList.contains('rg-nolabel') && rad > rg.R && rad < rg.Rh + rg.BW / 2 + rg.zone;
+    if (!onDots && !onNames) return null;
     const th = Math.atan2(y, x); let best = null, bd = Infinity;
     for (const L of rg.leaves) { let d = Math.abs(L.th - th); if (d > Math.PI) d = 2 * Math.PI - d; if (d < bd) { bd = d; best = L; } }
-    return best && bd * rg.R * rg.k < Math.max(18, rg.spacing * rg.k * 1.6) ? { leaf: best } : null;
+    return best && bd * rg.R * rg.k < Math.min(14, Math.max(6, rg.spacing * rg.k * 0.6)) ? { leaf: best } : null;
   };
   let pend = null;
   const onPick = () => {
     const ev = pend; pend = null; if (!ev || rg.drag || rg.tween) return;
     const t = pickAt(ev);
+    if (!t) rg.hlg?.querySelector('.hot')?.classList.remove('hot');
     if (!t) { if (rg.hover?.key?.startsWith('find') || rg.hover?.key === 'tour') return; rgSetHover(null); hideTip(); host.style.cursor = ''; return; }
     host.style.cursor = 'pointer';
+    if (t.edge) { rgLinkTip(ev, t.edge); return tipOut(ev); }
+    rg.hlg.querySelector('.hot')?.classList.remove('hot');
     if (t.leaf) { const L = t.leaf; if (rg.hover?.key === 'l' + L.i) return; rgSetHover({ key: 'l' + L.i, set: new Set([L.i]) }); L.fn ? fnTip(ev, L.path, L.fn) : fileTip(ev, L.path); return tipOut(ev); }
     if (t.file) { if (rg.hover?.key === 'f' + t.file) return; rgSetHover({ key: 'f' + t.file, set: new Set(rg.leaves.filter((x) => x.path === t.file).map((x) => x.i)) }); return fileTip(ev, t.file); }
     const s = t.sec; if (rg.hover?.key === 's' + s.si) return;
@@ -362,6 +369,7 @@ function rgWire() {
     if (ev.target.closest('.rg-chip')) return;
     const t = pickAt(ev);
     if (!t) return rg.zoomSec ? rgUnzoom() : clearSelection();
+    if (t.edge) { const B = rg.leaves[t.edge.t]; return B.fn ? select(B.path, { fn: B.fn }) : select(B.path); }
     if (t.leaf) { const L = t.leaf; return L.fn ? select(L.path, { fn: L.fn }) : select(L.path); }
     if (t.file) return select(t.file);
     hideTip();
@@ -412,6 +420,25 @@ function rgZoomAt(px, py, f) {
   const k0 = rg.k, lo = 0.04, hi = 10, k = Math.min(hi, Math.max(lo, k0 * f));
   rg.x = px - ((px - rg.x) * k) / k0; rg.y = py - ((py - rg.y) * k) / k0; rg.k = k;
   rgView();
+}
+
+/* ---------- what a highlighted link means ---------- */
+function rgLinkTip(ev, e) {
+  const A = rg.leaves[e.s], B = rg.leaves[e.t];
+  rg.hlg.querySelector('.hot')?.classList.remove('hot');
+  rg.hlg.querySelector(`[data-ln="${e.ix}"]`)?.classList.add('hot');
+  const a = A.fn ? `${shortFn(A.fn)}()` : base(A.path), b = B.fn ? `${shortFn(B.fn)}()` : base(B.path);
+  let body = '', meta = e.cyc ? 'Part of a cycle: each side depends on the other' : '';
+  if (A.fn) {
+    body = S.G.callNotes?.[`${A.id}>${B.id}`] || `${a} calls ${b}${A.path !== B.path ? ` in ${base(B.path)}` : ''}.`;
+  } else {
+    const ge = (S.G.edges || []).find((x) => x.from === A.path && x.to === B.path);
+    const names = [...new Set([...(ge?.names || []), ...(ge?.uses || []).map((u) => u.to)])].filter(Boolean).slice(0, 6);
+    const calls = (S.G.fnEdges || []).filter((x) => x.from.startsWith(A.path + '#') && x.to.startsWith(B.path + '#')).length;
+    body = S.G.linkNotes?.[`${A.path}>${B.path}`] || (names.length ? `Uses ${names.join(', ')}.` : `${a} uses ${b}.`);
+    meta = [calls ? plural(calls, 'call') : '', meta, 'Click to open ' + b].filter(Boolean).join(' · ');
+  }
+  showTip(ev.clientX, ev.clientY, `${a}  →  ${b}`, body, meta);
 }
 
 /* ---------- zoom into a section, or any set of dots ---------- */
@@ -472,7 +499,7 @@ addEventListener('keydown', (ev) => {
 function rgLegend() {
   const dot = (c, r, ring) => `<i style="width:${r * 2}px;height:${r * 2}px;border-radius:50%;background:${ring ? 'none' : mix(c, 0.4)};border:1.5px solid ${c}"></i>`;
   const line = (c) => `<i style="height:0;border-top:2px solid ${c};border-radius:0"></i>`;
-  $('#legend').innerHTML = `<span>${dot(modColor(0), 5)}Colour: the section it belongs to</span><span>Top of the ring starts the program, the bottom is what it stands on</span><span>${dot('#8b93a2', 3)}${dot('#8b93a2', 6)}Bigger dot: used more widely</span><span>${dot(css('--good'), 6, true)}Green ring: where it starts</span><span>${line(css('--bad'))}Red line: a cycle</span><span>${dot(css('--warn'), 5)}Amber or red dot: complex or broken</span><span>${line(css('--accent'))}What the picked item uses</span><span>${line(css('--ai'))}What uses the picked item</span><span>Hover to trace, click to pick, double click to open</span>`;
+  $('#legend').innerHTML = `<span>${dot(modColor(0), 5)}Colour: the section it belongs to</span><span>Top of the ring starts the program, the bottom is what it stands on</span><span>${dot('#8b93a2', 3)}${dot('#8b93a2', 6)}Bigger dot: used more widely</span><span>${dot(css('--good'), 6, true)}Green ring: where it starts</span><span>${line(css('--bad'))}Red line: a cycle</span><span>${dot(css('--warn'), 5)}Amber or red dot: complex or broken</span><span>${line(css('--accent'))}What the picked item uses</span><span>${line(css('--in'))}What uses the picked item</span><span>Hover to trace, click to pick, double click to open</span>`;
 }
 function rgFindLeaf(q) { q = q.toLowerCase(); return rg.leaves.filter((L) => L.label.toLowerCase().includes(q) || L.id.toLowerCase().includes(q)); }
 

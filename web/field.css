@@ -3,7 +3,7 @@
 #loading .fd-canvas { position: absolute; animation-duration: 1.6s; }
 
 .home-title { position: relative; margin: 0 auto; padding: 0 20px; max-width: 16ch; font: 600 clamp(40px, 7vw, 84px) / 1.03 var(--sans); letter-spacing: -.045em; text-align: center; color: var(--lp-text); text-wrap: balance; text-shadow: 0 0 36px var(--lp-bg), 0 0 12px var(--lp-bg); animation: lpRise .9s var(--lp-ease) .3s both; }
-.home-hl { background: linear-gradient(100deg, var(--accent), var(--ai)); -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none; }
+.home-hl { background: linear-gradient(100deg, var(--accent), #3ee6c1 55%, #ffb547); -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none; }
 .home-tag { margin: clamp(12px, 2.4vh, 22px) 0 clamp(22px, 4vh, 38px); font-size: clamp(14px, 1.5vw, 17px); letter-spacing: -.01em; color: var(--lp-t2); text-shadow: 0 0 14px var(--lp-bg), 0 0 4px var(--lp-bg); animation: lpRise .9s var(--lp-ease) .6s both; }
 .home-main { padding-top: clamp(40px, 15vh, 160px); }
 

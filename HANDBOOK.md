@@ -532,3 +532,14 @@ Done:
 - Story space (`web/story.js`, `web/story.css`): How it works, Idea flows, What happens when; long arrows arc outside the boxes and only the heaviest five stay; five moments shown, more on request.
 - Data shapes (`src/shapes.js`, `test/shapes.js`, `web/shapes.js`, `web/shapes.css`): graph.shapes, card per type in the details panel, top shapes in the palette.
 Next: user review in Chrome; browser model wiring; publish decisions.
+
+- Story space revamp: How it works is a scroll narrative (hero, chapters, sticky glowing diagram, hover file popover), Idea flows and What happens when restyled (segmented pickers, rows of 3, glowing timeline), pill tabs persisted. Files: web/story.js, web/story.css.
+
+## 2026-12-13 Round 3: neutral AI colour, map views in the ring's language, Story as a scroll narrative
+Plan (user review): teal looked wrong inside the app, map views other than the ring looked tacky with arrows over boxes, ring hover reached too far, highlighted links needed hover info, Story needed a big visual revamp.
+Done:
+- AI colour: neutral text with a small sky-to-coral sparkle on AI tags; "what uses it" lines are rose (`--in`) on the ring, river, calls and legends.
+- Ring: hover only near the dots or over the names; highlighted links are hoverable and explain the link (model note, names used, call count), click opens the far end.
+- Map views (`web/mapviews.css`, `web/callriver.js`, app.js): glass cards, faint curved edges drawn under nodes, hover lights sky out and rose in; Calls is a river like Links; section drilldown fits on first render; Parts cards larger with three summary lines; Flow as a quiet timeline.
+- Story: hero with the repo summary and stats, one chapter per idea in diagram order, sticky diagram that lights the chapter in view, Idea flows and What happens when restyled.
+Next: user review, then polish.

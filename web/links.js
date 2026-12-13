@@ -219,7 +219,7 @@ const lkRL0 = renderLegend;
 renderLegend = function () {
   if (S.mode !== 'links') return lkRL0();
   const sw = (c) => `<i style="width:16px;height:6px;border-radius:3px;background:${c}"></i>`;
-  $('#legend').innerHTML = `<span>${sw(css('--ai'))}Left: files that use it</span><span>${sw(css('--accent'))}Right: files it uses</span><span>Thicker stream: more of it is used</span><span>${sw(css('--bad'))}Red: the two depend on each other</span><span>Dashed pill: not explained yet</span><span>Click a file to centre on it, double click to read it</span>`;
+  $('#legend').innerHTML = `<span>${sw(css('--in'))}Left: files that use it</span><span>${sw(css('--accent'))}Right: files it uses</span><span>Thicker stream: more of it is used</span><span>${sw(css('--bad'))}Red: the two depend on each other</span><span>Dashed pill: not explained yet</span><span>Click a file to centre on it, double click to read it</span>`;
 };
 const lkRC0 = renderCrumbs;
 renderCrumbs = function () {

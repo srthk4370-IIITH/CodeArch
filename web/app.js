@@ -334,7 +334,7 @@ function go(view) {
   $$('#main .view').forEach((v) => v.classList.toggle('on', v.id === view));
   renderSubnav();
   syncPanel();
-  if (view === 'map') { if (!S.cy || (S.mode === 'calls' && graphElements.last?.center !== callsFocus())) renderGraph(); else { S.cy.resize(); if (S.cyFit) { S.cy.fit(undefined, 40); if (S.cy.zoom() > 1.2) { S.cy.zoom(1.2); S.cy.center(); } S.cyFit = false; } highlightGraph(); } }
+  if (view === 'map') { if (!S.cy || (S.mode === 'calls' && graphElements.last?.center !== callsFocus())) renderGraph(); else { S.cy.resize(); if (S.cyFit) { S.cy._moved = false; fitMap(S.cy); S.cyFit = false; } highlightGraph(); } }
   if (view === 'code') renderCodeView();
   if (view === 'lessons') { renderLearn(); renderLesson(); focusConcepts(); }
   if (view === 'present') renderPresent();
@@ -905,7 +905,7 @@ $('#typesBtn').addEventListener('click', () => { S.showTypes = !S.showTypes; $('
 const zoomBy = (k) => S.cy?.zoom({ level: S.cy.zoom() * k, renderedPosition: { x: S.cy.width() / 2, y: S.cy.height() / 2 } });
 $('#zoomIn').addEventListener('click', () => zoomBy(1.25));
 $('#zoomOut').addEventListener('click', () => zoomBy(0.8));
-$('#fitBtn').addEventListener('click', () => S.cy?.fit(undefined, 40));
+$('#fitBtn').addEventListener('click', () => { if (S.cy) { S.cy._moved = false; fitMap(S.cy); } });
 const groupNodeId = (p) => { const f = S.G.files[p]; return S.mode === 'modules' ? 'm' + f.module : S.mode === 'layers' ? 'c' + f.comp : p; };
 const mix = (hex, a) => { const n = parseInt(String(hex).replace('#', ''), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
 const labelW = (s, px = 7.2) => Math.max(46, String(s).length * px + 26);
@@ -965,10 +965,10 @@ function graphElements() {
     const shown = inArea ? inArea.modules.map((id) => G.modules[id]).filter(Boolean) : G.modules.filter((m) => linked.has(m.id) || m.files.length > 2);
     const shownIds = new Set(shown.map((m) => m.id));
     // Few nodes: each carries a short line on what it does, so the map reads without hovering.
-    const wordy = shown.length <= 16;
-    const short = (t, n = 64) => { t = firstSent(t).replace(/\.$/, ''); return t.length > n ? t.slice(0, n).replace(/\s+\S*$/, '') + '…' : t; };
+    const wordy = shown.length <= 24;
+    const short = (t, n = 76) => { t = firstSent(t).replace(/\.$/, ''); return t.length > n ? t.slice(0, n).replace(/\s+\S*$/, '') + '…' : t; };
     const modNode = (m, parent) => { const c = modColor(m.id), sub = wordy ? short(moduleBlurb(m)) : '';
-      return { data: { id: 'm' + m.id, parent, ri: readFrac(m.files), label: sub ? `${m.name}\n${sub}` : `${m.name}\n${plural(m.files.length, 'file')}`, color: c, bg: c, bga: 0.16, w: sub ? 220 : labelW(m.name, 8.4) + 20, h: sub ? 30 + Math.ceil(sub.length / 30) * 16 + 18 : 50 + Math.min(24, Math.sqrt(m.files.length) * 3) }, classes: `module ${sub ? 'wordy' : ''}` }; };
+      return { data: { id: 'm' + m.id, parent, ri: readFrac(m.files), label: sub ? `${m.name}\n${sub}` : `${m.name}\n${plural(m.files.length, 'file')}`, title: sub ? m.name : '', sub, color: c, bg: c, bga: 0.16, w: sub ? 300 : labelW(m.name, 9.4) + 40, h: sub ? 128 : 64 + Math.min(24, Math.sqrt(m.files.length) * 3) }, classes: `module ${sub ? 'wordy svgcard' : 'bigname'}` }; };
     if (inArea) {
       const c = areaColor(inArea);
       els.push({ data: { id: 'A' + inArea.id, label: inArea.name, color: c, bg: c, bga: 0.04 }, classes: 'box area' });
@@ -997,7 +997,7 @@ function graphElements() {
     const hidden = G.modules.length - shown.length;
     // Densely linked parts read best around a circle; a chain of parts reads best left to right.
     const dense = !areas && shown.length <= 12 && pairs.size > shown.length * 1.2;
-    return { els, layout: dense ? { name: 'circle', padding: 60, spacingFactor: 1.05, startAngle: -Math.PI / 2 } : { name: 'dagre', rankDir: 'LR', nodeSep: 36, rankSep: 120 }, note: `${areas ? `${plural(areas.length, 'area')} · ` : ''}${plural(shown.length, 'section')}${hidden ? ` · ${hidden} single files hidden` : ''}` };
+    return { els, layout: dense ? { name: 'circle', padding: 60, spacingFactor: 1.05, startAngle: -Math.PI / 2 } : { name: 'dagre', rankDir: 'LR', nodeSep: 30, rankSep: 70 }, note: `${areas ? `${plural(areas.length, 'area')} · ` : ''}${plural(shown.length, 'section')}${hidden ? ` · ${hidden} single files hidden` : ''}` };
   }
   // One module opened up: its files in full, every other module folded into one node.
   if (S.mode === 'files' && S.mapModule != null && G.modules[S.mapModule]) {
@@ -1160,6 +1160,121 @@ function graphElements() {
   return { els, layout: { name: 'dagre', rankDir: 'LR', nodeSep: 10, rankSep: 70 }, note: `Calls in and out of ${base(focus)} · pick another file to move` };
 }
 
+/* ---------- map polish: glass nodes, routed edges, lit hover ---------- */
+const hexRgb = (h) => { const m = /^#?([0-9a-f]{6})$/i.exec(String(h).trim()); if (!m) return null; const n = parseInt(m[1], 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
+const lightTheme = () => { const c = hexRgb(css('--bg')); return !!c && c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11 > 150; };
+// Incoming links are rose, outgoing sky, on both themes.
+const roseC = () => (lightTheme() ? '#d6456a' : '#ff9db0');
+// A tint laid over the panel as one solid colour, so a line passing behind a node never shows through it.
+function solidTint(hex, a) {
+  const c = hexRgb(hex), b = hexRgb(css('--panel2')) || (lightTheme() ? [248, 249, 251] : [20, 24, 33]);
+  if (!c) return hex;
+  return '#' + c.map((v, i) => Math.round(b[i] + (v - b[i]) * a).toString(16).padStart(2, '0')).join('');
+}
+// Neutral glass: a little of the text colour mixed into the page colour, solid so lines never show through.
+function glassFill() {
+  const b = hexRgb(css('--bg')) || [10, 12, 16], t = hexRgb(css('--text')) || [230, 233, 240];
+  return '#' + b.map((v, i) => Math.round(v + (t[i] - v) * 0.075).toString(16).padStart(2, '0')).join('');
+}
+const svgEsc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' })[c]);
+// A Parts card drawn as an image: the name at 15px, the summary in two quiet lines, the read ring in the corner.
+function svgCard(title, sub, w, h, ri) {
+  const words = String(sub).split(/\s+/), lines = [''], max = Math.floor((w - 40) / 7.6);
+  for (const wd of words) { const l = lines[lines.length - 1]; if ((l + ' ' + wd).trim().length <= max || !l) lines[lines.length - 1] = (l + ' ' + wd).trim(); else if (lines.length < 3) lines.push(wd); else { lines[2] = lines[2].replace(/\s*\S*$/, '') + '…'; break; } }
+  const fam = "Geist, Inter, 'Segoe UI', Helvetica, Arial, sans-serif", t1 = css('--text'), t2 = css('--text2');
+  const name = title.length > max - 6 ? title.slice(0, max - 7) + '…' : title;
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='${w}' height='${h}'><text x='20' y='33' font-family="${fam}" font-size='18' font-weight='600' letter-spacing='-0.2' fill='${t1}'>${svgEsc(name)}</text>${lines.filter(Boolean).map((l, i) => `<text x='20' y='${60 + i * 20}' font-family="${fam}" font-size='14.5' fill='${t2}'>${svgEsc(l)}</text>`).join('')}${ri ? `<image href="${ri}" x='${w - 20}' y='9' width='12' height='12'/>` : ''}</svg>`;
+  return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+}
+function polishGraph(els, layout) {
+  const parts = S.mode === 'modules', drill = S.mode === 'files' && S.mapModule != null && !!S.G.modules[S.mapModule], kind = parts ? 'parts' : drill ? 'drill' : '';
+  const n0 = glassFill();
+  for (const el of els) {
+    const d = el.data, cl = el.classes || '';
+    if (d.source) { if (d.w) d.w = Math.min(3.2, 0.8 + (d.w - 1) * 0.45); if (kind) el.classes = cl + ' soft'; continue; }
+    if (drill && /\bfile\b/.test(cl)) { d.w = Math.max(d.w || 0, labelW(d.label, 8.2) + 36); d.h = 40; el.classes = cl + ' big'; }
+    if (drill && /\bmodule\b/.test(cl)) { d.w = (d.w || 120) + 30; d.h = 56; }
+    const c = hexRgb(d.bg || d.color) ? (d.bg || d.color) : null;
+    d.fill = n0;
+    if (c) { const p = Math.max(1, Math.min(6, Math.round(300 / (d.w || 100))) * 1); d.g = `${c} ${c} ${n0} ${n0}`; d.gp = `0% ${p}% ${p}% 100%`; }
+    else { d.g = `${n0} ${n0}`; d.gp = '0% 100%'; }
+    if (/\bcenter\b/.test(cl)) { d.w = (d.w || 200) * 1.1; d.h = (d.h || 40) + 8; }
+    if (/\bsvgcard\b/.test(cl)) d.ri2 = svgCard(d.title, d.sub, d.w, d.h, d.ri);
+  }
+  if (layout.name !== 'dagre') return { layout, kind };
+  const nodeSep = kind === 'parts' ? 56 : kind === 'drill' ? 28 : (layout.nodeSep || 20) + 14;
+  const rankSep = kind === 'parts' ? 64 : kind === 'drill' ? 100 : Math.max(110, (layout.rankSep || 80) + 40);
+  return { layout: { ...layout, nodeSep, rankSep, edgeSep: 14 }, kind };
+}
+// Soft S curves between card sides: each edge leaves flat and arrives flat (control points off the straight line).
+function curveEdges(cy, vertical) {
+  cy.batch(() => cy.edges().forEach((e) => {
+    const a = e.source().position(), b = e.target().position(), dx = b.x - a.x, dy = b.y - a.y, L2 = dx * dx + dy * dy, L = Math.sqrt(L2), k = 0.42;
+    if (L < 1 || Math.abs(vertical ? dy : dx) < 12) return;
+    e.style(vertical
+      ? { 'curve-style': 'unbundled-bezier', 'control-point-distances': [(k * dx * dy) / L, -(k * dx * dy) / L], 'control-point-weights': [(k * dy * dy) / L2, (dx * dx + (1 - k) * dy * dy) / L2] }
+      : { 'curve-style': 'unbundled-bezier', 'control-point-distances': [-(k * dx * dy) / L, (k * dx * dy) / L], 'control-point-weights': [(k * dx * dx) / L2, ((1 - k) * dx * dx + dy * dy) / L2] });
+  }));
+}
+// A wide chain of cards shrinks to fit a wide panel; if running the layout top to bottom fills it better, do that.
+function fitMap(cy) {
+  if (!cy || cy.destroyed() || !cy.container()?.clientWidth) return;
+  cy.resize(); cy.fit(undefined, S.cyPad || 40);
+  const mx = S.cyMax || 1.2;
+  if (cy.zoom() > mx) { cy.zoom(mx); cy.center(); }
+}
+function betterAxis(cy, layout) {
+  const el = cy.container(), W = el.clientWidth || 1000, H = el.clientHeight || 650;
+  const sc = () => { const b = cy.elements().boundingBox(); return Math.min((W - 100) / Math.max(1, b.w), (H - 100) / Math.max(1, b.h)); };
+  const a = sc(); if (a >= 1.2 || cy.nodes().length > 120) return false;
+  cy.layout({ ...layout, rankDir: 'TB', rankSep: 100, animate: false, fit: false }).run();
+  if (sc() > a * 1.15) { fitMap(cy); return true; }
+  cy.layout({ ...layout, animate: false, fit: false }).run(); fitMap(cy); return false;
+}
+// Edges leave a node, turn in the empty lane between two columns and enter the next one. Of the two
+// turns on offer (near the source or near the target) pick the one whose long run touches fewer nodes.
+function routeEdges(cy, layout) {
+  const gap = (layout.rankSep || 110) / 2, leaf = cy.nodes(':childless'), box = new Map(), cols = new Map();
+  leaf.forEach((n) => { const p = n.position(), b = { x: p.x, y: p.y, w: n.outerWidth(), h: n.outerHeight() }, k = Math.round(p.x / 3); box.set(n.id(), b);
+    const c = cols.get(k) || { l: Infinity, r: -Infinity }; c.l = Math.min(c.l, b.x - b.w / 2); c.r = Math.max(c.r, b.x + b.w / 2); cols.set(k, c); b.col = c; });
+  const all = [...box.entries()];
+  const hits = (y, x1, x2, a, b) => { const lo = Math.min(x1, x2) - 3, hi = Math.max(x1, x2) + 3; let n = 0; for (const [id, q] of all) if (id !== a && id !== b && Math.abs(q.y - y) < q.h / 2 + 4 && q.x + q.w / 2 > lo && q.x - q.w / 2 < hi) n++; return n; };
+  cy.batch(() => cy.edges().forEach((e) => {
+    const sid = e.source().id(), tid = e.target().id(), s = box.get(sid), t = box.get(tid); if (!s || !t) return;
+    const dx = t.x - s.x; if (Math.abs(dx) < 8) return;
+    const dir = Math.sign(dx), exit = s.x + dir * s.w / 2, entry = t.x - dir * t.w / 2;
+    const gA = dir > 0 ? s.col.r + gap : s.col.l - gap, gB = dir > 0 ? t.col.l - gap : t.col.r + gap;
+    e.addClass('rt');
+    if (dir * (gB - gA) < 1) { e.style('taxi-turn', '50%'); return; }
+    const cA = hits(t.y, gA, entry, sid, tid), cB = hits(s.y, exit, gB, sid, tid);
+    e.style('taxi-turn', cA <= cB ? `${Math.max(6, Math.abs(gA - exit))}px` : `${-Math.max(6, Math.abs(entry - gB))}px`);
+  }));
+}
+// Hover lights one node's lines (outgoing sky, incoming rose) and dims the rest of the map.
+function hoverLight(cy, n) {
+  cy.$('.dim,.hnb,.h-out,.h-in,.hov').removeClass('dim hnb h-out h-in hov');
+  if (n && !n.isParent()) {
+    const nb = n.closedNeighborhood();
+    cy.elements().not(':parent').not(nb).addClass('dim');
+    nb.nodes().addClass('hnb'); n.addClass('hov');
+    n.outgoers('edge').addClass('h-out'); n.incomers('edge').addClass('h-in');
+  }
+  kickDash(cy);
+}
+// The moving dash runs only on lit edges and stops by itself when none are lit.
+function kickDash(cy) {
+  if (!cy || cy._dash || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  cy._dash = true; let off = 0, last = 0;
+  const step = (t) => {
+    if (S.cy !== cy || cy.destroyed()) return;
+    const hot = cy.edges('.hl-out,.hl-in,.e-up,.e-down,.onpath,.h-out,.h-in,.h-edge');
+    if (!hot.length) { cy._dash = false; return; }
+    if (t - last > 34) { last = t; off -= 1.4; cy.batch(() => hot.style('line-dash-offset', off)); }
+    requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
 // Entrance: nodes that were already on screen glide to their new place, new ones rise and fade in (8ms apart, 400ms cap).
 function cyEnter(cy, prev) {
   if (S.view !== 'map' || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -1192,73 +1307,89 @@ function renderGraph() {
   $('#typesBtn').classList.toggle('hidden', !['files', 'layers'].includes(S.mode));
   $('.mk-opts').classList.toggle('hidden', !['files', 'allfns'].includes(S.mode));
   if (window.rgWants && rgWants()) { $('#cy').classList.add('hidden'); $('#ring').classList.remove('hidden'); renderCrumbs(); rgDraw(); return; }
-  const { els, layout, note } = graphElements.last = graphElements();
+  const { els, layout: layout0, note } = graphElements.last = graphElements();
+  const { layout, kind } = polishGraph(els, layout0);
   $('#graphNote').textContent = note;
   renderCrumbs();
-  const text = css('--text'), text2 = css('--text2'), accent = css('--accent'), ai = css('--ai'), bad = css('--bad'), warn = css('--warn');
+  const text = css('--text'), text2 = css('--text2'), accent = css('--accent'), bad = css('--bad'), warn = css('--warn'), good = css('--good');
+  const sky = accent, rose = roseC(), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const prevPos = S.cy && S.cy.nodes ? Object.fromEntries(S.cy.nodes().not(':parent').map((n) => [n.id(), { ...n.position() }])) : null;
   S.cy?.destroy();
   S.cy = cytoscape({
     container: $('#cy'), elements: els, minZoom: 0.05, maxZoom: 3, wheelSensitivity: 0.25,
     style: [
-      { selector: 'node', style: { shape: 'round-rectangle', width: 'data(w)', height: 28, 'background-color': 'data(bg)', 'background-opacity': 'data(bga)', 'border-width': 1.5, 'border-color': 'data(color)', label: 'data(label)', color: text, 'font-size': 12, 'font-family': 'Geist, Inter, sans-serif', 'text-valign': 'center', 'text-halign': 'center', 'min-zoomed-font-size': 6, 'transition-property': 'opacity', 'transition-duration': '150ms' } },
-      { selector: 'node.module', style: { height: 'data(h)', 'font-size': 13, 'font-weight': 600, 'text-wrap': 'wrap', 'border-width': 2, 'line-height': 1.35 } },
-      { selector: 'node.wordy', style: { 'text-max-width': 196, 'font-size': 12, 'font-weight': 500, 'line-height': 1.45, 'text-justification': 'left' } },
-      { selector: 'node.areanode', style: { 'border-style': 'dashed', 'font-weight': 600 } },
-      { selector: 'node.entry', style: { 'border-width': 2.5, 'font-weight': 600 } },
-      { selector: 'node.flagged', style: { 'border-width': 2 } },
-      { selector: 'node.unit, node.fn', style: { height: 24, 'font-size': 11.5, 'font-family': 'Geist Mono, monospace' } },
+      // Nodes: soft glass cards. A solid tinted fill (data.fill) so lines never show through, a hair border, glow only on hover or pick.
+      { selector: 'node', style: { shape: 'round-rectangle', 'corner-radius': 11, width: 'data(w)', height: 28, 'background-color': 'data(fill)', 'background-opacity': 1, 'background-fill': 'linear-gradient', 'background-gradient-direction': 'to-right', 'background-gradient-stop-colors': 'data(g)', 'background-gradient-stop-positions': 'data(gp)', 'border-width': 1, 'border-color': 'data(color)', 'border-opacity': 0.42, label: 'data(label)', color: text, 'font-size': 12, 'font-family': 'Geist, Inter, sans-serif', 'font-weight': 500, 'text-valign': 'center', 'text-halign': 'center', 'min-zoomed-font-size': 6, 'underlay-color': 'data(color)', 'underlay-opacity': 0, 'underlay-padding': 7, 'underlay-shape': 'round-rectangle', 'z-index-compare': 'manual', 'z-index': 5, 'transition-property': 'opacity, underlay-opacity', 'transition-duration': '160ms' } },
+      { selector: 'node.module', style: { height: 'data(h)', 'font-size': 13, 'font-weight': 600, 'text-wrap': 'wrap', 'corner-radius': 14, 'line-height': 1.35 } },
+      { selector: 'node.wordy', style: { 'text-max-width': 246, 'font-size': 14.5, 'font-weight': 500, 'line-height': 1.45, 'text-justification': 'left' } },
+      { selector: 'node.areanode', style: { 'border-style': 'dashed', 'border-opacity': 0.5, 'font-weight': 600 } },
+      { selector: 'node.entry, node.fn2.start', style: { 'border-color': good, 'border-width': 1.8, 'border-opacity': 1, 'font-weight': 600, 'underlay-color': good, 'underlay-opacity': 0.14, 'underlay-padding': 4 } },
+      { selector: 'node.flagged', style: { 'border-width': 1.6, 'border-opacity': 0.9 } },
+      { selector: 'node.unit, node.fn', style: { height: 24, 'corner-radius': 12, 'font-size': 11.5, 'font-family': 'Geist Mono, monospace' } },
       { selector: 'node.unit', style: { 'border-style': 'dashed' } },
-      { selector: 'node.group', style: { 'border-width': 2.5 } },
-      { selector: ':parent', style: { shape: 'round-rectangle', 'background-color': 'data(bg)', 'background-opacity': 'data(bga)', 'border-color': 'data(color)', 'border-width': 1, 'border-opacity': 0.4, label: 'data(label)', 'text-valign': 'top', 'text-halign': 'center', 'text-margin-y': -4, 'font-size': 12, 'font-weight': 600, color: 'data(color)', padding: 16 } },
-      { selector: ':parent.focusbox', style: { 'border-width': 2, 'border-opacity': 0.9 } },
+      { selector: 'node.group', style: { 'border-width': 1.6 } },
+      { selector: ':parent', style: { 'background-fill': 'solid', shape: 'round-rectangle', 'corner-radius': 16, 'background-color': 'data(bg)', 'background-opacity': 'data(bga)', 'border-color': 'data(color)', 'border-width': 1, 'border-opacity': 0.22, label: 'data(label)', 'text-valign': 'top', 'text-halign': 'center', 'text-margin-y': -4, 'font-size': 12, 'font-weight': 600, color: 'data(color)', padding: 18, 'z-index': 0, 'z-index-compare': 'manual', 'underlay-opacity': 0 } },
+      { selector: ':parent.focusbox', style: { 'border-width': 1.4, 'border-opacity': 0.7 } },
       // Functions view: sections, then files, then functions; calls between them.
-      { selector: ':parent.section', style: { 'border-style': 'dashed', 'border-opacity': 0.5, 'font-size': 13, padding: 22, 'text-margin-y': -6 } },
-      { selector: ':parent.filebox', style: { 'font-family': 'Geist Mono, monospace', 'font-size': 11.5, 'font-weight': 500, padding: 10, 'border-opacity': 0.55, color: text2 } },
-      { selector: 'node.fn2', style: { height: 24, 'font-size': 11.5, 'font-family': 'Geist Mono, monospace', 'border-width': 1.4 } },
-      { selector: 'node.fn2.hard', style: { 'border-width': 2.2, 'font-weight': 600 } },
+      { selector: ':parent.section', style: { 'border-style': 'dashed', 'border-opacity': 0.3, 'font-size': 13, padding: 24, 'text-margin-y': -6 } },
+      { selector: ':parent.filebox', style: { 'font-family': 'Geist Mono, monospace', 'font-size': 11.5, 'font-weight': 500, padding: 12, 'border-opacity': 0.3, color: text2 } },
+      { selector: 'node.fn2', style: { height: 24, 'corner-radius': 12, 'font-size': 11.5, 'font-family': 'Geist Mono, monospace' } },
+      { selector: 'node.fn2.hard', style: { 'border-color': warn, 'border-opacity': 0.9, 'font-weight': 600 } },
       { selector: 'node.fn2.trivial', style: { 'border-style': 'dotted', color: text2 } },
-      { selector: 'node.fn2.start', style: { 'border-color': css('--good'), 'border-width': 2.6 } },
-      { selector: 'edge.call', style: { width: 1.1, opacity: 0.32, 'arrow-scale': 0.65 } },
-      { selector: 'edge.call.cross', style: { width: 1.4, opacity: 0.5 } },
-      { selector: 'node.up', style: { 'border-color': ai, 'border-width': 2.6, 'z-index': 9 } },
-      { selector: 'node.down', style: { 'border-color': accent, 'border-width': 2.6, 'z-index': 9 } },
-      { selector: 'edge.e-up', style: { 'line-color': ai, 'target-arrow-color': ai, width: 2.2, opacity: 0.95, 'z-index': 9 } },
-      { selector: 'edge.e-down', style: { 'line-color': accent, 'target-arrow-color': accent, width: 2.2, opacity: 0.95, 'z-index': 9 } },
-      { selector: '.onpath', style: { 'border-color': css('--good'), 'line-color': css('--good'), 'target-arrow-color': css('--good'), 'border-width': 3, width: 3, opacity: 1, 'z-index': 12 } },
-      { selector: 'node.found', style: { 'background-color': warn, 'background-opacity': 0.35, 'border-color': warn, 'border-width': 3, 'z-index': 11 } },
-      { selector: 'edge', style: { width: 1.4, 'line-color': 'data(color)', 'target-arrow-color': 'data(color)', 'target-arrow-shape': 'triangle', 'arrow-scale': 0.8, 'curve-style': 'bezier', opacity: 0.55 } },
-      { selector: 'edge.weighted', style: { width: 'data(w)', opacity: 0.6 } },
-      { selector: 'edge.type', style: { 'line-style': 'dotted' } },
-      { selector: 'edge.incidental, edge.via', style: { 'line-style': 'dashed', opacity: 0.45 } },
-      { selector: 'edge.faint', style: { opacity: 0.35, width: 1.1 } },
-      { selector: 'edge.cycle', style: { 'line-color': bad, 'target-arrow-color': bad, opacity: 0.9, width: 1.8 } },
-      { selector: 'edge.fout', style: { 'line-color': accent, 'target-arrow-color': accent, opacity: 0.8 } },
-      { selector: 'edge.fin', style: { 'line-color': ai, 'target-arrow-color': ai, opacity: 0.8 } },
-      { selector: 'edge.local', style: { 'line-color': text2, 'target-arrow-color': text2, opacity: 0.4 } },
-      { selector: '.faded', style: { opacity: 0.12 } },
-      { selector: 'node.me', style: { 'border-width': 3, 'border-color': text, 'z-index': 10 } },
-      { selector: 'node.out', style: { 'border-color': accent, 'border-width': 2.5 } },
-      { selector: 'node.in', style: { 'border-color': ai, 'border-width': 2.5 } },
-      { selector: 'edge.hl-out', style: { 'line-color': accent, 'target-arrow-color': accent, width: 2.2, opacity: 1 } },
-      { selector: 'edge.hl-in', style: { 'line-color': ai, 'target-arrow-color': ai, width: 2.2, opacity: 1 } },
       { selector: 'node[ri]', style: { 'background-image': 'data(ri)', 'background-width': 12, 'background-height': 12, 'background-position-x': '100%', 'background-position-y': 0, 'background-offset-x': -5, 'background-offset-y': 5, 'background-clip': 'none', 'background-image-containment': 'over', 'background-image-opacity': 1 } },
-      { selector: 'node.shared', style: { 'border-style': 'double', 'border-width': 3, 'background-opacity': 0.06 } },
-      { selector: 'edge.both', style: { 'source-arrow-shape': 'triangle', 'source-arrow-color': 'data(color)', 'curve-style': 'straight' } },
-      { selector: 'edge.unread', style: { 'line-style': 'dashed', 'line-dash-pattern': [5, 4] } },
-      { selector: 'node.cfn', style: { height: 'data(h)', 'text-wrap': 'wrap', 'text-max-width': 210, 'font-size': 12, 'line-height': 1.4, 'font-family': 'Geist Mono, monospace', 'border-width': 1.5 } },
+      { selector: 'node.svgcard', style: { label: '', 'corner-radius': 16, 'background-image': 'data(ri2)', 'background-width': '100%', 'background-height': '100%', 'background-position-x': 0, 'background-position-y': 0, 'background-offset-x': 0, 'background-offset-y': 0, 'background-clip': 'node', 'background-image-containment': 'inside' } },
+      { selector: 'node.bigname', style: { 'font-size': 15, 'font-weight': 600, 'line-height': 1.5, 'corner-radius': 16 } },
+      { selector: 'node.big', style: { 'font-size': 13, 'font-family': 'Geist Mono, monospace', 'font-weight': 500, 'corner-radius': 13 } },
+      { selector: 'node.shared', style: { 'border-style': 'dashed', 'border-width': 1.4, 'border-opacity': 0.8 } },
+      { selector: 'node.cfn', style: { height: 'data(h)', 'text-wrap': 'wrap', 'text-max-width': 210, 'font-size': 12, 'line-height': 1.4, 'font-family': 'Geist Mono, monospace', 'corner-radius': 14 } },
       { selector: 'node.cfn.wordy', style: { 'font-family': 'Geist, Inter, sans-serif', 'text-justification': 'left' } },
-      { selector: 'node.cfn.center', style: { 'border-width': 2.6, 'font-weight': 600, 'z-index': 8 } },
+      { selector: 'node.cfn.center', style: { 'font-size': 13, 'font-weight': 600, 'border-width': 1.6, 'border-color': sky, 'border-opacity': 0.9, 'underlay-color': sky, 'underlay-opacity': 0.2, 'underlay-padding': 10, 'z-index': 8 } },
       { selector: 'node.cfn.in2, node.cfn.out2', style: { opacity: 0.78 } },
-      { selector: 'edge.cin', style: { 'line-color': ai, 'target-arrow-color': ai, opacity: 0.75 } },
-      { selector: 'edge.cout', style: { 'line-color': accent, 'target-arrow-color': accent, opacity: 0.75 } },
-      { selector: 'node.hit', style: { 'background-color': mix(warn.startsWith('#') ? warn : '#f3b04a', 0.3), 'border-width': 3, 'border-color': warn, 'z-index': 10 } },
-      { selector: 'node.hov', style: { 'underlay-color': accent, 'underlay-opacity': 0.18, 'underlay-padding': 6, 'underlay-shape': 'round-rectangle' } },
+      { selector: 'node.cfn.tier-hard, node.cfn.hard', style: { 'border-color': warn, 'border-opacity': 0.85 } },
+      // Edges: thin, faint, under the nodes, coloured by where they start. Routes are set per edge in routeEdges().
+      { selector: 'edge', style: { width: 1.1, 'line-color': 'data(color)', 'target-arrow-color': 'data(color)', 'target-arrow-shape': 'triangle', 'arrow-scale': 0.7, 'curve-style': 'bezier', 'control-point-step-size': 36, opacity: 0.35, 'line-cap': 'round', 'source-endpoint': 'outside-to-node', 'target-endpoint': 'outside-to-node', 'source-distance-from-node': 4, 'target-distance-from-node': 4, 'z-index-compare': 'manual', 'z-index': 1, 'transition-property': 'opacity', 'transition-duration': '160ms' } },
+      { selector: 'edge.rt', style: { 'curve-style': 'round-taxi', 'taxi-direction': 'horizontal', 'taxi-radius': 14, 'taxi-turn-min-distance': 4 } },
+      { selector: 'edge.weighted', style: { width: 'data(w)', opacity: 0.4 } },
+      { selector: 'edge.type', style: { 'line-style': 'dotted' } },
+      { selector: 'edge.incidental, edge.via', style: { 'line-style': 'dashed', 'line-dash-pattern': [6, 5], opacity: 0.3 } },
+      { selector: 'edge.faint', style: { opacity: 0.2, width: 1 } },
+      { selector: 'edge.call', style: { width: 1, opacity: 0.28 } },
+      { selector: 'edge.call.cross', style: { width: 1.2, opacity: 0.4 } },
+      { selector: 'edge.cycle', style: { 'line-color': bad, 'target-arrow-color': bad, opacity: 0.75, width: 1.5 } },
+      { selector: 'edge.fout, edge.cout', style: { 'line-color': sky, 'target-arrow-color': sky, opacity: 0.6, width: 1.3 } },
+      { selector: 'edge.fin, edge.cin', style: { 'line-color': rose, 'target-arrow-color': rose, opacity: 0.6, width: 1.3 } },
+      { selector: 'edge.local', style: { 'line-color': text2, 'target-arrow-color': text2, opacity: 0.25 } },
+      { selector: 'edge.both', style: { 'source-arrow-shape': 'triangle', 'source-arrow-color': 'data(color)' } },
+      { selector: 'edge.unread', style: { 'line-style': 'dashed', 'line-dash-pattern': [5, 5] } },
+      { selector: 'edge.soft', style: { opacity: 0.15 } },
+      // Picked or hovered: lit lines, outgoing sky and incoming rose, with a moving dash (static when motion is reduced).
+      { selector: 'node.up', style: { 'border-color': rose, 'border-width': 1.6, 'border-opacity': 1, 'underlay-color': rose, 'underlay-opacity': 0.14, 'z-index': 9 } },
+      { selector: 'node.down', style: { 'border-color': sky, 'border-width': 1.6, 'border-opacity': 1, 'underlay-color': sky, 'underlay-opacity': 0.14, 'z-index': 9 } },
+      { selector: 'node.out', style: { 'border-color': sky, 'border-width': 1.6, 'border-opacity': 1 } },
+      { selector: 'node.in', style: { 'border-color': rose, 'border-width': 1.6, 'border-opacity': 1 } },
+      { selector: 'node.me', style: { 'border-width': 1.8, 'border-color': text, 'border-opacity': 0.95, 'underlay-color': sky, 'underlay-opacity': 0.24, 'underlay-padding': 9, 'z-index': 10 } },
+      { selector: 'edge.hl-out, edge.e-down, edge.h-out', style: { 'line-color': sky, 'target-arrow-color': sky, width: 2, opacity: 1, 'line-style': calm ? 'solid' : 'dashed', 'line-dash-pattern': [9, 6], 'z-index': 3 } },
+      { selector: 'edge.hl-in, edge.e-up, edge.h-in', style: { 'line-color': rose, 'target-arrow-color': rose, width: 2, opacity: 1, 'line-style': calm ? 'solid' : 'dashed', 'line-dash-pattern': [9, 6], 'z-index': 3 } },
+      { selector: 'edge.h-edge', style: { width: 2.4, opacity: 1, 'line-style': calm ? 'solid' : 'dashed', 'line-dash-pattern': [9, 6], 'z-index': 4 } },
+      { selector: '.onpath', style: { 'border-color': good, 'line-color': good, 'target-arrow-color': good, 'border-width': 2, 'border-opacity': 1, width: 2.6, opacity: 1, 'underlay-color': good, 'underlay-opacity': 0.16, 'line-style': calm ? 'solid' : 'dashed', 'line-dash-pattern': [9, 6] } },
+      { selector: 'node.found', style: { 'background-fill': 'solid', 'background-color': warn, 'background-opacity': 0.35, 'border-color': warn, 'border-width': 2, 'border-opacity': 1, 'z-index': 11 } },
+      { selector: 'node.hit', style: { 'background-fill': 'solid', 'background-color': mix(warn.startsWith('#') ? warn : '#f3b04a', 0.3), 'border-width': 2, 'border-color': warn, 'border-opacity': 1, 'z-index': 10 } },
+      { selector: 'node.hov', style: { 'underlay-color': 'data(color)', 'underlay-opacity': 0.26, 'underlay-padding': 9, 'border-opacity': 0.9 } },
+      { selector: '.faded', style: { opacity: 0.12 } },
+      { selector: '.dim', style: { opacity: 0.08 } },
+      { selector: 'edge.faded, edge.dim', style: { opacity: 0.06 } },
+      { selector: 'edge.h-out, edge.h-in, edge.h-edge, node.hnb', style: { opacity: 1 } },
     ],
-    layout: { animate: false, fit: true, padding: 40, ...layout },
+    layout: { animate: false, fit: true, padding: kind ? 50 : 40, ...layout },
   });
+  if (layout.name === 'dagre') (kind ? curveEdges(S.cy, betterAxis(S.cy, layout)) : routeEdges(S.cy, layout));
+  S.cyMax = kind ? 1.6 : 1.2; S.cyPad = kind ? 50 : 40;
+  fitMap(S.cy);
   cyEnter(S.cy, prevPos);
-  if (S.cy.zoom() > 1.2) { S.cy.zoom(1.2); S.cy.center(); }
+  // The graph is fitted again once the container has its size and the enter animation is over, unless the user has moved it.
+  { const cy = S.cy; cy.on('userzoom userpan', () => { cy._moved = true; });
+    const again = () => { if (S.cy === cy && !cy._moved && cy.container()?.clientWidth) fitMap(cy); };
+    requestAnimationFrame(again); setTimeout(again, 480); setTimeout(again, 1100); }
   S.cyFit = S.view !== 'map'; // drawn while hidden: fit it when the map is shown
   // Calls: the details beside the map follow the function in the middle.
   const ctr = graphElements.last.center;
@@ -1301,14 +1432,16 @@ function renderGraph() {
     const ev = e.originalEvent, sid = e.target.source().id(), tid = e.target.target().id();
     if (/^m\d+$/.test(sid) && /^m\d+$/.test(tid)) {
       const a = S.G.modules[+sid.slice(1)], b = S.G.modules[+tid.slice(1)], d = a.deps.find((x) => x.to === b.id);
-      return showTip(ev.clientX, ev.clientY, `${a.name} → ${b.name}`, S.G.moduleLinkNotes?.[`${a.id}>${b.id}`] || `${a.name} uses ${b.name}${d ? ` through ${plural(d.weight, 'import')}` : ''}.`, 'Click a section to see its files');
+      return showTip(ev.clientX, ev.clientY, `${a.name} → ${b.name}`, (S.G.moduleLinkNotes?.[`${a.id}>${b.id}`] || `${a.name} uses ${b.name}${d ? ` through ${plural(d.weight, 'import')}` : ''}.`) + (e.target.hasClass('both') ? `
+${b.name} also uses ${a.name}.` : ''), 'Click a section to see its files');
     }
     if (sid.includes('#') && tid.includes('#')) {
       const k = `${sid}>${tid}`, a = fnById(sid), b = fnById(tid), cn = S.G.callNotes?.[k];
       if (!cn) focusLocal(['call:' + k]);
       return showTip(ev.clientX, ev.clientY, `${shortFn(a.name)} → ${shortFn(b.name)}`, cn || `${shortFn(a.name)} ${useText(a.outUse?.[tid])}. ${firstSent(sumOf(b))}`, cn ? 'Explained by the local model' : ['running', 'checking', 'done'].includes(S.local?.status) ? 'The local model is reading this call' : 'From the code');
     }
-    const ed = S.G.edges.find((x) => x.from === sid && x.to === tid); if (!ed) return;
+    const ed = S.G.edges.find((x) => x.from === sid && x.to === tid);
+    if (!ed) { const nm = (n) => String(n.data('label') || n.id()).split('\n')[0].replace(/\s{2,}.*$/, ''); const a = e.target.source(), b = e.target.target(); return showTip(ev.clientX, ev.clientY, `${nm(a)} → ${nm(b)}`, `${nm(a)} uses ${nm(b)}.`, 'Click either end to see more'); }
     const note = S.G.linkNotes?.[`${ed.from}>${ed.to}`];
     if (!note) focusLocal(['link:' + ed.from + '>' + ed.to]);
     const said = (ed.uses || []).slice(0, 3).map((u) => `${u.from}() calls ${u.to}() and ${useText(u.how)}. ${firstSent(sumOf(fnById(`${ed.to}#${u.to}`)))}`).join('\n');
@@ -1316,26 +1449,30 @@ function renderGraph() {
     showTip(ev.clientX, ev.clientY, `${base(ed.from)} → ${base(ed.to)}`, note ? `${note}\n${what}` : what, `${ed.cycle ? 'Part of a dependency cycle · ' : ''}${note ? 'Explained by the local model' : 'Not explained yet'}`);
   });
   S.cy.on('mouseout', 'node, edge', hideTip);
-  S.cy.on('mouseover', 'node', (e) => e.target.addClass('hov'));
-  S.cy.on('mouseout', 'node', (e) => e.target.removeClass('hov'));
+  S.cy.on('mouseover', 'node', (e) => hoverLight(S.cy, e.target));
+  S.cy.on('mouseout', 'node', () => hoverLight(S.cy, null));
+  S.cy.on('mouseover', 'edge', (e) => { e.target.addClass('h-edge'); kickDash(S.cy); });
+  S.cy.on('mouseout', 'edge', (e) => e.target.removeClass('h-edge'));
   { const mp = $('#map'); let raf = 0; const sync = () => { raf = 0; const p = S.cy.pan(); mp.style.setProperty('--px', p.x * 0.3 + 'px'); mp.style.setProperty('--py', p.y * 0.3 + 'px'); }; S.cy.on('pan', () => { if (!raf) raf = requestAnimationFrame(sync); }); sync(); }
   S.cy.on('tap', 'edge', (e) => { const ed = S.G.edges.find((x) => x.from === e.target.source().id() && x.to === e.target.target().id()); if (ed) showLink(ed); });
   renderLegend();
   highlightGraph();
 }
+
 function renderLegend() {
   const L = $('#legend');
   // The key says what colour, shape and line mean on this view, in plain words.
   const sw = (c, dash, fill = 0.25) => `<i style="background:${dash ? 'none' : mix(c, fill)};border:1.5px ${dash ? 'dashed' : 'solid'} ${c}"></i>`;
   const line = (c) => `<i style="height:0;border-top:2px solid ${c};border-radius:0"></i>`;
-  const sel = `<span>${line(css('--accent'))}What the picked item uses</span><span>${line(css('--ai'))}What uses the picked item</span>`;
+  const sel = `<span>${line(css('--accent'))}Sky: what the picked item uses</span><span>${line(roseC())}Rose: what uses the picked item</span>`;
   const ring = `<span><i style="width:10px;height:10px;border-radius:50%;border:1.3px solid ${css('--good')};background:conic-gradient(${css('--good')} 60%, transparent 0)"></i>Ring: how much a model has read</span><span>${line('#8b93a2').replace('solid', 'dashed')}Dashed: not explained yet</span>`;
-  if (S.mode === 'modules') { L.innerHTML = `${S.G.areas?.length > 1 ? `<span>${sw('#8b93a2', false, 0.05)}Big box: an area of the program</span>` : ''}<span>${sw(modColor(0))}Box: a section, files that work together</span><span>${line('#8b93a2')}Arrow: uses. Thicker means more links</span>${ring}<span>Click a box to step inside</span>`; return; }
-  if (S.mode === 'calls') { L.innerHTML = `<span>${line(css('--ai'))}Calls into the picked function</span><span>${line(css('--accent'))}Calls it makes</span><span>${sw(css('--warn'))}Amber: worth studying</span>${ring}<span>Click a function to centre on it, double click to read it</span>`; return; }
-  if (S.mode === 'functions') { L.innerHTML = `<span>${sw('#8b93a2', false, 0.05)}Box: a file</span><span>${line(css('--accent'))}Calls out of this file</span><span>${line(css('--ai'))}Calls into this file</span><span>Pick another file to move the centre</span>`; return; }
-  L.innerHTML = `<span>${sw(modColor(0))}Colour: the section a file belongs to</span><span>${sw('#8b93a2', true)}${S.split ? 'A helper that could live anywhere' : 'Dashed: linked only through a movable helper'}</span><span>${sw(css('--bad'))}Red: in a cycle or broken</span><span>${sw(css('--warn'))}Amber: complex and widely used</span><span>Bold border: where the program starts</span>${sel}`;
+  if (S.mode === 'modules') { L.innerHTML = `${S.G.areas?.length > 1 ? `<span>${sw('#8b93a2', false, 0.05)}Big box: an area of the program</span>` : ''}<span>${sw(modColor(0))}Card: a section, files that work together</span><span>${line('#8b93a2')}Faint line: uses. Hover to light it up</span>${sel}${ring}<span>Click a card to step inside</span>`; return; }
+  if (S.mode === 'calls') { L.innerHTML = `<span>${line(roseC())}Rose: calls into the picked function</span><span>${line(css('--accent'))}Sky: calls it makes</span><span>${sw(css('--warn'))}Amber: worth studying</span>${ring}<span>Click a function to centre on it, double click to read it</span>`; return; }
+  if (S.mode === 'functions') { L.innerHTML = `<span>${sw('#8b93a2', false, 0.05)}Box: a file</span><span>${line(css('--accent'))}Sky: calls out of this file</span><span>${line(roseC())}Rose: calls into this file</span><span>Pick another file to move the centre</span>`; return; }
+  L.innerHTML = `<span>${sw(modColor(0))}Colour: the section a file belongs to</span><span>${sw('#8b93a2', true)}${S.split ? 'A helper that could live anywhere' : 'Dashed: linked only through a movable helper'}</span><span>${sw(css('--bad'))}Red: in a cycle or broken</span><span>${sw(css('--warn'))}Amber: complex and widely used</span><span>${sw(css('--good'), false, 0.1)}Lime ring: where the program starts</span>${sel}`;
 }
-function highlightGraph() {
+function highlightGraph() { highlightGraph0(); kickDash(S.cy); }
+function highlightGraph0() {
   const cy = S.cy; if (!cy) return;
   cy.elements().removeClass('faded out in hit hl-out hl-in up down e-up e-down onpath');
   if (S.mode !== 'functions') cy.nodes().removeClass('me');
@@ -2251,7 +2388,7 @@ function renderFlow() {
     const simple = kids.length - shown.length;
     const loop = path.includes(id);
     const open = !loop && S.flowOpen.has(id + '@' + depth) || (depth === 0);
-    const head = `<div class="fl-row" style="--d:${depth}"><button class="fl-tog ${shown.length && !loop ? '' : 'leaf'}" data-flow-tog="${esc(id + '@' + depth)}">${shown.length && !loop ? (open ? '▾' : '▸') : '·'}</button>
+    const head = `<div class="fl-row" style="--d:${depth};--c:${modColor(S.G.files[p].module)}"><button class="fl-tog ${shown.length && !loop ? '' : 'leaf'}" data-flow-tog="${esc(id + '@' + depth)}">${shown.length && !loop ? (open ? '▾' : '▸') : '·'}</button>
       <span class="fl-main" data-goto="${esc(id)}"><span class="fl-name mono">${esc(fn.name)}</span><span class="fl-file" style="color:${modColor(S.G.files[p].module)}">${esc(base(p))}</span>${how ? `<span class="fl-how">${esc(useText(how))}</span>` : ''}${loop ? '<span class="fl-how">back to an earlier step</span>' : ''}
       <span class="fl-sum">${esc(firstSent(sumOf(fn)))}</span></span>${simple ? `<span class="fl-simple">+${simple} simple</span>` : ''}</div>`;
     if (!open || loop || depth > 7) return head;

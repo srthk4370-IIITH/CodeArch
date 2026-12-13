@@ -60,7 +60,7 @@ renderLegend = function () {
   if (S.mode !== 'allfns') return _legend();
   const sw = (c, extra = '') => `<i style="background:${mix(c, 0.2)};border:1.5px ${extra || 'solid'} ${c}"></i>`;
   const line = (c) => `<i style="height:0;border-top:2px solid ${c};border-radius:0"></i>`;
-  $('#legend').innerHTML = `<span>Boxes: sections, then files. Inside: functions</span><span>${sw(css('--warn'))}Amber: worth studying</span><span>${sw(css('--good'))}Green border: where a run starts</span><span>${line(css('--ai'))}Who calls the picked function</span><span>${line(css('--accent'))}What it calls</span><span>Shift click a second function to trace the calls between them</span><span>Double click a section to show it alone</span>`;
+  $('#legend').innerHTML = `<span>Boxes: sections, then files. Inside: functions</span><span>${sw(css('--warn'))}Amber: worth studying</span><span>${sw(css('--good'))}Green border: where a run starts</span><span>${line(css('--in'))}Who calls the picked function</span><span>${line(css('--accent'))}What it calls</span><span>Shift click a second function to trace the calls between them</span><span>Double click a section to show it alone</span>`;
 };
 const _crumbs = renderCrumbs;
 renderCrumbs = function () {
