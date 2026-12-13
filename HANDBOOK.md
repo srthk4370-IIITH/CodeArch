@@ -589,9 +589,9 @@ Done:
 - Ring: hover only on names, dots, bands, or link hit paths; one-time hint.
 - Links and Calls: searchable multi-select dropdown (files or functions by section), saved per repo.
 - Start at home: the root shows home; a CLI repo is suggested first, opening is the user's choice.
-- Settings sheet (, ): cloud key (masked, test, remove), models, budget, local model and embeddings, local-only mode, theme, reduce motion, data clearing; saved in ~/.codearch/settings.json, never .env.
+- Settings sheet (`src/settings.js`, `web/settings.js`): cloud key (masked, test, remove), models, budget, local model and embeddings, local-only mode, theme, reduce motion, data clearing; saved in ~/.codearch/settings.json, never .env.
 - Guide: 1320px layout, at-a-glance card, chapter rows with tags, reading time, state.
-- Local model pace ( quiet default): half the cores, one call at a time, 5m keep-alive, background read pauses when the app is not open.
+- Local model pace (`CODEARCH_LOCAL_PACE`, quiet by default): half the cores, one call at a time, 5m keep-alive, background read pauses when the app is not open.
 - Tests: own temp home per run, per-suite and whole-run watchdog, safe when runs overlap.
 - Distribution: package.json files/engines/repo links, install/install.ps1 and install.sh, README, CHANGELOG, site/ landing page.
 Not done: deep leak and frame-cost audit of each page was stopped before finishing; LICENSE file pending the user's choice.
