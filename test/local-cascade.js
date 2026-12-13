@@ -59,7 +59,7 @@ module.exports = async function cascadeTests(check) {
   check('cascade: no second local read for functions the cloud covers', () => assert(!F('floor').howLocal && job.stats.deepenSkipped >= 1));
 
   // Content keys: a changed callee summary does not ask again; the old prompt key still hits.
-  const keys = Object.keys(JSON.parse(fs.readFileSync(path.join(cacheDir, 'local-summaries.json'), 'utf8')));
+  const keys = require('../src/sums').summariesOf(cacheDir).keys('local');
   check('cascade: summaries cached under content keys', () => assert(keys.length >= 3));
   const n0 = asked.length;
   const g2 = mkGraph();
@@ -93,10 +93,10 @@ module.exports = async function cascadeTests(check) {
     const ge = mkGraph(); const Ge = ge.files['m.js'].functions.find((x) => x.name === 'floor');
     const code = src.split(String.fromCharCode(10)).slice(5, 8).map((l) => l.replace(/\s+$/, '')).filter(Boolean).join(String.fromCharCode(10));
     const dir2 = fs.mkdtempSync(path.join(os.tmpdir(), 'ca-cas-cloud-'));
-    fs.writeFileSync(path.join(dir2, 'cloud-summaries.json'), JSON.stringify({ [oldKey('fast-model', code, '', 'hard')]: { purpose: 'Saved earlier under the old key.', how: '' } }));
+    require('../src/sums').cloudCache(dir2)[oldKey('fast-model', code, '', 'hard')] = { purpose: 'Saved earlier under the old key.', how: '' };
     const b2 = sent;
     await cloud.summarizeHard({ root, graph: ge, cacheDir: dir2, ids: ['m.js#floor'] });
-    check('cloud: an old format cache key is still read and moved', () => assert(sent === b2 && Ge.llm === 'Saved earlier under the old key.' && Object.keys(JSON.parse(fs.readFileSync(path.join(dir2, 'cloud-summaries.json'), 'utf8'))).length === 2));
+    check('cloud: an old format cache key is still read and moved', () => assert(sent === b2 && Ge.llm === 'Saved earlier under the old key.' && require('../src/sums').summariesOf(dir2).keys('cloud').length === 2));
   } finally { Object.assign(providers, real); }
   fs.rmSync(root, { recursive: true, force: true }); fs.rmSync(cacheDir, { recursive: true, force: true });
 };

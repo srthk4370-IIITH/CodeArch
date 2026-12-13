@@ -34,6 +34,7 @@ function apply(d = read()) {
   set(LOCAL_ENV.url, l.url); set(LOCAL_ENV.model, l.model); set(LOCAL_ENV.device, l.device === 'cpu' ? 'cpu' : '');
   if (d.setupDone) process.env.CODEARCH_SETUP_DONE = '1';
   if ('off' in l) { if (l.off) process.env.CODEARCH_LOCAL = '0'; else delete process.env.CODEARCH_LOCAL; }
+  if (l.sweep === 'all') process.env.CODEARCH_LOCAL_SWEEP = 'all'; else if ('sweep' in l) delete process.env.CODEARCH_LOCAL_SWEEP;
   if ('background' in l) { if (l.background === false) process.env.CODEARCH_LOCAL_BACKGROUND = 'off'; else delete process.env.CODEARCH_LOCAL_BACKGROUND; }
   if (['cpu', 'ask', 'skip', 'gpu'].includes(l.gpuBusy)) process.env.CODEARCH_GPU_BUSY = l.gpuBusy;
 }
@@ -65,6 +66,7 @@ function update(patch = {}) {
     if ('model' in q) { l.model = clean(q.model) || undefined; if (!l.model) delete process.env.CODEARCH_LOCAL_MODEL; }
     if ('off' in q) l.off = !!q.off;
     if ('background' in q) l.background = !!q.background;
+    if ('sweep' in q) l.sweep = q.sweep === 'all' ? 'all' : 'top';
     if ('device' in q) l.device = q.device === 'cpu' ? 'cpu' : 'auto';
     if ('gpuBusy' in q && ['cpu', 'ask', 'skip', 'gpu'].includes(q.gpuBusy)) l.gpuBusy = q.gpuBusy;
     d.local = l;

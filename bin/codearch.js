@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // codearch [github-url | owner/repo | path] [--port N] [--no-open] [--json out.json] [--setup]
-// The first run opens the setup window for preferences; every later run opens the app.
+// First-time setup (models, keys, editor) is a card on the home screen. --setup opens the old Python window instead.
 const fs = require('fs');
 const path = require('path');
 const { spawn } = require('child_process');
@@ -23,12 +23,17 @@ const args = process.argv.slice(2);
 const flag = (name) => { const i = args.indexOf(name); return i >= 0 ? args.splice(i, 2)[1] : null; };
 const port = Number(flag('--port') || 4317);
 const jsonOut = flag('--json');
+// --diff [base]: open with the change since that branch explained (default: the repository's main branch).
+const diffAt = args.indexOf('--diff');
+let diffBase = null;
+if (diffAt >= 0) { const nx = args[diffAt + 1]; diffBase = nx && !nx.startsWith('-') && !/^[a-z]:|[\/]/i.test(nx) ? nx : 'auto'; args.splice(diffAt, diffBase === 'auto' ? 1 : 2); } // a word after it is the base branch; a path is the repository
+const diffQ = diffBase ? `&diff=${encodeURIComponent(diffBase)}` : '';
 const noOpen = args.includes('--no-open') && args.splice(args.indexOf('--no-open'), 1);
 const forceSetup = args.includes('--setup') && args.splice(args.indexOf('--setup'), 1);
 const target = args[0] || null; // no argument: home screen in the browser
 
 if (target === '-h' || target === '--help') {
-  console.log('Usage: codearch [github-url | owner/repo | path] [--port 4317] [--no-open] [--json graph.json] [--setup]');
+  console.log('Usage: codearch [github-url | owner/repo | path] [--port 4317] [--no-open] [--json graph.json] [--diff main] [--setup]');
   process.exit(0);
 }
 
@@ -59,13 +64,13 @@ async function reuse() {
     if (!('phase' in s)) return false;
     await post('/api/setup/reload', {});
     console.log(`CodeArch is already running\n  ${base}`);
-    open(target ? `${base}/?repo=${encodeURIComponent(target)}` : base + '/?home=1');
+    open(target ? `${base}/?repo=${encodeURIComponent(target)}${diffQ}` : base + '/?home=1');
     return true;
   } catch { return false; }
 }
 
 (async () => {
-  if (!jsonOut && (forceSetup || (process.env.CODEARCH_PREFS !== '1' && !noOpen))) { // scripted runs (--no-open) never stop for setup
+  if (!jsonOut && forceSetup) { // first-time setup now lives on the home screen in the browser; --setup still opens the old window // scripted runs (--no-open) never stop for setup
     if (runSetup() === 'closed') { console.log('Setup closed before finishing. Run codearch again to continue.'); process.exit(0); }
   }
   if (!jsonOut && await reuse()) process.exit(0);
@@ -92,7 +97,7 @@ async function reuse() {
     const { url } = await startServer({ port, suggest: root || null }); // home opens first; the repository is offered there
     console.log(`CodeArch  ${root || 'home'}\n  ${url}`);
     if (!require('../src/providers').available()) console.log('  AI off: open Settings in the app to add a key');
-    open(root ? `${url}/?repo=${encodeURIComponent(root)}` : url);
+    open(root ? `${url}/?repo=${encodeURIComponent(root)}${diffQ}` : url);
   } catch (e) {
     console.error(e.code === 'EADDRINUSE' ? `Port ${port} busy. Use --port.` : e);
     process.exit(1);

@@ -124,7 +124,12 @@ async function fastModel(p = current()) {
 }
 
 // One request, no tools: returns { text, usage } with usage as { input, output, cached }.
-async function complete({ system, user, maxTokens = 4000, model = null, effort = 'none' }) {
+// Every cloud request is measured (src/telemetry.js).
+async function complete(opts) {
+  const t = require('./telemetry').start({ kind: opts.kind || 'cloud', tier: 'cloud', model: opts.model || undefined });
+  try { const r = await completeRaw(opts); t.end({ inTok: r.usage?.input, outTok: r.usage?.output, cachedTok: r.usage?.cached || undefined, ok: true }); return r; } catch (e) { t.end({ ok: false }); throw e; }
+}
+async function completeRaw({ system, user, maxTokens = 4000, model = null, effort = 'none' }) {
   const p = current();
   const m = model || (await resolveModel(p));
   if (p === 'openai') {
@@ -150,7 +155,7 @@ function track(u, model = '') {
   add(usage.session);
   try {
     const fs = require('fs'), path = require('path'), os = require('os');
-    const file = path.join(os.homedir(), '.codearch', 'usage.json');
+    const file = path.join(process.env.CODEARCH_HOME || path.join(os.homedir(), '.codearch'), 'usage.json');
     let d = {}; try { d = JSON.parse(fs.readFileSync(file, 'utf8')); } catch {}
     const day = new Date().toISOString().slice(0, 10);
     const t = (d[day] ||= { input: 0, output: 0, cached: 0, calls: 0, models: {} });

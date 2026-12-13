@@ -374,7 +374,17 @@ async function buildKnowledge({ root, graph, outFile, cacheDir, dataDir, onText 
 // Q&A context in two parts. The system prompt is stable (instructions, docs, explanation, a map of
 // the modules) so the provider caches it across questions; a tiny repo's whole skeleton fits there
 // too. What a question needs goes with the question (askContext): the files it is about.
+// The same text is reused for ten minutes (summaries landing meanwhile do not change it): an identical
+// prefix is what lets the provider serve it from its cache (Anthropic cache_control, OpenAI automatic).
+const sysMemo = new WeakMap();
 function askSystem(graph, knowledge, root) {
+  const sig = (knowledge || '').length + ':' + (root || ''), m = sysMemo.get(graph);
+  if (m && m.sig === sig && Date.now() - m.at < 600000) return m.blocks;
+  const blocks = buildAskSystem(graph, knowledge, root).map((b, i, a) => (i === a.length - 1 ? { ...b, cache_control: { type: 'ephemeral' } } : b));
+  sysMemo.set(graph, { sig, at: Date.now(), blocks });
+  return blocks;
+}
+function buildAskSystem(graph, knowledge, root) {
   const sk = skeleton(graph);
   const map = graph.modules.map((m) => `${m.name} (${m.files.length} files in ${m.dir}): ${m.llm || m.summary || ''}\n  ${m.files.join(', ')}`).join('\n');
   const ctx = sk.length < 16000 ? `<skeleton>\n${sk}\n</skeleton>`

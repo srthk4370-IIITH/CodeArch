@@ -27,7 +27,8 @@ async function pickModel(target) {
   return ids[0] || null;
 }
 
-async function embed(target, model, texts, signal) {
+const embed = (target, model, texts, signal) => require('./telemetry').wrap({ kind: 'embed', tier: 'local', model, items: texts.length }, () => embedRaw(target, model, texts, signal));
+async function embedRaw(target, model, texts, signal) {
   if (target.kind === 'ollama') {
     const r = await fetch(`${target.url}/api/embed`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ model, input: texts, truncate: true }), signal });
     if (!r.ok) throw new Error(`embedding failed: ${r.status}`);
@@ -38,8 +39,7 @@ async function embed(target, model, texts, signal) {
   return (await r.json()).data.map((d) => d.embedding);
 }
 const unit = (v) => { let n = 0; for (const x of v) n += x * x; n = Math.sqrt(n) || 1; return Float32Array.from(v, (x) => x / n); };
-const pack = (v) => Buffer.from(v.buffer).toString('base64');
-const unpack = (s) => new Float32Array(new Uint8Array(Buffer.from(s, 'base64')).buffer);
+const { packVec: pack, unpackVec: unpack } = require('./pack'); // int8 with a scale per vector; old float32 text is still read
 
 class MeaningIndex {
   constructor({ graph, cacheDir, target }) { this.graph = graph; this.cacheDir = cacheDir; this.target = target; this.items = new Map(); this.model = null; this.building = null; this.store = null; }

@@ -89,7 +89,7 @@ async function boot() {
     } catch { $('#loadTitle').textContent = 'Waiting for the server'; }
     await new Promise((r) => setTimeout(r, 300));
   }
-  S.G = await (await fetch('/api/graph')).json();
+  { const gr = await fetch('/api/graph?lean=1'); S.lean = gr.headers.get('x-lean') === '1'; S.G = await gr.json(); } // per function details (behavior, doc, tierWhy) come with each file: ensureDetail
   try { sessionStorage.setItem('ca-in', '1'); } catch {}
   await hydrateProgress();
   S.knowledge = (await (await fetch('/api/knowledge')).json()).text || '';
@@ -102,7 +102,7 @@ async function boot() {
   loadLearned().then(() => { if (S.view === 'lessons') renderLearn(); });
   fetch('/api/kb').then((r) => r.json()).then((k) => { S.kb = k; }).catch(() => {});
   if (window.btDone) await window.btDone(); else $('#loading').remove();
-  if (S.firstRun) openSettings(true);
+  if (typeof cxFromCli === 'function') cxFromCli();
   pollLocal();
   applyHash();
   loadReadme();
@@ -310,7 +310,7 @@ async function showHome(error, suggest) {
     const isSug = r === sug;
     return `<div class="recent${isSug ? ' sug' : ''}" data-target="${esc(r.url || r.root)}" role="button" tabindex="0"><div class="rc-top"><span class="rc-kind">${isSug ? '<span class="sug-tag">Suggested</span>' : r.url ? 'GitHub' : 'Folder'}</span><button class="r-x" data-forget="${esc(r.root)}" title="Remove from recent">×</button></div><b>${esc(r.name)}</b><span class="rc-path">${esc(host(r))}</span><div class="rc-foot"><span>${isSug ? 'Open ' + esc(r.name) : r.opened ? ago(r.opened) : ''}</span>${n ? `<span class="rc-prog"><i style="width:${Math.min(100, Math.round(100 * n / 7))}%"></i></span>` : ''}</div></div>`; }).join('')}</div>` : '';
   if (typeof renderModels === 'function') renderModels();
-  if (S.firstRun) openSettings(true);
+  if (S.firstRun && typeof frShow === 'function') frShow();
   if (sug && !$('#homeInput').value) $('#homeInput').value = suggest;
   $('#homeInput').focus();
 }
@@ -818,6 +818,7 @@ function select(path, { fn = null } = {}) {
   if (S.sel !== path || S.fnSel !== fn) S.openConcept = null;
   S.sel = path; S.fnSel = fn; S.modSel = null; S.traceInfo = null; S.conceptSel = null;
   focusLocal(fn ? [`${path}#${fn}`] : fileFnIds(path));
+  ensureDetail(path).then((got) => { if (got && S.sel === path && !S.detailPainted?.has(path)) { (S.detailPainted ||= new Set()).add(path); renderDetails(); } });
   setHash(fn ? { f: path, fn } : { f: path });
   showInsp('details'); setPanel(true);
   if (S.view === 'code') renderOutline();
@@ -1618,6 +1619,22 @@ $('#tabs').addEventListener('click', (e) => {
   } else S.activeTab = t.dataset.id;
   renderCodeView();
 });
+// The graph arrives without the heavy per function fields; a file's are fetched once, when it is opened or selected.
+async function ensureDetail(path) {
+  if (!S.lean || !S.G.files[path]) return false;
+  (S.detailSeen ||= new Map());
+  if (S.detailSeen.has(path)) return S.detailSeen.get(path);
+  const p = (async () => {
+    try {
+      const d = await (await fetch('/api/file?detail=1&path=' + encodeURIComponent(path))).json();
+      const fns = S.G.files[path].functions;
+      (d.functions || []).forEach((x, i) => { if (fns[i]) for (const [k, v] of Object.entries(x)) if (v !== undefined && v !== null && !(k === 'tierWhy' && fns[i].tierWhy?.length)) fns[i][k] = v; });
+      return true;
+    } catch { S.detailSeen.delete(path); return false; }
+  })();
+  S.detailSeen.set(path, p);
+  return p;
+}
 async function fileText(path) {
   if (!S.fileCache.has(path)) { const r = await (await fetch('/api/file?path=' + encodeURIComponent(path))).json(); S.fileCache.set(path, r.text ?? r.error ?? ''); }
   return S.fileCache.get(path);
@@ -1661,7 +1678,7 @@ async function renderCode(path) {
   $('#codeHead').innerHTML = f ? fileBrief(f) : '';
   const body = $('#codeBody'); body.className = 'scroll';
   if (!S.fileCache.has(path)) body.innerHTML = '<div class="empty">Loading</div>';
-  const text = await fileText(path);
+  const [text] = await Promise.all([fileText(path), ensureDetail(path)]);
   if (S.activeTab !== path) return;
   const lines = highlight(text, path);
   const raw = text.split('\n');
@@ -2025,7 +2042,7 @@ async function ask(again = null) {
   // Where the answer came from: a saved answer (free) or which model wrote it.
   if (meta?.local) box.append(h(`<div class="ans-meta">Answered from the code map, no AI used. <button class="link-btn inline" data-again="${esc(q)}">Ask the AI instead</button></div>`));
   else if (meta?.cached) box.append(h(`<div class="ans-meta">Saved answer from ${esc(ago(meta.at))}, no tokens spent. <button class="link-btn inline" data-again="${esc(q)}">Ask again</button></div>`));
-  else if (meta?.model && text) box.append(h(`<div class="ans-meta">${esc(meta.route === 'fast' ? `Short question: answered by ${meta.model}` : `Answered by ${meta.model}`)}</div>`));
+  else if (meta?.model && text) box.append(h(`<div class="ans-meta">${esc(meta.tier === 'local' ? `Answered on this computer by ${meta.model}` : meta.route === 'fast' ? `Short question: answered by ${meta.model}` : `Answered by ${meta.model}`)}${meta.tier === 'local' && meta.deeper ? ` <button class="link-btn inline" data-again="${esc(q)}">Go deeper</button> with the cloud model` : ''}</div>`));
   // What the answer points at becomes something to look at: its files on the map, the first one in the editor.
   const named = [...new Set([...text.matchAll(/`([^`]+)`/g)].map((m) => m[1].replace(/:\d+(-\d+)?$/, '')).filter((p) => S.G.files[p]))];
   if (named.length) box.append(h(`<div class="ans-acts"><button class="btn" data-ans-map="${esc(named.join('|'))}">Show ${plural(named.length, 'file')} on the map</button><button class="btn" data-open="${esc(named[0])}">Open ${esc(base(named[0]))}</button></div>`));

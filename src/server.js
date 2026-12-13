@@ -88,12 +88,22 @@ const setupInfo = () => ({
 });
 
 
+// What is stored: for the open repository the bytes saved with it (.codearch) and its rebuildable cache, plus the whole cache.
+let storageRoot = null;
+function storageView() {
+  try {
+    const all = store.cacheList(), total = all.reduce((a, x) => a + x.bytes, 0);
+    const r = storageRoot ? store.sizes(storageRoot) : null;
+    return { repo: r ? { name: path.basename(storageRoot), saved: r.saved, cache: r.cache, dir: r.dir } : null, cacheTotal: total, projects: all.length, telemetry: require('./telemetry').bytes(), home: repo.HOME };
+  } catch { return null; }
+}
+
 // Settings as the browser sees them, plus where things are kept.
 function settingsView() {
   const v = settings.view();
   const c = local.config();
-  return { ...v, version: require('../package.json').version, home: repo.HOME, setupDone: setupInfo().done,
-    local: { url: c.url, model: c.model, off: c.off, background: process.env.CODEARCH_LOCAL_BACKGROUND !== 'off', device: process.env.CODEARCH_LOCAL_DEVICE === 'cpu' ? 'cpu' : 'auto', gpuBusy: process.env.CODEARCH_GPU_BUSY || 'cpu' },
+  return { ...v, storage: storageView(), version: require('../package.json').version, home: repo.HOME, setupDone: setupInfo().done,
+    local: { url: c.url, model: c.model, off: c.off, background: process.env.CODEARCH_LOCAL_BACKGROUND !== 'off', sweep: process.env.CODEARCH_LOCAL_SWEEP === 'all' ? 'all' : 'top', device: process.env.CODEARCH_LOCAL_DEVICE === 'cpu' ? 'cpu' : 'auto', gpuBusy: process.env.CODEARCH_GPU_BUSY || 'cpu' },
     providers: Object.fromEntries(Object.entries(providers.PROVIDERS).map(([k, x]) => [k, x.name])), active: providers.current() };
 }
 
@@ -113,21 +123,9 @@ async function ollamaInfo() {
   return out;
 }
 
-// Deletes what CodeArch saved about one repository: the cache folder and its .codearch notes.
-// Returns how many files were removed. The repository's own files are never touched.
-function clearRepoData(root) {
-  let n = 0;
-  const rm = (d) => {
-    if (!fs.existsSync(d)) return;
-    const count = (x) => { for (const f of fs.readdirSync(x, { withFileTypes: true })) f.isDirectory() ? count(path.join(x, f.name)) : n++; };
-    try { count(d); } catch {}
-    fs.rmSync(d, { recursive: true, force: true });
-  };
-  rm(path.join(repo.HOME, 'projects', `${path.basename(root)}-${require('crypto').createHash('sha1').update(root).digest('hex').slice(0, 8)}`));
-  const dot = path.join(root, '.codearch');
-  if (fs.existsSync(path.join(dot, 'manifest.json'))) rm(dot); // only a folder CodeArch made
-  return n;
-}
+// Deletes what CodeArch saved about one repository (what: 'repo' both, 'cache', 'saved', 'answers').
+// Returns { files, bytes } removed. The repository's own files are never touched.
+function clearRepoData(root, what = 'repo') { return store.clear(root, what); }
 
 function startServer({ root: initialRoot = null, port, suggest = null }) {
   require('./settings').apply(); // choices saved in the Settings sheet
@@ -140,11 +138,18 @@ function startServer({ root: initialRoot = null, port, suggest = null }) {
   // Local model pass: runs after analysis, one per repo; the UI picks up summaries as they land.
   async function startLocal(s) {
     s.local?.abort.abort();
-    const L = s.local = { status: 'checking', model: null, reason: null, error: null, done: 0, total: 0, seq: 0, updates: [], abort: new AbortController() };
+    const L = s.local = { t0: Date.now(), status: 'checking', model: null, reason: null, error: null, done: 0, total: 0, seq: 0, updates: [], abort: new AbortController() };
     const dir = root, cache = dataDir;
+    ragFor(s).refreshAsync().catch(() => {}); // keyword search over the code is ready now, before any model
+    setImmediate(() => precompute(s)); // and the first questions have their answers
+    // Let the loading scene finish before Ollama loads the model: both compete for the same GPU and RAM, and a
+    // model load in the first seconds stalls the browser. CODEARCH_LOCAL_DELAY_MS=0 starts at once.
+    { const ms = Number(process.env.CODEARCH_LOCAL_DELAY_MS ?? 6000); if (ms > 0) await new Promise((r) => setTimeout(r, ms)); if (s !== state || L !== s.local) return; }
     { const c = local.config(); await ollama.ensure(c.url, { enabled: !c.off }); }
     const target = await local.detect();
     if (s !== state || L !== s.local) return;
+    // Code vectors need only the embedding model, not the summary job: they start now (BM25 is already there).
+    if (target.url && target.kind && target.models?.length) { s.embedTarget = target; startRag(s); }
     if (!target.ok) { L.status = 'off'; L.reason = target.reason; return; }
     if (target.kind === 'ollama') {
       ollama.use(target.url, target.model);
@@ -174,14 +179,14 @@ function startServer({ root: initialRoot = null, port, suggest = null }) {
       } catch { return null; }
     };
     L.job = local.startJob({ root: dir, graph: s.graph, cacheDir: cache, target, signal: L.abort.signal, cloudIds,
-      onUpdate: (kind, id, v) => { const u = { seq: ++L.seq, kind, id, ...(typeof v === 'string' ? { text: v } : v) }; L.updates.push(u); s.applied?.record(s.graph, u); },
+      onUpdate: (kind, id, v) => { const u = { seq: ++L.seq, kind, id, ...(typeof v === 'string' ? { text: v } : v) }; L.updates.push(u); s.applied?.record(s.graph, u); if (kind === 'fn' || kind === 'file') s.rag?.touch(); },
       onProgress: (d, n) => { L.done = d; L.total = n; L.device = target.device; L.speed = target.speed; L.model = target.model; L.background = target.background; } });
     // Changed code is read first.
     const ch = s.graph.changes;
     if (ch) L.job.focus([...ch.fns.changed, ...ch.fns.added].slice(0, 200));
     try {
       await L.job.done;
-      if (!L.abort.signal.aborted) { L.status = 'done'; ai.invalidate(s.graph); meaningFor(s, target).build(L.abort.signal).catch(() => {}); ragFor(s).build(L.abort.signal).catch(() => {}); }
+      if (!L.abort.signal.aborted) { L.status = 'done'; ai.invalidate(s.graph); ragFor(s).touch(500); precompute(s); }
     } catch (e) { if (!L.abort.signal.aborted) { L.status = 'error'; L.error = String(e.message || e); } }
     finally { clearInterval(watch); }
   }
@@ -194,8 +199,23 @@ function startServer({ root: initialRoot = null, port, suggest = null }) {
 
   // Code retrieval (BM25 plus embeddings when a model is installed), kept in the repository's data dir.
   function ragFor(s) {
-    if (!s.rag) s.rag = new (require('./rag').RagIndex)({ graph: s.graph, root: rootAbs, dataDir, getTarget: () => (s.local?.target?.ok ? s.local.target : null) });
+    if (!s.rag) s.rag = new (require('./rag').RagIndex)({ graph: s.graph, root: rootAbs, dataDir: cacheDir, getTarget: () => (s.local?.target?.ok ? s.local.target : s.embedTarget || null) });
     return s.rag;
+  }
+  // Answers to the first questions everyone asks, written from the map (src/precomputed.js) into the answer cache.
+  function precompute(s) {
+    if (s !== state || !s.graph) return;
+    try {
+      const qc = new (require('./qcache').QCache)({ file: path.join(dataDir, 'answers.json'), graph: s.graph, root: rootAbs });
+      require('./precomputed').precompute({ graph: s.graph, root: rootAbs, qcache: qc });
+    } catch {}
+  }
+  // Starts the background vector pass once per repository (it waits while the local model has asked-for work).
+  function startRag(s) {
+    const r = ragFor(s);
+    if (r.live) return;
+    r.yieldWhile = () => (s.local?.target?.queued || 0) > 0 && (s.local.target.now?.size || 0) > 0;
+    r.start((s.ragAbort = new AbortController()).signal).catch(() => {});
   }
 
   // A busy GPU (another program holds it): follow CODEARCH_GPU_BUSY, or ask in the app and wait.
@@ -221,10 +241,10 @@ function startServer({ root: initialRoot = null, port, suggest = null }) {
 
   // Summaries written in earlier sessions go back onto the graph for unchanged functions.
   function restore(s, dir) {
-    s.applied = new Applied(path.join(store.dirFor(dir), 'applied.json'), dir);
+    s.applied = new Applied(store.dirFor(dir), dir);
     try { s.restored = s.applied.apply(s.graph); } catch { s.restored = 0; }
     // What changed since the last visit (files, functions, libraries, commits).
-    try { s.graph.changes = require('./visits').track(store.dirFor(dir), s.graph, dir); } catch { s.graph.changes = null; }
+    if (!('changes' in s.graph)) try { s.graph.changes = require('./visits').track(repo.cacheDirFor(dir), s.graph, dir); } catch { s.graph.changes = null; } // a fresh analysis comes with it from the worker
     // A concept scan the cloud model made earlier for this same code comes back for free.
     require('./cloud').scanConcepts({ graph: s.graph, cacheDir: store.dirFor(dir), onlyCached: true }).then((r) => { if (r) applyScan(s.graph, r); }).catch(() => {});
     require('./cloud').describeLibs({ graph: s.graph, cacheDir: store.dirFor(dir), onlyCached: true }).then((r) => { if (r) applyLibs(s.graph, r); }).catch(() => {});
@@ -233,6 +253,7 @@ function startServer({ root: initialRoot = null, port, suggest = null }) {
   }
   // What the AI said about each library: its lines on the library, and the ideas it names join Lessons.
   function applyLibs(graph, r) {
+    state.gver = (state.gver || 0) + 1;
     const { addFound } = require('./concepts');
     const entries = {};
     for (const [id, v] of Object.entries(r.libs || {})) {
@@ -247,6 +268,7 @@ function startServer({ root: initialRoot = null, port, suggest = null }) {
   // Concepts the cloud scan named: catalog ones join the index with their files; new ones are
   // explained once and remembered across repositories (Lessons, "Found with AI").
   function applyScan(graph, r) {
+    state.gver = (state.gver || 0) + 1;
     const { addFound } = require('./concepts');
     const known = r.concepts.filter((c) => c.id);
     graph.aiConcepts = known.map((c) => ({ id: c.id, files: c.files, why: c.why }));
@@ -266,9 +288,9 @@ function startServer({ root: initialRoot = null, port, suggest = null }) {
   // Analysis runs in a worker so the UI can load and show progress meanwhile.
   function loadRepo(dir) {
     worker?.terminate();
-    state.local?.abort.abort();
-    root = dir; rootAbs = path.resolve(dir); cacheDir = repo.cacheDirFor(dir); dataDir = store.dirFor(dir);
-    knowledgeFile = path.join(cacheDir, 'knowledge.md'); graphFile = path.join(cacheDir, 'graph.json');
+    state.local?.abort.abort(); state.ragAbort?.abort();
+    root = dir; rootAbs = path.resolve(dir); storageRoot = rootAbs; cacheDir = repo.cacheDirFor(dir); dataDir = store.dirFor(dir);
+    store.touch(dir); setTimeout(() => { try { require('./sums').expire(dataDir); } catch {} }, 8000).unref(); knowledgeFile = path.join(cacheDir, 'knowledge.md'); graphFile = path.join(cacheDir, 'graph.json');
     hasRemote = !!github.remoteOf(dir); // runs git: once, not on every status poll
     const s = state = { phase: 'starting', graph: null, error: null, knowledgeBuilding: false };
     const file = graphFile;
@@ -279,15 +301,15 @@ function startServer({ root: initialRoot = null, port, suggest = null }) {
       const saved = JSON.parse(fs.readFileSync(file, 'utf8'));
       if (fp && saved.fp === fp && saved.graph) { s.graph = saved.graph; restore(s, dir); s.phase = 'ready'; s.cached = true; startLocal(s); return; }
     } catch {}
-    worker = new Worker(path.join(__dirname, 'worker.js'), { workerData: { root: dir, cacheFile: path.join(cacheDir, 'files.json') } });
+    worker = new Worker(path.join(__dirname, 'worker.js'), { workerData: { root: dir, cacheFile: path.join(cacheDir, 'files.json'), graphFile: file, fp, cacheDir } });
     worker.on('message', (m) => {
       if (m.error) { s.error = m.error; s.phase = 'error'; return; }
       if (m.phase) { s.phase = m.phase; s.detail = m.detail || null; }
       if (m.graph) {
         s.graph = m.graph;
+        if (!m.saved) try { fs.writeFileSync(file, JSON.stringify({ fp, graph: m.graph })); } catch {} // (the worker saved it: the saved graph holds analysis only)
         restore(s, dir);
         s.phase = 'ready';
-        try { fs.writeFileSync(file, JSON.stringify({ fp, graph: m.graph })); } catch {}
         startLocal(s);
       }
     });
@@ -297,7 +319,7 @@ function startServer({ root: initialRoot = null, port, suggest = null }) {
   async function openRepo(target) {
     const id = ++openId;
     worker?.terminate(); worker = null;
-    state.local?.abort.abort();
+    state.local?.abort.abort(); state.ragAbort?.abort();
     root = null; rootAbs = null;
     const s = state = { phase: 'locating', graph: null, error: null, knowledgeBuilding: false };
     try {
@@ -315,13 +337,30 @@ function startServer({ root: initialRoot = null, port, suggest = null }) {
   const gzipOk = (res) => /\bgzip\b/.test(res.req?.headers['accept-encoding'] || '');
   // What the browser does not use is left out of the graph it receives (search and AI keep it all
   // on the server): user facing strings, full behaviour facts (only the API names are shown).
-  const SLIM = (k, v) => (k === 'strings' || k === 'strs' || k === 'usesLocalFns' || k === 'memberUses' || k === 'idCount' || k === 'algos' || k === 'kb' ? undefined
+  const SLIM = (k, v) => (k === '_ch' || k === 'strings' || k === 'strs' || k === 'usesLocalFns' || k === 'memberUses' || k === 'idCount' || k === 'algos' || k === 'kb' ? undefined
     : k === 'behavior' && v && typeof v === 'object' ? { apis: v.apis } : v);
   const json = (res, code, obj, replacer = null) => {
     const body = JSON.stringify(obj, replacer);
     if (body.length > 2048 && gzipOk(res)) { res.writeHead(code, { 'Content-Type': 'application/json', 'Content-Encoding': 'gzip', Vary: 'Accept-Encoding' }); return res.end(zlib.gzipSync(body, { level: 6 })); }
     res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(body);
   };
+  // The map's graph is serialized and compressed once per version of it (not once per request) and kept; the
+  // browser revalidates with If-None-Match and gets a 304. The lean form leaves out the heavy per function
+  // fields (behavior, doc, tierWhy), which the page fetches per file from /api/file?path=...&detail=1.
+  const LEAN_DROP = new Set(['behavior', 'doc', 'tierWhy']);
+  const SLIM_LEAN = function (k, v) { return LEAN_DROP.has(k) && this && this.line !== undefined && this.params !== undefined ? undefined : SLIM(k, v); };
+  const sids = new WeakMap(); let sidN = 0;
+  function sendGraph(req, res, lean) {
+    const s = state, sid = sids.get(s) || (sids.set(s, ++sidN), sidN);
+    const etag = `W/"${sid}-${s.gver || 0}-${s.local?.t0 || 0}.${s.local?.seq || 0}-${lean ? 'l' : 'f'}"`;
+    const head = { 'Content-Type': 'application/json', ETag: etag, 'Cache-Control': 'no-cache', Vary: 'Accept-Encoding', ...(lean ? { 'X-Lean': '1' } : {}) };
+    if (req.headers['if-none-match'] === etag) { res.writeHead(304, head); return res.end(); }
+    const c = s.gcache && s.gcache.etag === etag ? s.gcache : (s.gcache = { etag, raw: Buffer.from(JSON.stringify(s.graph, lean ? SLIM_LEAN : SLIM)) });
+    const ae = req.headers['accept-encoding'] || '';
+    if (/\bbr\b/.test(ae)) { c.br ||= zlib.brotliCompressSync(c.raw, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 5, [zlib.constants.BROTLI_PARAM_SIZE_HINT]: c.raw.length } }); res.writeHead(200, { ...head, 'Content-Encoding': 'br' }); return res.end(c.br); }
+    if (/\bgzip\b/.test(ae)) { c.gz ||= zlib.gzipSync(c.raw, { level: 6 }); res.writeHead(200, { ...head, 'Content-Encoding': 'gzip' }); return res.end(c.gz); }
+    res.writeHead(200, head); res.end(c.raw);
+  }
   // Requiring JSON on every POST blocks a cross-site <form>, which can only send urlencoded or plain text.
   const isJson = (req) => /^application\/json/.test(req.headers['content-type'] || '');
   const body = (req) => new Promise((ok) => { let s = ''; req.on('data', (d) => { s += d; }); req.on('end', () => { try { ok(JSON.parse(s || '{}')); } catch { ok({}); } }); });
@@ -338,6 +377,7 @@ function startServer({ root: initialRoot = null, port, suggest = null }) {
     const host = String(req.headers.host || '').replace(/:\d+$/, '');
     if (!['127.0.0.1', 'localhost'].includes(host)) return json(res, 403, { error: 'forbidden' });
     if (req.method !== 'GET' && req.headers.origin && req.headers.origin !== `http://${req.headers.host}`) return json(res, 403, { error: 'forbidden' });
+    if (req.method === 'POST') state.gver = (state.gver || 0) + 1; // anything a POST changes on the graph makes the saved graph body stale
     try {
       if (p === '/api/status') return json(res, 200, { phase: state.phase, detail: state.phase === 'ready' ? null : state.detail || null, repo: root, openError: state.openError || null, error: state.error, suggest: state.phase === 'home' ? suggestion : null, ai: ai.available(), provider: providers.PROVIDERS[providers.current()].name, model: providers.modelLabel(), knowledge: !!readKnowledge(), building: state.knowledgeBuilding, usage: { session: providers.usage.session, today: providers.usage.today || null }, cached: !!state.cached, github: hasRemote, githubAuth: !!github.token() });
       if (p === '/api/setup') return json(res, 200, setupInfo());
@@ -384,6 +424,26 @@ function startServer({ root: initialRoot = null, port, suggest = null }) {
       }
 
       // Settings sheet: reachable with or without an open repository. Keys are only ever sent back masked.
+      if (p === '/api/editor' && req.method === 'GET') return json(res, 200, { found: require('./editor').detect(), schemes: require('./editor').schemes(), platform: process.platform });
+      if (p === '/api/firstrun/pull' && req.method === 'POST') {
+        if (!isJson(req)) return json(res, 415, { error: 'JSON only' });
+        const { models = [] } = await body(req), fr = require('./firstrun'), c = local.config();
+        const send = sse(res), ac = new AbortController();
+        res.on('close', () => { if (!res.writableEnded) ac.abort(); });
+        try {
+          await ollama.ensure(c.url, { enabled: true }).catch(() => {});
+          const up = await fetch(c.url + '/api/version', { signal: AbortSignal.timeout(3000) }).then((r) => r.ok).catch(() => false);
+          if (!up) { send('fail', { error: 'Ollama is not running. Install it from ollama.com, start it, then try again.' }); return res.end(); }
+          const r = await fr.pull(c.url, [].concat(models).filter((m) => typeof m === 'string').slice(0, 3), send, ac.signal);
+          send('done', r);
+        } catch (e) { send('fail', { error: String(e.message || e) }); }
+        return res.end();
+      }
+      if (p === '/api/diag' && req.method === 'GET') {
+        const since = Number(url.searchParams.get('since')) || 0;
+        return json(res, 200, { ...require('./telemetry').summary({ since }), storage: storageView(), tokens: { session: providers.usage.session, today: providers.usage.today || null }, version: require('../package.json').version, local: { model: state.local?.model || null, status: state.local?.status || null, device: state.local?.device || null, speed: state.local?.speed || null } });
+      }
+      if (p === '/api/diag/clear' && req.method === 'POST') { if (!isJson(req)) return json(res, 415, { error: 'JSON only' }); require('./telemetry').clear(); return json(res, 200, { ok: true }); }
       if (p === '/api/settings' && req.method === 'GET') return json(res, 200, settingsView());
       if (p.startsWith('/api/settings/') && req.method === 'POST') {
         if (!isJson(req)) return json(res, 415, { error: 'JSON only' });
@@ -405,12 +465,21 @@ function startServer({ root: initialRoot = null, port, suggest = null }) {
         if (p === '/api/settings/ollama') return json(res, 200, await ollamaInfo());
         if (p === '/api/settings/clear') {
           if (b.what === 'recent') { for (const r of repo.recent()) repo.forget(r.root); return json(res, 200, { ok: true, recent: repo.recent() }); }
+          if (b.what === 'telemetry') { require('./telemetry').clear(); return json(res, 200, { ok: true, storage: storageView() }); }
+          if (b.what === 'all-cache') { const r = store.clear(null, 'all-cache'); return json(res, 200, { ok: true, ...r, storage: storageView() }); }
+          if (['cache', 'saved', 'answers'].includes(b.what)) {
+            const target = path.resolve(String(b.root || rootAbs || ''));
+            if (!repo.recent().some((r) => path.resolve(r.root) === target) && target !== rootAbs) return json(res, 404, { error: 'Unknown repository' });
+            const r = store.clear(target, b.what);
+            if (target === rootAbs && b.what !== 'cache') { state.applied = null; if (state.graph) require('./sums').flush(dataDir); }
+            return json(res, 200, { ok: true, ...r, storage: storageView() });
+          }
           if (b.what === 'repo') {
             // Only a repository from the recent list (or the open one) can be cleared.
             const target = path.resolve(String(b.root || ''));
             if (!repo.recent().some((r) => path.resolve(r.root) === target) && target !== rootAbs) return json(res, 404, { error: 'Unknown repository' });
-            const freed = clearRepoData(target);
-            return json(res, 200, { ok: true, freed });
+            const r = clearRepoData(target, 'repo');
+            return json(res, 200, { ok: true, freed: r.files, bytes: r.bytes, storage: storageView() });
           }
           return json(res, 400, { error: 'Nothing to clear' });
         }
@@ -444,14 +513,37 @@ function startServer({ root: initialRoot = null, port, suggest = null }) {
         return json(res, 202, { ok: true });
       }
       if (p.startsWith('/api/') && !root) return json(res, 409, { error: 'no repository open' });
+      if (p === '/api/editor/open' && req.method === 'POST') {
+        if (!isJson(req)) return json(res, 415, { error: 'JSON only' });
+        try { return json(res, 200, require('./editor').open(rootAbs, await body(req))); } catch (e) { return json(res, e.status || 500, { error: e.message }); }
+      }
+      if (p === '/api/change/refs') return json(res, 200, require('./change').refs(rootAbs));
+      if (p === '/api/change' && req.method === 'POST') {
+        if (!isJson(req)) return json(res, 415, { error: 'JSON only' });
+        if (!state.graph) return json(res, 503, { error: 'The analysis is not ready yet.' });
+        try { return json(res, 200, await require('./change').compute(rootAbs, state.graph, await body(req))); } catch (e) { return json(res, 400, { error: String(e.message || e) }); }
+      }
+      if (p === '/api/export' && req.method === 'POST') {
+        if (!isJson(req)) return json(res, 415, { error: 'JSON only' });
+        if (!state.graph) return json(res, 503, { error: 'The analysis is not ready yet.' });
+        const b = await body(req), ex = require('./export'), name = state.graph.root || path.basename(rootAbs), o = { name, llm: b.llm || {}, format: b.format };
+        const text = { summaries: () => ex.summaries(state.graph, o), shapes: () => ex.shapes(state.graph, o), flows: () => ex.flows(state.graph, o), answers: () => ex.answers(b.chat, o), change: () => ex.change(b.change, o) }[b.kind];
+        if (!text) return json(res, 400, { error: 'Unknown export.' });
+        const json_ = b.kind === 'summaries' && b.format === 'json';
+        return json(res, 200, { text: text(), name: ex.filename(name, { summaries: 'summaries', shapes: 'data-shapes', flows: 'idea-flows', answers: 'answers', change: 'change' }[b.kind], json_ ? 'json' : 'md'), mime: json_ ? 'application/json' : 'text/markdown' });
+      }
       if (p === '/api/github') return json(res, 200, state.graph ? await github.info(root, state.graph) : { github: false });
-      if (p === '/api/graph') return state.graph ? json(res, 200, state.graph, SLIM) : json(res, 503, { phase: state.phase });
+      if (p === '/api/graph') return state.graph ? sendGraph(req, res, url.searchParams.get('lean') === '1') : json(res, 503, { phase: state.phase });
       if (p === '/api/file') {
         const abs = path.resolve(root, url.searchParams.get('path') || '');
         if (abs !== rootAbs && !abs.startsWith(rootAbs + path.sep)) return json(res, 403, { error: 'outside repo' });
         let st;
         try { st = fs.statSync(abs); } catch { return json(res, 404, { error: 'file not found' }); }
         if (!st.isFile()) return json(res, 404, { error: 'not a file' });
+        if (url.searchParams.get('detail') === '1') { // the heavy per function fields the lean graph leaves out
+          const g = state.graph?.files[url.searchParams.get('path') || ''];
+          return json(res, 200, { functions: (g?.functions || []).map((fn) => ({ behavior: fn.behavior ? SLIM('behavior', fn.behavior) : undefined, doc: fn.doc, tierWhy: fn.tierWhy })) });
+        }
         if (st.size > 2_000_000) return json(res, 413, { error: 'file too large to display' });
         return json(res, 200, { text: fs.readFileSync(abs, 'utf8') });
       }
@@ -490,12 +582,15 @@ function startServer({ root: initialRoot = null, port, suggest = null }) {
         try {
           const target = state.local?.target || await local.detect();
           if (!target?.ok && !target?.url) return json(res, 200, { off: true, results: [] });
-          return json(res, 200, await meaningFor(state, target).search(q, +url.searchParams.get('k') || 8));
+          const k = +url.searchParams.get('k') || 8;
+          const m = await ragFor(state).meaning(q, k).catch(() => null); // code vectors (src/rag.js), ready within seconds of opening
+          if (m && !m.off) return json(res, 200, m);
+          return json(res, 200, await meaningFor(state, target).search(q, k));
         } catch (e) { return json(res, 200, { off: true, error: String(e.message || e), results: [] }); }
       }
       if (p === '/api/changes/seen' && req.method === 'POST') {
         if (!isJson(req)) return json(res, 415, { error: 'JSON only' });
-        if (state.graph) { require('./visits').markSeen(dataDir); state.graph.changes = null; }
+        if (state.graph) { require('./visits').markSeen(cacheDir); state.graph.changes = null; }
         return json(res, 200, { ok: true });
       }
       // What an AI button would cost before it is pressed: tokens, or nothing when a saved answer fits.
@@ -517,7 +612,7 @@ function startServer({ root: initialRoot = null, port, suggest = null }) {
         const L = s.local || (s.local = { status: 'off', updates: [], seq: 0, abort: new AbortController() });
         const got = [];
         try {
-          await ai.explainOne({ root, graph: s.graph, cacheDir: dataDir, id: String(id || ''), onUpdate: (kind, fid, v) => { const u = { seq: ++L.seq, kind, id: fid, ...v }; L.updates.push(u); got.push(u); s.applied?.record(s.graph, u); } });
+          await ai.explainOne({ root, graph: s.graph, cacheDir: dataDir, knowledge: readKnowledge(), id: String(id || ''), onUpdate: (kind, fid, v) => { const u = { seq: ++L.seq, kind, id: fid, ...v }; L.updates.push(u); got.push(u); s.applied?.record(s.graph, u); } });
           ai.invalidate(s.graph);
           return json(res, 200, { updates: got });
         } catch (e) { return json(res, 500, { error: providers.friendlyError(e) }); }
@@ -619,11 +714,28 @@ function startServer({ root: initialRoot = null, port, suggest = null }) {
         if (!isJson(req)) return json(res, 415, { error: 'JSON only' });
         if (!state.graph) return json(res, 503, { error: 'analysis not ready' });
         const { question, focus, history = [], fresh = false } = await body(req);
+        // The newcomer's first questions (how to run it, where it starts, config, tests, sections) were answered at
+        // analysis time (src/precomputed.js): they need no model, not even a key, and show at once.
+        if (!history.length && !fresh) {
+          const canon = require('./precomputed').canon(question), t0 = Date.now();
+          const pre = canon ? await new (require('./qcache').QCache)({ file: path.join(dataDir, 'answers.json'), graph: state.graph, root: rootAbs }).lookup(canon, null, null).catch(() => null) : null;
+          if (pre && pre.entry.model === 'code map') {
+            const send = sse(res);
+            send('meta', { local: true, precomputed: true, tier: 'rules' });
+            send('text', pre.entry.answer);
+            send('done', {});
+            require('./telemetry').record({ kind: 'ask', tier: 'rules', ms: Date.now() - t0, firstTokenMs: Date.now() - t0, cacheHit: true });
+            return res.end();
+          }
+        }
         const cloudOk = ai.available();
         const lt = state.local?.target?.ok ? state.local.target : null; // the local model, when it is up
         if (!cloudOk && !lt) return json(res, 400, { error: 'Set up AI in Settings first.' });
-        const send = sse(res);
-        const first = !history.length;
+        const send0 = sse(res), first = !history.length;
+        // Measured (src/telemetry.js): which tier answered, how long, how soon the first words came.
+        const tel = require('./telemetry'), T = tel.start({ kind: 'ask', tier: 'cloud' }), u0 = { ...providers.usage.session }, tm = { tier: 'cloud', ok: true };
+        const send = (ev, d) => { if (ev === 'text') T.first(); if (ev === 'error') tm.ok = false; return send0(ev, d); };
+        res.on('close', () => T.end({ ...tm, inTok: tm.tier === 'cloud' ? providers.usage.session.input - u0.input : undefined, outTok: tm.tier === 'cloud' ? providers.usage.session.output - u0.output : undefined, cachedTok: tm.tier === 'cloud' ? providers.usage.session.cached - u0.cached || undefined : undefined }));
         const rg = require('./rag'), { QCache, citedDeps } = require('./qcache');
         const rag = ragFor(state);
         const qc = new QCache({ file: path.join(dataDir, 'answers.json'), graph: state.graph, root: rootAbs });
@@ -633,14 +745,15 @@ function startServer({ root: initialRoot = null, port, suggest = null }) {
         if (first && !fresh) {
           const hit = await qc.lookup(question, focus, rag.semantic ? embedQ : null).catch(() => null);
           if (hit) {
+            tm.tier = 'cache'; tm.cacheHit = true; tm.model = hit.entry.model;
             send('text', hit.entry.answer);
-            send('meta', { cached: true, similar: hit.similar, saved: true, at: hit.entry.at, model: hit.entry.model });
+            send('meta', { cached: true, similar: hit.similar, saved: true, at: hit.entry.at, model: hit.entry.model, tier: 'cache' });
             send('done', {}); return res.end();
           }
         }
         // Exact questions about the code map (where defined, who calls) are answered here, free.
         const exact = first && !fresh ? require('./lookup').localAnswer(state.graph, question) : null;
-        if (exact) { send('text', exact); send('meta', { local: true }); send('done', {}); return res.end(); }
+        if (exact) { tm.tier = 'lookup'; send('text', exact); send('meta', { local: true, tier: 'rules' }); send('done', {}); return res.end(); }
         // The best code chunks for the question: used by the local model and as the cloud model's context.
         let hits = [];
         try { hits = await rag.search(String(question || ''), { k: 20, qvec: rag.semantic ? await embedQ() : null }); } catch {}
@@ -653,15 +766,24 @@ function startServer({ root: initialRoot = null, port, suggest = null }) {
         };
         let route = ai.routeQuestion(question, focus, history, { local: !!lt });
         if (route === 'local') {
-          const r = hits.length && !fresh ? await rg.answerLocal({ index: rag, graph: state.graph, question, target: lt, hits, chat: local.chat, invented: local.invented }).catch(() => null) : null;
-          if (r) {
-            send('meta', { model: lt.model, route: 'local', local: false, byLocalModel: true, cites: r.cites });
-            send('text', r.text);
-            await remember(r.text, lt.model, r.cites, [...r.cites.map((c) => ({ file: c.file })), ...hitDeps(6)]);
+          // The local answer streams as it is written. Go deeper (cloud, same retrieved code) is offered once it is in.
+          let r = null;
+          if (hits.length && !fresh) {
+            const stop = new AbortController(); res.on('close', () => stop.abort());
+            send('meta', { tier: 'local', model: lt.model, route: 'local', local: false, byLocalModel: true, deeper: cloudOk });
+            r = await rg.answerLocalStream({ index: rag, graph: state.graph, question, target: lt, hits, stream: local.chatStream, invented: local.invented, signal: stop.signal, onText: (t) => send('text', t) }).catch(() => null);
+          }
+          if (r && r.text) {
+            tm.tier = 'local'; tm.model = lt.model;
+            send('meta', { cites: r.cites, verified: r.verified, deeper: cloudOk });
+            const places = r.cites.length ? '\n\n' + r.cites.map((c) => '- ' + String.fromCharCode(96) + c.file + ':' + c.line + String.fromCharCode(96)).join('\n') : '';
+            if (places) send('text', places);
+            if (r.verified) await remember(r.text + places, lt.model, r.cites, [...r.cites.map((c) => ({ file: c.file })), ...hitDeps(6)]);
+            else send('text', '\n\n*Not fully checked against the code, so it is not saved.*');
             send('done', {}); return res.end();
           }
           // Not sure or not verified: the cloud model gets the same small context. Without one, say where to look.
-          route = ai.routeQuestion(question, focus, history);
+          route = ai.routeQuestion(question, focus, history); tm.escalated = true; tm.tier = cloudOk ? 'cloud' : 'local';
           if (!cloudOk) {
             send('meta', { local: true });
             send('text', hits.length ? `The local model was not sure, so no answer is given. The code most likely involved:\n${hits.slice(0, 6).map((h) => `- \`${h.file}:${h.line}\`${h.fn ? ` ${h.fn}` : ''}`).join('\n')}` : 'Nothing in the code matched this question. Try other words, or set up a cloud model in Settings.');
@@ -670,7 +792,8 @@ function startServer({ root: initialRoot = null, port, suggest = null }) {
         }
         if (!cloudOk) { send('error', 'Set up AI in Settings first.'); return res.end(); }
         const model = route === 'fast' ? await providers.fastModel() : null;
-        send('meta', { model: model || providers.modelLabel(), route });
+        tm.model = model || providers.modelLabel();
+        send('meta', { model: model || providers.modelLabel(), route, tier: 'cloud', deeper: false, byLocalModel: false });
         const focusText = focus ? `\n\n(The user is looking at ${focus.fn ? `function ${focus.fn} in ` : ''}\`${focus.file}\`.)` : '';
         // Earlier turns are clipped: a long chat should not resend whole answers every time.
         const past = history.slice(-10).map((m) => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: String(m.content || '').slice(0, 2000) }));
@@ -714,8 +837,9 @@ function startServer({ root: initialRoot = null, port, suggest = null }) {
   });
   return new Promise((ok, fail) => {
     server.on('error', fail);
-    server.on('close', () => { state.local?.abort.abort(); worker?.terminate(); worker = null; ollama.shutdown(); }); // nothing keeps running (or keeps the process alive) after close
+    server.on('close', () => { store.flushAll(); state.local?.abort.abort(); state.ragAbort?.abort(); worker?.terminate(); worker = null; ollama.shutdown(); }); // nothing keeps running (or keeps the process alive) after close
     ollama.install();
+    store.gc({ current: initialRoot }); // low priority, async: caches of projects unused for 30 days go
     server.listen(port, '127.0.0.1', () => ok({ server, url: `http://127.0.0.1:${server.address().port}` }));
   });
 }

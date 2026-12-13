@@ -1,0 +1,927 @@
+{
+ "date": "2026-12-13T17:32:36.809Z",
+ "fake": true,
+ "model": "fake",
+ "skipped": [
+  "cloud (fake mode)"
+ ],
+ "table": [
+  {
+   "kind": "fn",
+   "tier": "rules",
+   "n": 25,
+   "correct": 0.84,
+   "pass": 0.72,
+   "answered": 1,
+   "p50": 0,
+   "p95": 12
+  },
+  {
+   "kind": "fn",
+   "tier": "local",
+   "n": 25,
+   "correct": 0.84,
+   "pass": 0.72,
+   "answered": 1,
+   "p50": 0,
+   "p95": 6
+  },
+  {
+   "kind": "ask",
+   "tier": "lookup",
+   "n": 6,
+   "correct": 1,
+   "pass": 1,
+   "answered": 1,
+   "p50": 5,
+   "p95": 16
+  },
+  {
+   "kind": "ask",
+   "tier": "search",
+   "n": 19,
+   "correct": 0.79,
+   "pass": 0.79,
+   "answered": 1,
+   "p50": 5,
+   "p95": 39
+  },
+  {
+   "kind": "ask",
+   "tier": "local",
+   "n": 19,
+   "correct": 0.82,
+   "pass": 0.74,
+   "answered": 1,
+   "p50": 0,
+   "p95": 7
+  }
+ ],
+ "rows": [
+  {
+   "set": "fixture",
+   "kind": "fn",
+   "tier": "rules",
+   "id": "src/greet.ts#greet",
+   "score": 1,
+   "ms": 0.7105,
+   "ok": true
+  },
+  {
+   "set": "fixture",
+   "kind": "fn",
+   "tier": "local",
+   "id": "src/greet.ts#greet",
+   "score": 1,
+   "ms": 0.2421,
+   "ok": true
+  },
+  {
+   "set": "fixture",
+   "kind": "fn",
+   "tier": "rules",
+   "id": "src/util/math.ts#add",
+   "score": 1,
+   "ms": 0.0955,
+   "ok": true
+  },
+  {
+   "set": "fixture",
+   "kind": "fn",
+   "tier": "local",
+   "id": "src/util/math.ts#add",
+   "score": 1,
+   "ms": 0.0809,
+   "ok": true
+  },
+  {
+   "set": "fixture",
+   "kind": "fn",
+   "tier": "rules",
+   "id": "src/greet.ts#count",
+   "score": 1,
+   "ms": 0.056,
+   "ok": true
+  },
+  {
+   "set": "fixture",
+   "kind": "fn",
+   "tier": "local",
+   "id": "src/greet.ts#count",
+   "score": 1,
+   "ms": 0.0292,
+   "ok": true
+  },
+  {
+   "set": "fixture",
+   "kind": "fn",
+   "tier": "rules",
+   "id": "src/greet.ts#neverCalled",
+   "score": 1,
+   "ms": 0.1359,
+   "ok": true
+  },
+  {
+   "set": "fixture",
+   "kind": "fn",
+   "tier": "local",
+   "id": "src/greet.ts#neverCalled",
+   "score": 1,
+   "ms": 0.1167,
+   "ok": true
+  },
+  {
+   "set": "fixture",
+   "kind": "fn",
+   "tier": "rules",
+   "id": "src/index.ts#main",
+   "score": 1,
+   "ms": 0.1149,
+   "ok": true
+  },
+  {
+   "set": "fixture",
+   "kind": "fn",
+   "tier": "local",
+   "id": "src/index.ts#main",
+   "score": 1,
+   "ms": 0.1051,
+   "ok": true
+  },
+  {
+   "set": "fixture",
+   "kind": "ask",
+   "tier": "lookup",
+   "id": "where is greet defined?",
+   "score": 1,
+   "ms": 3.6669,
+   "ok": true
+  },
+  {
+   "set": "fixture",
+   "kind": "ask",
+   "tier": "search",
+   "id": "where is greet defined?",
+   "score": 1,
+   "ms": 7.1458,
+   "ok": true
+  },
+  {
+   "set": "fixture",
+   "kind": "ask",
+   "tier": "local",
+   "id": "where is greet defined?",
+   "score": 1,
+   "ms": 0.3495,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "set": "fixture",
+   "kind": "ask",
+   "tier": "lookup",
+   "id": "who calls greet?",
+   "score": 1,
+   "ms": 5.2578,
+   "ok": true
+  },
+  {
+   "set": "fixture",
+   "kind": "ask",
+   "tier": "search",
+   "id": "who calls greet?",
+   "score": 1,
+   "ms": 4.5502,
+   "ok": true
+  },
+  {
+   "set": "fixture",
+   "kind": "ask",
+   "tier": "local",
+   "id": "who calls greet?",
+   "score": 1,
+   "ms": 0.2091,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "set": "fixture",
+   "kind": "ask",
+   "tier": "lookup",
+   "id": "what does greet call?",
+   "score": 1,
+   "ms": 3.1865,
+   "ok": true
+  },
+  {
+   "set": "fixture",
+   "kind": "ask",
+   "tier": "search",
+   "id": "what does greet call?",
+   "score": 1,
+   "ms": 0.4999,
+   "ok": true
+  },
+  {
+   "set": "fixture",
+   "kind": "ask",
+   "tier": "local",
+   "id": "what does greet call?",
+   "score": 1,
+   "ms": 0.2436,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "set": "fixture",
+   "kind": "ask",
+   "tier": "lookup",
+   "id": "where is count defined?",
+   "score": 1,
+   "ms": 0.2458,
+   "ok": true
+  },
+  {
+   "set": "fixture",
+   "kind": "ask",
+   "tier": "search",
+   "id": "where is count defined?",
+   "score": 1,
+   "ms": 0.2433,
+   "ok": true
+  },
+  {
+   "set": "fixture",
+   "kind": "ask",
+   "tier": "local",
+   "id": "where is count defined?",
+   "score": 1,
+   "ms": 0.0931,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "set": "m26",
+   "kind": "fn",
+   "tier": "rules",
+   "id": "src/milestone3/content_hash.c#sha1_block",
+   "score": 1,
+   "ms": 0.3757,
+   "ok": true
+  },
+  {
+   "set": "m26",
+   "kind": "fn",
+   "tier": "local",
+   "id": "src/milestone3/content_hash.c#sha1_block",
+   "score": 1,
+   "ms": 6.0157,
+   "ok": true
+  },
+  {
+   "set": "m26",
+   "kind": "fn",
+   "tier": "rules",
+   "id": "src/milestone3/content_hash.c#content_hash_file",
+   "score": 1,
+   "ms": 0.1662,
+   "ok": true
+  },
+  {
+   "set": "m26",
+   "kind": "fn",
+   "tier": "local",
+   "id": "src/milestone3/content_hash.c#content_hash_file",
+   "score": 1,
+   "ms": 0.1563,
+   "ok": true
+  },
+  {
+   "set": "m26",
+   "kind": "fn",
+   "tier": "rules",
+   "id": "src/milestone3/preempt.c#preempt_pick_victims",
+   "score": 1,
+   "ms": 0.1484,
+   "ok": true
+  },
+  {
+   "set": "m26",
+   "kind": "fn",
+   "tier": "local",
+   "id": "src/milestone3/preempt.c#preempt_pick_victims",
+   "score": 1,
+   "ms": 0.1102,
+   "ok": true
+  },
+  {
+   "set": "m26",
+   "kind": "fn",
+   "tier": "rules",
+   "id": "src/milestone3/quota.c#quota_should_skip",
+   "score": 1,
+   "ms": 0.131,
+   "ok": true
+  },
+  {
+   "set": "m26",
+   "kind": "fn",
+   "tier": "local",
+   "id": "src/milestone3/quota.c#quota_should_skip",
+   "score": 1,
+   "ms": 0.1361,
+   "ok": true
+  },
+  {
+   "set": "m26",
+   "kind": "fn",
+   "tier": "rules",
+   "id": "src/milestone3/pure_policy.c#dependency_resolve",
+   "score": 1,
+   "ms": 0.1418,
+   "ok": true
+  },
+  {
+   "set": "m26",
+   "kind": "fn",
+   "tier": "local",
+   "id": "src/milestone3/pure_policy.c#dependency_resolve",
+   "score": 1,
+   "ms": 0.1135,
+   "ok": true
+  },
+  {
+   "set": "m26",
+   "kind": "fn",
+   "tier": "rules",
+   "id": "src/milestone2/telemetry.c#telemetry_sample",
+   "score": 0.5,
+   "ms": 0.1864,
+   "ok": true
+  },
+  {
+   "set": "m26",
+   "kind": "fn",
+   "tier": "local",
+   "id": "src/milestone2/telemetry.c#telemetry_sample",
+   "score": 0.5,
+   "ms": 26.8792,
+   "ok": true
+  },
+  {
+   "set": "m26",
+   "kind": "fn",
+   "tier": "rules",
+   "id": "src/milestone2/cancel_sched.c#sched_cancel_job",
+   "score": 1,
+   "ms": 0.1475,
+   "ok": true
+  },
+  {
+   "set": "m26",
+   "kind": "fn",
+   "tier": "local",
+   "id": "src/milestone2/cancel_sched.c#sched_cancel_job",
+   "score": 1,
+   "ms": 0.1067,
+   "ok": true
+  },
+  {
+   "set": "m26",
+   "kind": "fn",
+   "tier": "rules",
+   "id": "src/milestone3/cron.c#cron_tick",
+   "score": 1,
+   "ms": 0.1872,
+   "ok": true
+  },
+  {
+   "set": "m26",
+   "kind": "fn",
+   "tier": "local",
+   "id": "src/milestone3/cron.c#cron_tick",
+   "score": 1,
+   "ms": 0.1594,
+   "ok": true
+  },
+  {
+   "set": "m26",
+   "kind": "fn",
+   "tier": "rules",
+   "id": "src/milestone4/migrate.c#sched_migrate_job",
+   "score": 1,
+   "ms": 0.1061,
+   "ok": true
+  },
+  {
+   "set": "m26",
+   "kind": "fn",
+   "tier": "local",
+   "id": "src/milestone4/migrate.c#sched_migrate_job",
+   "score": 1,
+   "ms": 0.108,
+   "ok": true
+  },
+  {
+   "set": "m26",
+   "kind": "fn",
+   "tier": "rules",
+   "id": "src/milestone1/discovery.c#discovery_find",
+   "score": 0.5,
+   "ms": 0.1627,
+   "ok": true
+  },
+  {
+   "set": "m26",
+   "kind": "fn",
+   "tier": "local",
+   "id": "src/milestone1/discovery.c#discovery_find",
+   "score": 0.5,
+   "ms": 0.1446,
+   "ok": true
+  },
+  {
+   "set": "m26",
+   "kind": "fn",
+   "tier": "rules",
+   "id": "src/milestone2/failover.c#failover_rescue",
+   "score": 1,
+   "ms": 11.9846,
+   "ok": true
+  },
+  {
+   "set": "m26",
+   "kind": "fn",
+   "tier": "local",
+   "id": "src/milestone2/failover.c#failover_rescue",
+   "score": 1,
+   "ms": 0.3005,
+   "ok": true
+  },
+  {
+   "set": "m26",
+   "kind": "fn",
+   "tier": "rules",
+   "id": "src/milestone3/cache_fs.c#cache_fs_evict",
+   "score": 1,
+   "ms": 0.1802,
+   "ok": true
+  },
+  {
+   "set": "m26",
+   "kind": "fn",
+   "tier": "local",
+   "id": "src/milestone3/cache_fs.c#cache_fs_evict",
+   "score": 1,
+   "ms": 0.1591,
+   "ok": true
+  },
+  {
+   "set": "m26",
+   "kind": "fn",
+   "tier": "rules",
+   "id": "src/milestone3/cache_fs.c#cache_fs_touch",
+   "score": 1,
+   "ms": 0.1767,
+   "ok": true
+  },
+  {
+   "set": "m26",
+   "kind": "fn",
+   "tier": "local",
+   "id": "src/milestone3/cache_fs.c#cache_fs_touch",
+   "score": 1,
+   "ms": 0.1437,
+   "ok": true
+  },
+  {
+   "set": "m26",
+   "kind": "fn",
+   "tier": "rules",
+   "id": "src/milestone1/client_cmds.c#parse_submit",
+   "score": 0.5,
+   "ms": 0.1798,
+   "ok": true
+  },
+  {
+   "set": "m26",
+   "kind": "fn",
+   "tier": "local",
+   "id": "src/milestone1/client_cmds.c#parse_submit",
+   "score": 0.5,
+   "ms": 0.1285,
+   "ok": true
+  },
+  {
+   "set": "m26",
+   "kind": "fn",
+   "tier": "rules",
+   "id": "src/milestone3/deps.c#deps_group_add",
+   "score": 1,
+   "ms": 0.1093,
+   "ok": true
+  },
+  {
+   "set": "m26",
+   "kind": "fn",
+   "tier": "local",
+   "id": "src/milestone3/deps.c#deps_group_add",
+   "score": 1,
+   "ms": 0.1086,
+   "ok": true
+  },
+  {
+   "set": "m26",
+   "kind": "fn",
+   "tier": "rules",
+   "id": "src/common/net.c#recv_msg",
+   "score": 0,
+   "ms": 0.157,
+   "ok": true
+  },
+  {
+   "set": "m26",
+   "kind": "fn",
+   "tier": "local",
+   "id": "src/common/net.c#recv_msg",
+   "score": 0,
+   "ms": 0.1269,
+   "ok": true
+  },
+  {
+   "set": "m26",
+   "kind": "fn",
+   "tier": "rules",
+   "id": "src/common/net.c#send_msg",
+   "score": 0.5,
+   "ms": 0.1279,
+   "ok": true
+  },
+  {
+   "set": "m26",
+   "kind": "fn",
+   "tier": "local",
+   "id": "src/common/net.c#send_msg",
+   "score": 0.5,
+   "ms": 0.1038,
+   "ok": true
+  },
+  {
+   "set": "m26",
+   "kind": "fn",
+   "tier": "rules",
+   "id": "src/common/log.c#log_line",
+   "score": 0.5,
+   "ms": 11.8858,
+   "ok": true
+  },
+  {
+   "set": "m26",
+   "kind": "fn",
+   "tier": "local",
+   "id": "src/common/log.c#log_line",
+   "score": 0.5,
+   "ms": 0.2531,
+   "ok": true
+  },
+  {
+   "set": "m26",
+   "kind": "fn",
+   "tier": "rules",
+   "id": "src/milestone1/scheduler_main.c#on_job_done",
+   "score": 1,
+   "ms": 0.1365,
+   "ok": true
+  },
+  {
+   "set": "m26",
+   "kind": "fn",
+   "tier": "local",
+   "id": "src/milestone1/scheduler_main.c#on_job_done",
+   "score": 1,
+   "ms": 0.1067,
+   "ok": true
+  },
+  {
+   "set": "m26",
+   "kind": "fn",
+   "tier": "rules",
+   "id": "src/milestone1/sched_pass.c#try_schedule",
+   "score": 0.5,
+   "ms": 0.1709,
+   "ok": true
+  },
+  {
+   "set": "m26",
+   "kind": "fn",
+   "tier": "local",
+   "id": "src/milestone1/sched_pass.c#try_schedule",
+   "score": 0.5,
+   "ms": 0.1368,
+   "ok": true
+  },
+  {
+   "set": "m26",
+   "kind": "ask",
+   "tier": "lookup",
+   "id": "where is send_msg defined?",
+   "score": 1,
+   "ms": 14.709,
+   "ok": true
+  },
+  {
+   "set": "m26",
+   "kind": "ask",
+   "tier": "search",
+   "id": "where is send_msg defined?",
+   "score": 1,
+   "ms": 4.5391,
+   "ok": true
+  },
+  {
+   "set": "m26",
+   "kind": "ask",
+   "tier": "local",
+   "id": "where is send_msg defined?",
+   "score": 1,
+   "ms": 0.3704,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "set": "m26",
+   "kind": "ask",
+   "tier": "lookup",
+   "id": "who calls log_line?",
+   "score": 1,
+   "ms": 16.2202,
+   "ok": true
+  },
+  {
+   "set": "m26",
+   "kind": "ask",
+   "tier": "search",
+   "id": "who calls log_line?",
+   "score": 1,
+   "ms": 39.0359,
+   "ok": true
+  },
+  {
+   "set": "m26",
+   "kind": "ask",
+   "tier": "local",
+   "id": "who calls log_line?",
+   "score": 1,
+   "ms": 0.0943,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "set": "m26",
+   "kind": "ask",
+   "tier": "search",
+   "id": "where is the job cancel handled?",
+   "score": 0,
+   "ms": 6.3947,
+   "ok": true
+  },
+  {
+   "set": "m26",
+   "kind": "ask",
+   "tier": "local",
+   "id": "where is the job cancel handled?",
+   "score": 0,
+   "ms": 0.0664,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "set": "m26",
+   "kind": "ask",
+   "tier": "search",
+   "id": "how are dependencies between jobs resolved?",
+   "score": 1,
+   "ms": 1.3147,
+   "ok": true
+  },
+  {
+   "set": "m26",
+   "kind": "ask",
+   "tier": "local",
+   "id": "how are dependencies between jobs resolved?",
+   "score": 1,
+   "ms": 0.057,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "set": "m26",
+   "kind": "ask",
+   "tier": "search",
+   "id": "where is the cache eviction done?",
+   "score": 1,
+   "ms": 12.0077,
+   "ok": true
+  },
+  {
+   "set": "m26",
+   "kind": "ask",
+   "tier": "local",
+   "id": "where is the cache eviction done?",
+   "score": 0.5,
+   "ms": 0.2246,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "set": "m26",
+   "kind": "ask",
+   "tier": "search",
+   "id": "how does a client find the scheduler on the network?",
+   "score": 0,
+   "ms": 1.1187,
+   "ok": true
+  },
+  {
+   "set": "m26",
+   "kind": "ask",
+   "tier": "local",
+   "id": "how does a client find the scheduler on the network?",
+   "score": 0,
+   "ms": 6.6224,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "set": "m26",
+   "kind": "ask",
+   "tier": "search",
+   "id": "what happens when a worker dies?",
+   "score": 0,
+   "ms": 1.4215,
+   "ok": true
+  },
+  {
+   "set": "m26",
+   "kind": "ask",
+   "tier": "local",
+   "id": "what happens when a worker dies?",
+   "score": 0.5,
+   "ms": 0.1658,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "set": "m26",
+   "kind": "ask",
+   "tier": "search",
+   "id": "how are messages sent over TCP?",
+   "score": 0,
+   "ms": 4.1576,
+   "ok": true
+  },
+  {
+   "set": "m26",
+   "kind": "ask",
+   "tier": "local",
+   "id": "how are messages sent over TCP?",
+   "score": 0.5,
+   "ms": 0.0672,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "set": "m26",
+   "kind": "ask",
+   "tier": "search",
+   "id": "where are jobs preempted?",
+   "score": 1,
+   "ms": 10.3454,
+   "ok": true
+  },
+  {
+   "set": "m26",
+   "kind": "ask",
+   "tier": "local",
+   "id": "where are jobs preempted?",
+   "score": 1,
+   "ms": 0.248,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "set": "m26",
+   "kind": "ask",
+   "tier": "search",
+   "id": "how is the content hash computed?",
+   "score": 1,
+   "ms": 11.4782,
+   "ok": true
+  },
+  {
+   "set": "m26",
+   "kind": "ask",
+   "tier": "local",
+   "id": "how is the content hash computed?",
+   "score": 1,
+   "ms": 0.1803,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "set": "m26",
+   "kind": "ask",
+   "tier": "search",
+   "id": "how does cron scheduling work?",
+   "score": 1,
+   "ms": 0.6317,
+   "ok": true
+  },
+  {
+   "set": "m26",
+   "kind": "ask",
+   "tier": "local",
+   "id": "how does cron scheduling work?",
+   "score": 1,
+   "ms": 0.2809,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "set": "m26",
+   "kind": "ask",
+   "tier": "search",
+   "id": "where is a job migrated to another worker?",
+   "score": 1,
+   "ms": 12.3949,
+   "ok": true
+  },
+  {
+   "set": "m26",
+   "kind": "ask",
+   "tier": "local",
+   "id": "where is a job migrated to another worker?",
+   "score": 1,
+   "ms": 0.0811,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "set": "m26",
+   "kind": "ask",
+   "tier": "search",
+   "id": "how is the job quota checked?",
+   "score": 1,
+   "ms": 1.052,
+   "ok": true
+  },
+  {
+   "set": "m26",
+   "kind": "ask",
+   "tier": "local",
+   "id": "how is the job quota checked?",
+   "score": 1,
+   "ms": 0.2163,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "set": "m26",
+   "kind": "ask",
+   "tier": "search",
+   "id": "where is telemetry sampled?",
+   "score": 1,
+   "ms": 0.4618,
+   "ok": true
+  },
+  {
+   "set": "m26",
+   "kind": "ask",
+   "tier": "local",
+   "id": "where is telemetry sampled?",
+   "score": 1,
+   "ms": 0.1436,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "set": "m26",
+   "kind": "ask",
+   "tier": "search",
+   "id": "how are job submit options parsed?",
+   "score": 1,
+   "ms": 27.2937,
+   "ok": true
+  },
+  {
+   "set": "m26",
+   "kind": "ask",
+   "tier": "local",
+   "id": "how are job submit options parsed?",
+   "score": 1,
+   "ms": 0.9769,
+   "ok": true,
+   "note": ""
+  }
+ ]
+}

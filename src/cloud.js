@@ -63,9 +63,7 @@ function cloudCandidates(graph, { includeEasy = false, limit = Infinity } = {}) 
 // Upfront the run covers only the most important hard functions (limit); the rest are explained
 // when a learner opens them (ids), so cloud cost follows what is actually read.
 async function summarizeHard({ root, graph, cacheDir, budget = { limit: Infinity, used: 0 }, share = 0.35, includeEasy = false, limit = Infinity, ids = null, onUpdate = () => {}, onProgress = () => {}, signal }) {
-  const cacheFile = path.join(cacheDir, 'cloud-summaries.json');
-  let cache = {};
-  try { cache = JSON.parse(fs.readFileSync(cacheFile, 'utf8')); } catch {}
+  const sums = require('./sums'), cache = sums.cloudCache(cacheDir); // <repo>/.codearch/summaries.json[.gz]
   const model = await providers.fastModel();
   const cap = budget.used + (budget.limit - budget.used) * share;
 
@@ -121,7 +119,7 @@ async function summarizeHard({ root, graph, cacheDir, budget = { limit: Infinity
     if (cache[b.key]) { apply(id, cache[b.key]); done++; continue; }
     pending.push(b);
   }
-  if (migrated) try { fs.writeFileSync(cacheFile, JSON.stringify(cache)); } catch {}
+  if (migrated) sums.save(cacheDir);
   onProgress(done, order.length);
   // Batches first, then up to three in flight. A batch waits only for the batches holding
   // functions it calls, so callers still see their callees' cloud summaries.
@@ -164,7 +162,7 @@ async function summarizeHard({ root, graph, cacheDir, budget = { limit: Infinity
       done++;
     });
     onProgress(done, order.length);
-    try { fs.writeFileSync(cacheFile, JSON.stringify(cache)); } catch {}
+    sums.save(cacheDir);
   };
   let nextBatch = 0;
   const lanes = Array.from({ length: Math.min(3, batches.length) }, async () => {
@@ -211,7 +209,18 @@ function numberedCode(lines, start, end, lang, max = 150) {
 }
 const firstObject = (text) => { const s = String(text || ''), a = s.indexOf('{'), b = s.lastIndexOf('}'); if (a < 0 || b <= a) return null; try { return JSON.parse(s.slice(a, b + 1)); } catch { return null; } };
 
-async function explainOne({ root, graph, cacheDir, id, onUpdate = () => {} }) {
+// The stable part of a write-up request: the instructions, then what is known of the whole repository
+// (knowledge.md, when it was built). Identical byte for byte on every call, so the provider caches it
+// (Anthropic: cache_control on the system block; OpenAI: automatic prefix caching). Only the function's own
+// facts and code come after it.
+const KNOWLEDGE_MAX = 6000;
+const stablePrefix = (knowledge) => (knowledge && String(knowledge).trim().length > 200 ? `${ONE_SYSTEM}
+
+<repository>
+${String(knowledge).trim().slice(0, KNOWLEDGE_MAX)}
+</repository>` : ONE_SYSTEM);
+
+async function explainOne({ root, graph, cacheDir, id, onUpdate = () => {}, knowledge = '' }) {
   const [p, name] = id.split('#');
   const f = graph.files[p];
   const fn = f?.functions.find((x) => x.name === name);
@@ -220,13 +229,11 @@ async function explainOne({ root, graph, cacheDir, id, onUpdate = () => {} }) {
   if (fn.deep) { onUpdate('fn', id, { text: fn.llm, how: fn.how || null, by: fn.llmBy, read: 'cloud', deep: true }); return { functions: 1, requests: 0, tokens: 0, cached: true }; }
   const { lang, code, lookup, callers, callees, extra, extraCode, user } = oneRequest({ root, graph, id });
   const model = await providers.resolveModel();
-  const cacheFile = path.join(cacheDir, 'cloud-summaries.json');
-  let cache = {};
-  try { cache = JSON.parse(fs.readFileSync(cacheFile, 'utf8')); } catch {}
+  const cache = require('./sums').cloudCache(cacheDir), cacheFile = cacheDir;
   const key = 'one2:' + hash(model, user);
   let got = cache[key], usage = { input: 0, output: 0, cached: 0 };
   if (!got) {
-    const out = await providers.complete({ system: ONE_SYSTEM, user, model, maxTokens: 460 + 110 * extra.length });
+    const out = await providers.complete({ system: stablePrefix(knowledge), user, model, maxTokens: 460 + 110 * extra.length, kind: 'explain' });
     usage = out.usage;
     // A lone object (its "steps" array would look like the reply) is the target's answer.
     let arr = parseArray(out.text).filter((x) => x && typeof x === 'object');
@@ -278,7 +285,7 @@ async function estimateOne({ root, graph, cacheDir, id }) {
   if (fn.deep) return { tokens: 0, saved: true };
   const { user, extra } = oneRequest({ root, graph, id });
   let saved = false;
-  try { const model = await providers.resolveModel(); saved = !!JSON.parse(fs.readFileSync(path.join(cacheDir, 'cloud-summaries.json'), 'utf8'))['one2:' + hash(model, user)]; } catch {}
+  try { const model = await providers.resolveModel(); saved = !!require('./sums').cloudCache(cacheDir)['one2:' + hash(model, user)]; } catch {}
   return saved ? { tokens: 0, saved: true } : { tokens: tokensOf(ONE_SYSTEM) + tokensOf(user) + Math.round((460 + 110 * extra.length) * 0.65) };
 }
 
@@ -306,7 +313,7 @@ function finishOne({ id, fn, name, got, usage, model, key, cache, cacheFile, cod
   const eg = ok(clean(r.eg)) ? clean(r.eg) : '';
   const why = ok(clean(r.why)) ? clean(r.why) : '';
   const plain = !steps.length && ok(clean(r.how)) ? clean(r.how) : ''; // a short answer without steps
-  if (!cache[key]) { cache[key] = got; try { fs.writeFileSync(cacheFile, JSON.stringify(cache)); } catch {} }
+  if (!cache[key]) cache[key] = got; // saved by the store, debounced
   // "how" carries the steps and the labelled lines, so the view and the saved summaries keep them all.
   const how = [steps.length ? steps.map((s, i) => `${i + 1}. ${s}`).join('\n') : plain, watch && `Watch out: ${watch}`, eg && `Example: ${eg}`, why && `Why it matters here: ${why}`].filter(Boolean).join('\n') || null;
   adopt(fn, what, how, name, true);
@@ -314,7 +321,7 @@ function finishOne({ id, fn, name, got, usage, model, key, cache, cacheFile, cod
   return { functions: 1 + extra.length, requests: usage.input ? 1 : 0, tokens: Math.round(usage.input + usage.output + 0.1 * usage.cached), model, cached: !usage.input };
 }
 
-module.exports = { cloudCandidates, summarizeHard, explainOne, importance, parseArray, SYSTEM, ONE_SYSTEM, numberedCode };
+module.exports = { stablePrefix, cloudCandidates, summarizeHard, explainOne, importance, parseArray, SYSTEM, ONE_SYSTEM, numberedCode };
 
 // Concepts the catalog does not cover: the fast model names what a learner needs to know to read
 // this function, in plain words, with a search query (links are built locally, so they never
@@ -412,10 +419,10 @@ Prefer ids from the candidate list when one fits. Name an idea only when the fil
 Reply with only JSON: {"concepts": [{"id": "catalog id or empty", "name": "short name", "files": ["paths from the map"], "why": "one plain sentence on where and how this repo uses it", "what": "for ideas without an id: one plain sentence explaining it"}]}`;
 async function scanConcepts({ graph, cacheDir, onlyCached = false }) {
   const kb = require('./kb'), { CATALOG } = require('./concepts');
-  const file = path.join(cacheDir, 'concept-scan.json');
+  const notes = require('./sums').notesOf(cacheDir); // <repo>/.codearch/notes.json[.gz]
   const files = Object.values(graph.files).sort((a, b) => (b.dependents?.length || 0) - (a.dependents?.length || 0)).slice(0, 90);
   const key = hash('scan1', files.map((f) => f.path + ':' + f.loc).join('|'));
-  try { const c = JSON.parse(fs.readFileSync(file, 'utf8')); if (c.key === key) return { ...c.result, cached: true }; } catch {}
+  { const c = notes.get('scan', 'v'); if (c && c.key === key) return { ...c.result, cached: true }; }
   if (onlyCached) return null;
   // Candidates: catalog ideas the code's words suggest, strongest across files first.
   const tally = new Map();
@@ -451,7 +458,7 @@ async function scanConcepts({ graph, cacheDir, onlyCached = false }) {
     out.push({ id, name: String(c.name).slice(0, 60), files: fs2, why: String(c.why || '').slice(0, 300), what: String(c.what || '').slice(0, 400) });
   }
   const result = { concepts: out.slice(0, 30), model };
-  try { fs.writeFileSync(file, JSON.stringify({ key, result })); } catch {}
+  notes.set('scan', 'v', { key, result });
   return result;
 }
 module.exports.scanConcepts = scanConcepts;
@@ -469,9 +476,9 @@ async function describeLibs({ graph, cacheDir, homeDir, onlyCached = false }) {
   const kb = require('./kb');
   const libs = (graph.deps?.libs || []).filter((l) => !l.std && (l.fileCount || l.status === 'elsewhere')).slice(0, 60);
   if (!libs.length) return { libs: {} };
-  const file = path.join(cacheDir, 'deps-ai.json');
+  const notes = require('./sums').notesOf(cacheDir);
   const key = hash('libs2', libs.map((l) => l.id + ':' + l.names.join(',')).join('|'));
-  try { const c = JSON.parse(fs.readFileSync(file, 'utf8')); if (c.key === key) return { ...c.result, cached: true }; } catch {}
+  { const c = notes.get('libs', 'v'); if (c && c.key === key) return { ...c.result, cached: true }; }
   if (onlyCached) return null;
   const user = `Repository: ${path.basename(graph.root || '')}\n${libs.map((l) => `- ${l.id}${l.dev ? ' (dev)' : ''}${l.what ? ` = ${short(l.what, 12)}` : ''}; names: ${l.names.slice(0, 8).join(', ') || 'none'}; in: ${l.files.slice(0, 3).map((f) => path.basename(f)).join(', ') || (l.elsewhere ? path.basename(l.elsewhere.file) : 'none')}`).join('\n')}`;
   const model = await providers.fastModel();
@@ -485,7 +492,7 @@ async function describeLibs({ graph, cacheDir, homeDir, onlyCached = false }) {
     out[l.id] = { what: l.what ? '' : String(x.what || '').slice(0, 300), usedFor: String(x.usedFor || '').slice(0, 300), names, ideas, ids: [...new Set(ideas.map((n) => kb.findConcept(n)).filter(Boolean))] };
   }
   const result = { libs: out, model };
-  try { fs.writeFileSync(file, JSON.stringify({ key, result })); } catch {}
+  notes.set('libs', 'v', { key, result });
   // Remembered across repositories: the next repository using the same library starts with its line.
   if (homeDir) {
     const mem = path.join(homeDir, 'libraries.json');
@@ -502,7 +509,7 @@ function estimateLibs({ graph, cacheDir }) {
   const libs = (graph.deps?.libs || []).filter((l) => !l.std && (l.fileCount || l.status === 'elsewhere')).slice(0, 60);
   if (!libs.length) return { tokens: 0 };
   const key = hash('libs2', libs.map((l) => l.id + ':' + l.names.join(',')).join('|'));
-  try { if (JSON.parse(fs.readFileSync(path.join(cacheDir, 'deps-ai.json'), 'utf8')).key === key) return { tokens: 0, saved: true }; } catch {}
+  try { if (require('./sums').notesOf(cacheDir).get('libs', 'v', false)?.key === key) return { tokens: 0, saved: true }; } catch {}
   const user = libs.map((l) => `- ${l.id}; names: ${l.names.slice(0, 8).join(', ')}; in: ${l.files.slice(0, 3).map((f) => path.basename(f)).join(', ')}`).join('\n');
   return { tokens: tokensOf(LIBS_SYSTEM) + tokensOf(user) + libs.length * 55 };
 }

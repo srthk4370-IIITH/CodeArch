@@ -7,6 +7,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { pickModel, prefix } = require('./meaning');
+const { quantize, dequantize, writeAtomic } = require('./pack');
 
 const sha = (s) => crypto.createHash('sha1').update(s).digest('hex').slice(0, 16);
 const STOP = new Set('the a an of in to for and or it its this that these those with from by on at be is are was were do does did how what where which who whom when why can could should would i we you they he she me my our your there here as if then than so but not no any all some into about used use using uses code function functions file files'.split(' '));
@@ -29,6 +30,7 @@ const HEAD_LINES = 25;
 const WEIGHT = { name: 4, path: 2, summary: 2, doc: 1.5, code: 1 };
 const K1 = 1.2, B = 0.75, RRF_K = 60;
 
+// Source files are read once and kept for a minute: chunks are rebuilt often while summaries arrive.
 const readLines = (root, rel, memo) => {
   if (!memo.has(rel)) { let t = ''; try { t = fs.readFileSync(path.join(root, rel), 'utf8'); } catch {} memo.set(rel, t.split('\n')); }
   return memo.get(rel);
@@ -36,8 +38,13 @@ const readLines = (root, rel, memo) => {
 
 // All chunks of a graph. root is the repository folder (code is read from there; without it only
 // the map's own text is used).
-function chunksOf(graph, root) {
-  const out = [], memo = new Map();
+function chunksOf(graph, root, memo = new Map()) {
+  const out = [];
+  for (const _ of chunkSteps(graph, root, memo, out)); // eslint-disable-line no-unused-vars
+  return out;
+}
+// The same work one file at a time: the caller can let the event loop run between steps.
+function* chunkSteps(graph, root, memo, out) {
   for (const f of Object.values(graph.files)) {
     const lines = root ? readLines(root, f.path, memo) : [];
     for (const fn of f.functions || []) {
@@ -49,23 +56,38 @@ function chunksOf(graph, root) {
     const exports = Object.keys(f.exports || {}).join(' ');
     const text = `${f.path} (file)\n${f.header ? `Header: ${f.header}\n` : ''}${exports ? `Exports: ${exports}\n` : ''}${f.llm || f.summary ? `Summary: ${f.llm || f.summary}\n` : ''}`;
     out.push({ id: f.path, file: f.path, fn: null, line: 1, text, fields: { name: exports, path: f.path.replace(/\.[^.]+$/, ''), summary: f.llm || f.summary || '', doc: f.header || '', code: (f.strings || []).slice(0, 30).join(' ') } });
+    yield;
   }
   const seen = new Set();
   for (const c of out) { if (seen.has(c.id)) c.id = `${c.id}@${c.line}`; seen.add(c.id); c.hash = sha(c.text); }
-  return out;
 }
 
 // Inverted index with field weights.
 function buildBM25(chunks) {
+  const steps = bm25Steps(chunks); let r;
+  do { r = steps.next(); } while (!r.done);
+  return r.value;
+}
+function* bm25Steps(chunks) {
   const postings = new Map(), len = new Array(chunks.length);
-  chunks.forEach((c, i) => {
-    const tf = new Map(); let n = 0;
+  for (let i = 0; i < chunks.length; i++) {
+    const c = chunks[i], tf = new Map(); let n = 0;
     for (const [k, v] of Object.entries(c.fields)) for (const t of tokenize(v)) { tf.set(t, (tf.get(t) || 0) + WEIGHT[k]); n += WEIGHT[k]; }
     len[i] = n;
     for (const [t, w] of tf) { if (!postings.has(t)) postings.set(t, []); postings.get(t).push([i, w]); }
-  });
+    if (i % 40 === 39) yield;
+  }
   const avg = len.reduce((a, b) => a + b, 0) / Math.max(1, len.length);
   return { postings, len, avg, N: chunks.length };
+}
+// Runs a step generator on the event loop in slices of about 6 ms, so requests are answered in between.
+async function slices(gen) {
+  let r, t = Date.now();
+  for (;;) {
+    r = gen.next();
+    if (r.done) return r.value;
+    if (Date.now() - t > 6) { await new Promise((ok) => setImmediate(ok)); t = Date.now(); }
+  }
 }
 function bm25(index, query) {
   const q = [...new Set(tokenize(query))], score = new Map(), hit = new Map();
@@ -83,7 +105,8 @@ function bm25(index, query) {
 const unit = (v) => { let n = 0; for (const x of v) n += x * x; n = Math.sqrt(n) || 1; return Float32Array.from(v, (x) => x / n); };
 
 // The embedding call, on Ollama's native API or an OpenAI compatible one.
-async function embedWith(target, model, texts, signal) {
+const embedWith = (target, model, texts, signal) => require('./telemetry').wrap({ kind: 'embed', tier: 'local', model, items: texts.length }, () => embedWithRaw(target, model, texts, signal));
+async function embedWithRaw(target, model, texts, signal) {
   if (target.kind === 'ollama') {
     const r = await fetch(`${target.url}/api/embed`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ model, input: texts, truncate: true }), signal });
     if (!r.ok) throw new Error(`embedding failed: ${r.status}`);
@@ -101,23 +124,64 @@ class RagIndex {
     this.sig = null; this.chunks = []; this.bm = null; this.byId = new Map();
     this.model = null; this.dim = 0; this.vecs = new Map(); // chunk id -> Float32Array
     this.building = null; this.embedded = 0; this.edges = null;
+    this.vh = new Map(); // chunk id -> hash of the text its vector was made from
+    this.paused = false; this.yieldWhile = null; this.timer = null; this.dirtyDuring = false; this.live = false;
+    this.memo = new Map(); this.memoAt = 0; this.progress = { done: 0, total: 0 };
+  }
+  // Embedding is low priority: it waits while paused, or while yieldWhile() says the local model has asked-for work.
+  pause() { this.paused = true; }
+  resume() { this.paused = false; }
+  // Waits while paused or while something asked for is being read, but never longer than 15 s at a time: embedding is slow, not starved.
+  async gate(signal) { const t0 = Date.now(); while ((this.paused || (this.yieldWhile?.() && Date.now() - t0 < 15000)) && !signal?.aborted) await new Promise((r) => setTimeout(r, 400)); }
+  // Starts the background pass: BM25 is ready at once (refresh), code vectors follow, and later summaries re-embed their chunk.
+  start(signal) { this.live = true; return this.build(signal); }
+  // A summary arrived for some chunk: its vector is redone in one debounced batch with the others.
+  touch(delay = 4000) {
+    if (!this.live) return;
+    this.sig = null; // summaries may have changed in place: the chunks are made again
+    if (this.building) { this.dirtyDuring = true; return; }
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => { this.timer = null; this.build(this.signal).catch(() => {}); }, delay);
+    this.timer.unref?.();
   }
   paths() { return { bin: path.join(this.dataDir, 'rag-vectors.bin'), meta: path.join(this.dataDir, 'rag-meta.json') }; }
   // Summaries arrive while the app runs: the chunks are rebuilt when their number changed.
-  refresh() {
+  writtenCount() {
     let written = 0;
     for (const f of Object.values(this.graph.files)) { if (f.llm) written++; for (const fn of f.functions || []) if (fn.llm) written++; }
-    if (this.sig === written && this.bm) return;
-    this.sig = written;
-    this.chunks = chunksOf(this.graph, this.root);
-    this.byId = new Map(this.chunks.map((c, i) => [c.id, i]));
-    this.bm = buildBM25(this.chunks);
+    return written;
+  }
+  install(chunks, bm, written) {
+    this.sig = written; this.chunks = chunks; this.bm = bm;
+    this.byId = new Map(chunks.map((c, i) => [c.id, i]));
     const out = new Map(), inn = new Map();
     for (const e of this.graph.fnEdges || []) {
       (out.get(e.from) || out.set(e.from, []).get(e.from)).push(e.to);
       (inn.get(e.to) || inn.set(e.to, []).get(e.to)).push(e.from);
     }
     this.edges = { out, inn };
+  }
+  refresh() {
+    const written = this.writtenCount();
+    if (this.sig === written && this.bm) return;
+    if (Date.now() - this.memoAt > 60000) { this.memo = new Map(); this.memoAt = Date.now(); }
+    const chunks = chunksOf(this.graph, this.root, this.memo);
+    this.install(chunks, buildBM25(chunks), written);
+  }
+  // The same, in slices of a few milliseconds with the event loop free in between: the background pass uses it, so
+  // opening a repository never stalls the requests that arrive meanwhile.
+  async refreshAsync() {
+    const written = this.writtenCount();
+    if (this.sig === written && this.bm) return;
+    if (this.refreshing) return this.refreshing;
+    this.refreshing = (async () => {
+      if (Date.now() - this.memoAt > 60000) { this.memo = new Map(); this.memoAt = Date.now(); }
+      const out = [];
+      await slices(chunkSteps(this.graph, this.root, this.memo, out));
+      const bm = await slices(bm25Steps(out));
+      if (this.sig !== written || !this.bm) this.install(out, bm, written);
+    })().finally(() => { this.refreshing = null; });
+    return this.refreshing;
   }
   async embedder() {
     if (this.embedFn) { this.model = this.model || 'fake'; return { model: this.model, run: this.embedFn }; }
@@ -134,45 +198,78 @@ class RagIndex {
       const m = JSON.parse(fs.readFileSync(meta, 'utf8'));
       if (m.model !== model || !m.dim) return new Map();
       const buf = fs.readFileSync(bin);
-      const all = new Float32Array(buf.buffer, buf.byteOffset, Math.floor(buf.length / 4));
       const out = new Map();
-      m.ids.forEach((id, i) => { if ((i + 1) * m.dim <= all.length) out.set(id, { hash: m.hashes[i], vec: Float32Array.from(all.subarray(i * m.dim, (i + 1) * m.dim)) }); });
+      if (m.q8) { // int8 with one float32 scale per vector (src/pack.js): [scales][values]
+        const n = m.ids.length, scales = new Float32Array(buf.buffer.slice(buf.byteOffset, buf.byteOffset + n * 4)), q = new Int8Array(buf.buffer, buf.byteOffset + n * 4, buf.length - n * 4);
+        m.ids.forEach((id, i) => { if ((i + 1) * m.dim <= q.length) out.set(id, { hash: m.hashes[i], vec: dequantize(q.subarray(i * m.dim, (i + 1) * m.dim), scales[i]) }); });
+      } else {
+        const all = new Float32Array(buf.buffer, buf.byteOffset, Math.floor(buf.length / 4));
+        m.ids.forEach((id, i) => { if ((i + 1) * m.dim <= all.length) out.set(id, { hash: m.hashes[i], vec: Float32Array.from(all.subarray(i * m.dim, (i + 1) * m.dim)) }); });
+      }
       this.dim = m.dim;
       return out;
     } catch { return new Map(); }
   }
   // Embeds the chunks whose content changed; safe to call again. Never throws: no model means lexical only.
   build(signal) {
+    if (signal) this.signal = signal;
     if (this.building) return this.building;
     this.building = (async () => {
-      this.refresh();
+      await this.refreshAsync();
       const em = await this.embedder();
       if (!em) return 0;
-      const saved = this.loadSaved(em.model), todo = [];
-      this.vecs = new Map();
-      for (const c of this.chunks) { const s = saved.get(c.id); if (s && s.hash === c.hash) this.vecs.set(c.id, s.vec); else todo.push(c); }
-      for (let i = 0; i < todo.length && !signal?.aborted; i += 32) {
-        const batch = todo.slice(i, i + 32);
-        const v = await em.run(batch.map((c) => c.text.slice(0, 1500)), 'd', signal);
-        batch.forEach((c, j) => { const u = unit(v[j]); this.dim = u.length; this.vecs.set(c.id, u); });
-        this.embedded += batch.length;
+      const saved = this.loadSaved(em.model), todo = [], keep = new Set();
+      if (this.vmodel !== em.model) { this.vecs = new Map(); this.vh = new Map(); this.vmodel = em.model; }
+      for (const c of this.chunks) {
+        keep.add(c.id);
+        if (this.vh.get(c.id) === c.hash && this.vecs.has(c.id)) continue;
+        const s = saved.get(c.id);
+        if (s && s.hash === c.hash) { this.vecs.set(c.id, s.vec); this.vh.set(c.id, c.hash); } else todo.push(c);
       }
+      // Functions that more of the code calls first: a partial index is already the useful part.
+      const fan = (c) => (c.fn ? this.edges.inn.get(c.id)?.length || 0 : -1);
+      todo.sort((a, b) => fan(b) - fan(a));
+      this.progress = { done: 0, total: todo.length };
+      let batches = 0;
+      for (let i = 0; i < todo.length && !signal?.aborted; i += 48) {
+        await this.gate(signal);
+        if (signal?.aborted) break;
+        const batch = todo.slice(i, i + 48);
+        const v = await em.run(batch.map((c) => c.text.slice(0, 1500)), 'd', signal);
+        batch.forEach((c, j) => { const u = unit(v[j]); this.dim = u.length; this.vecs.set(c.id, u); this.vh.set(c.id, c.hash); });
+        this.embedded += batch.length; this.progress.done += batch.length;
+        if (++batches % 10 === 0) this.save();
+      }
+      for (const id of [...this.vecs.keys()]) if (!keep.has(id)) { this.vecs.delete(id); this.vh.delete(id); }
       if (!signal?.aborted) this.save();
       return this.vecs.size;
-    })().catch(() => 0).finally(() => { this.building = null; });
+    })().catch(() => 0).finally(() => { this.building = null; if (this.dirtyDuring) { this.dirtyDuring = false; this.touch(1500); } });
     return this.building;
   }
   save() {
     try {
       const ids = this.chunks.filter((c) => this.vecs.has(c.id)); if (!ids.length) return;
-      const all = new Float32Array(ids.length * this.dim);
-      ids.forEach((c, i) => all.set(this.vecs.get(c.id), i * this.dim));
+      const scales = new Float32Array(ids.length), q = new Int8Array(ids.length * this.dim);
+      ids.forEach((c, i) => { const r = quantize(this.vecs.get(c.id)); scales[i] = r.scale; q.set(r.q, i * this.dim); });
       const { bin, meta } = this.paths();
-      fs.writeFileSync(bin, Buffer.from(all.buffer));
-      fs.writeFileSync(meta, JSON.stringify({ version: 1, model: this.model, dim: this.dim, ids: ids.map((c) => c.id), hashes: ids.map((c) => c.hash) }));
+      writeAtomic(bin, Buffer.concat([Buffer.from(scales.buffer), Buffer.from(q.buffer)])); // 4x smaller than float32
+      writeAtomic(meta, JSON.stringify({ version: 2, q8: 1, model: this.model, dim: this.dim, ids: ids.map((c) => c.id), hashes: ids.map((c) => this.vh.get(c.id) || c.hash) }));
     } catch {}
   }
   get semantic() { return this.vecs.size > 0; }
+  // Meaning search for the palette: the closest functions by vector alone, waiting a few seconds for the first vectors.
+  async meaning(q, k = 8, wait = 8000) {
+    this.refresh();
+    const t0 = Date.now();
+    while (!this.semantic && this.live && this.building && Date.now() - t0 < wait) await new Promise((r) => setTimeout(r, 150));
+    if (!this.semantic) return { off: true, results: [] };
+    const qv = await this.embedQuery(q);
+    if (!qv || qv.length !== this.dim) return { off: true, results: [] };
+    const sims = [];
+    this.chunks.forEach((c, i) => { if (!c.fn) return; const v = this.vecs.get(c.id); if (!v) return; let s = 0; for (let j = 0; j < v.length; j++) s += qv[j] * v[j]; sims.push([s, c]); });
+    sims.sort((a, b) => b[0] - a[0]);
+    return { model: this.model, indexed: this.vecs.size, partial: this.progress.done < this.progress.total, results: sims.slice(0, k).map(([s, c]) => ({ id: c.id, name: c.fn, file: c.file, text: c.fields.summary, score: +s.toFixed(3) })) };
+  }
   // The query as a unit vector, or null when there is no embedding model (or it fails).
   async embedQuery(q) {
     try {
@@ -293,4 +390,36 @@ async function answerLocal({ index, graph, question, target, hits, chat, invente
   return { text, cites };
 }
 
-module.exports = { RagIndex, tokenize, chunksOf, buildBM25, bm25, filesFrom, contextBlock, answerLocal, verify, ANSWER_SCHEMA };
+// ---- Streamed local answer ----
+// The same question, written as plain text and shown word by word. It is checked once it is complete:
+// every `file:line` it cites is real and every code name it mentions is in the excerpts. An answer that
+// starts with NOT SURE is not shown (nothing is streamed before the first words are known).
+const STREAM_SYSTEM = `You answer one question about a codebase using only the code excerpts you are given. Answer in 2 to 4 plain sentences. Cite the places you used as \`file:line\`, copied from the excerpt headings. Mention only names that appear in the excerpts. If the excerpts do not show the answer, reply with exactly: NOT SURE`;
+
+// -> { text, verified, cites, unsure }. onText gets the visible text as it arrives.
+async function answerLocalStream({ index, graph, question, target, hits, stream, invented, signal, onText = () => {} }) {
+  const use = hits.slice(0, 18);
+  if (!use.length || !target?.ok) return null;
+  const shown = contextBlock(index, use, 9000);
+  let head = '', open = false;
+  const feed = (piece) => {
+    if (open) return onText(piece);
+    head += piece;
+    if (head.length < 9 && !/[.!?]/.test(head)) return; // too early to tell whether it starts with NOT SURE
+    if (/^\s*not sure/i.test(head)) return; // held back, never shown
+    open = true; onText(head); head = '';
+  };
+  let text;
+  try { text = await stream(target, STREAM_SYSTEM, `Question: ${question}\n\nExcerpts:\n${shown}`, { maxTokens: 400, ctx: 6144, signal, onText: feed }); } catch { return null; }
+  if (!text || /^\s*not sure/i.test(text)) return { text: '', unsure: true, verified: false, cites: [] };
+  if (!open) { open = true; onText(head); head = ''; } // a very short answer
+  const cites = [...new Set([...text.matchAll(/`([^`\s:]+):(\d+)(?:-\d+)?`/g)].map((m) => `${m[1]}:${m[2]}`))].map((s) => { const i = s.lastIndexOf(':'); return { file: s.slice(0, i), line: +s.slice(i + 1) }; });
+  const realCite = (c) => { const f = graph.files[c.file]; return !!f && c.line >= 1 && c.line <= Math.max(f.loc || 0, ...(f.functions || []).map((x) => x.end || x.line)); };
+  // The model rarely writes file:line: the places it names are the retrieved functions whose names appear in the answer.
+  const word = (t, n) => { for (let i = t.indexOf(n); i >= 0; i = t.indexOf(n, i + 1)) { const p = t[i - 1], q = t[i + n.length]; if (!(p && /[A-Za-z0-9_$]/.test(p)) && !(q && /[A-Za-z0-9_$]/.test(q))) return true; } return false; };
+  for (const h of use) if (h.fn && h.fn.length > 3 && word(text, h.fn) && !cites.some((c) => c.file === h.file && c.line === h.line)) cites.push({ file: h.file, line: h.line });
+  const verified = text.length >= 15 && cites.every(realCite) && !invented(text.replace(/`[^`\s:]+:\d+(?:-\d+)?`/g, ''), shown).length;
+  return { text, verified, cites: cites.filter(realCite).slice(0, 6), unsure: false };
+}
+
+module.exports = { RagIndex, tokenize, chunksOf, buildBM25, bm25, filesFrom, contextBlock, answerLocal, answerLocalStream, verify, ANSWER_SCHEMA };

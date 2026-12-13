@@ -148,13 +148,13 @@ module.exports = async function localLinksTests(check) {
   });
   check('calls: a call note survives a reopen while the code is the same', () => {
     applied.record(graph, { kind: 'call', id: callKey, text: graph.callNotes[callKey] });
-    assert(applied.data['call:' + callKey]?.llm === graph.callNotes[callKey]);
+    assert(applied.ps.get('n', 'call:' + callKey)?.[0] === graph.callNotes[callKey]);
   });
 
   // Persistence: notes go back onto a fresh graph; a changed structure drops them.
-  applied.save(); clearTimeout(applied.timer); fs.writeFileSync(applied.file, JSON.stringify(applied.data));
+  applied.flush();
   const g2 = await load();
-  new Applied(applied.file, root).apply(g2);
+  new Applied(cacheDir, root).apply(g2);
   check('links: link, module link and area notes restored on reopen', () => {
     assert.strictEqual(g2.linkNotes['src/index.ts>src/greet.ts'], 'Uses it to build the greeting shown to the visitor.');
     assert.strictEqual(g2.moduleLinkNotes['0>2'], 'Relies on it to format labels for the output.');
@@ -162,7 +162,7 @@ module.exports = async function localLinksTests(check) {
   });
   const g3 = await load();
   g3.modules[2].files = ['src/split/core.js'];
-  new Applied(applied.file, root).apply(g3);
+  new Applied(cacheDir, root).apply(g3);
   check('links: changed parts drop their old notes', () => assert(!g3.moduleLinkNotes?.['0>2'] && !g3.areas[1].llm && g3.areas[0].llm));
 
   // Again from the cache, and with no areas on the graph.
@@ -177,7 +177,7 @@ module.exports = async function localLinksTests(check) {
   check('links: rerun served from the cache', () => assert(up4.some((u) => u[0] === 'link') && prompts.length === asked));
 
   // Only what is looked at (a CPU): the waiting worker picks up a link.
-  fs.rmSync(path.join(cacheDir, 'local-summaries.json'));
+  require('../src/pack').PackedStore.wipe(path.join(cacheDir, 'summaries')); // forget the saved answers
   const g5 = await load();
   const up5 = [];
   const ac = new AbortController();

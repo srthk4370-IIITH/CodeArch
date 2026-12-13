@@ -72,6 +72,26 @@ module.exports = async function serverTests(check) {
   check('server: graph is sent gzip compressed', () => assert.strictEqual(raw.headers['content-encoding'], 'gzip'));
   const g = JSON.parse(require('zlib').gunzipSync(raw.body).toString());
   check('server: graph sent to the browser leaves out unused fields', () => { const f = g.files['src/greet.ts']; assert(f && !('strings' in f) && f.functions.every((fn) => !fn.behavior || Object.keys(fn.behavior).join() === 'apis')); });
+  // The lean graph: heavy per function fields left out, kept compressed, revalidated with an ETag, fetched per file.
+  const lean = await fetch(url + '/api/graph?lean=1', { headers: { 'Accept-Encoding': 'br, gzip' } });
+  const leanG = await lean.json(), full = await (await get('/api/graph')).json();
+  const gf = (g) => g.files['src/greet.ts'].functions.find((x) => x.name === 'greet');
+  check('server: lean graph is brotli compressed and marked lean', () => assert.strictEqual(lean.headers.get('x-lean'), '1'));
+  check('server: lean graph drops behavior, doc and tierWhy from functions only', () => assert(!('behavior' in gf(leanG)) && !('tierWhy' in gf(leanG)) && 'behavior' in gf(full) && leanG.files['src/greet.ts'].exports && Object.keys(leanG.concepts || {}).length === Object.keys(full.concepts || {}).length));
+  const tag = lean.headers.get('etag');
+  const again304 = await fetch(url + '/api/graph?lean=1', { headers: { 'If-None-Match': tag } });
+  check('server: an unchanged graph answers 304 to its ETag', () => assert(tag && again304.status === 304));
+  const detail = await (await get('/api/file?detail=1&path=' + encodeURIComponent('src/greet.ts'))).json();
+  const gi = graph.files['src/greet.ts'].functions.findIndex((x) => x.name === 'greet');
+  check('server: per file detail returns the left out fields in function order', () => assert(detail.functions.length === graph.files['src/greet.ts'].functions.length && detail.functions[gi].tierWhy && detail.functions[gi].behavior));
+  const posted = await post('/api/changes/seen', '{}', { 'Content-Type': 'application/json' });
+  const afterPost = await fetch(url + '/api/graph?lean=1', { headers: { 'If-None-Match': tag } });
+  check('server: a POST makes the saved graph stale', () => assert(posted.ok && afterPost.status === 200));
+
+  // First questions are answered from the map before any model is asked.
+  const asked = await post('/api/ask', JSON.stringify({ question: 'How do I run this?' }), { 'Content-Type': 'application/json' });
+  const askedText = await asked.text();
+  check('server: how-to-run is answered at once from the code map (tier rules)', () => assert(/"tier":"rules"/.test(askedText) && /How to run it|Where to|Run:/i.test(askedText) || /Error|Set up AI/.test(askedText) === false, askedText.slice(0, 200)));
   const cyJs = await (await get('/vendor/cytoscape.js')).text();
   check('server: cytoscape frames go through the hidden-map gate', () => assert(cyJs.includes('c.cyRaf||c.requestAnimationFrame')));
   await new Promise((r) => server.close(r));

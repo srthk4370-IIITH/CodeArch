@@ -9,6 +9,7 @@ const RUN_HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'ca-run-'));
 process.env.USERPROFILE = process.env.HOME = RUN_HOME; // os.homedir(), read when src/repo.js loads
 process.env.CODEARCH_HOME = path.join(RUN_HOME, '.codearch');
 process.env.CODEARCH_LOCAL_URL = 'http://127.0.0.1:9'; // nothing listens there; tests that need a model start their own
+process.env.CODEARCH_LOCAL_DELAY_MS = '0'; // no loading-scene grace period in checks
 const { analyze } = require('../src/analyze');
 process.env.CODEARCH_OLLAMA_MANAGE = 'off';
 process.env.CODEARCH_EASE = 'off'; // tests never wait on how busy the machine is
@@ -86,12 +87,14 @@ const suites = [
   ['ideas', () => require('./ideas')(check)], ['shapes', () => require('./shapes')(check)], ['cloud-prompts', () => require('./cloud-prompts')(check)],
   ['local-links', () => require('./local-links')(check)], ['kb', () => require('./kb')(check)], ['deps', () => require('./deps')(check)],
   ['meaning', () => require('./meaning')(check)], ['rag', () => require('./rag')(check)], ['cache', () => require('./cache')(check)],
-  ['triage', () => require('./triage')(check)], ['local', () => require('./local')(check)], ['local.ollama', () => require('./local').ollama(check)],
+  ['triage', () => require('./triage')(check)], ['local', () => require('./local')(check)], ['local.ollama', () => require('./local').ollama(check)], ['local.batch', () => require('./local').batch(check)], ['local.stream', () => require('./local').stream(check)],
   ['local-cascade', () => require('./local-cascade')(check)], ['ai', () => require('./ai')(check)], ['anthropic', () => require('./anthropic')(check)],
   ['ollama', () => require('./ollama')(check)], ['store', () => require('./store')(check)], ['server', () => require('./server')(check)],
-  ['settings', () => require('./settings')(check)],
+  ['settings', () => require('./settings')(check)], ['change', () => require('./change')(check)],
 ];
+const only = (process.env.CODEARCH_ONLY || '').split(',').filter(Boolean); // e.g. CODEARCH_ONLY=store,rag runs just those suites
 for (const [name, run] of suites) {
+  if (only.length && !only.some((o) => name.startsWith(o))) continue;
   current = name;
   let timer; const t0 = Date.now();
   try {

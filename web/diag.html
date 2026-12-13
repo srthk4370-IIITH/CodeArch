@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CodeArch diagnostics</title>
+<script>try { const t = localStorage.getItem('ca-theme'); if (t) document.documentElement.dataset.theme = t; } catch {}</script>
+<style>
+  :root { --bg:#0a0c10; --panel:#0f1217; --line:#20262f; --text:#e8ebf1; --text2:#a4acba; --text3:#6d7686; --accent:#7aa7ff; --bad:#ff6b6b; --good:#45c48a;
+    --sans: Geist, Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; --mono: "Geist Mono", ui-monospace, Consolas, monospace; color-scheme: dark; }
+  @media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) { --bg:#f5f5f7; --panel:#fff; --line:rgba(0,0,0,.09); --text:#1d1d1f; --text2:rgba(29,29,31,.72); --text3:rgba(29,29,31,.5); --accent:#2f6fe4; --bad:#d93d3d; --good:#13915a; color-scheme: light; } }
+  :root[data-theme="light"] { --bg:#f5f5f7; --panel:#fff; --line:rgba(0,0,0,.09); --text:#1d1d1f; --text2:rgba(29,29,31,.72); --text3:rgba(29,29,31,.5); --accent:#2f6fe4; --bad:#d93d3d; --good:#13915a; color-scheme: light; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.5 var(--sans); }
+  main { max-width: 920px; margin: 0 auto; padding: 32px 20px 64px; }
+  h1 { font-size: 22px; margin: 0 0 4px; font-weight: 600; }
+  .sub { color: var(--text2); margin: 0 0 24px; }
+  h2 { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--text3); margin: 28px 0 8px; font-weight: 600; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+  .card b { display: block; font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .card span { color: var(--text2); font-size: 12px; }
+  table { width: 100%; border-collapse: collapse; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; padding: 7px 12px; border-bottom: 1px solid var(--line); font-size: 13px; }
+  th { color: var(--text3); font-weight: 500; font-size: 12px; }
+  tr:last-child td { border-bottom: 0; }
+  td.n, th.n { text-align: right; }
+  .mono { font-family: var(--mono); font-size: 12px; }
+  .bad { color: var(--bad); } .good { color: var(--good); }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 16px; }
+  button { font: inherit; background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; cursor: pointer; }
+  button:hover { border-color: var(--accent); }
+  a { color: var(--accent); }
+  .note { color: var(--text3); font-size: 12px; margin-top: 6px; }
+  .empty { color: var(--text3); padding: 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Diagnostics</h1>
+  <p class="sub">What the app measured on this computer: every model call and question, how long it took, and where the answer came from. Nothing here leaves your machine. <a href="/">Back to CodeArch</a></p>
+  <div id="out"><div class="empty">Loading</div></div>
+  <div class="row"><button id="refresh">Refresh</button><label><input type="checkbox" id="auto" checked> every 5 seconds</label><span style="flex:1"></span><button id="clear">Clear measurements</button></div>
+</main>
+<script>
+  const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const ms = (n) => (n == null ? '-' : n >= 1000 ? (n / 1000).toFixed(1) + ' s' : Math.round(n) + ' ms');
+  const kb = (n) => (n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.round((n || 0) / 1024) + ' KB');
+  const num = (n) => (n == null ? '-' : Number(n).toLocaleString());
+  const TIERS = [['rules', 'Rules (static analysis)'], ['lookup', 'Code lookup'], ['cache', 'Saved answer'], ['local', 'Local model'], ['cloud', 'Cloud model']];
+  const card = (v, l) => `<div class="card"><b>${v}</b><span>${l}</span></div>`;
+  function paint(d) {
+    const a = d.asks, l = d.local, c = d.cloud, st = d.storage;
+    const tiers = TIERS.filter(([k]) => d.byTier[k]).map(([k, name]) => { const t = d.byTier[k]; return `<tr><td>${name}</td><td class="n">${num(t.count)}</td><td class="n">${ms(t.p50)}</td><td class="n">${ms(t.p95)}</td><td class="n">${ms(t.firstTokenP50)}</td><td class="n ${t.failed ? 'bad' : ''}">${num(t.failed)}</td></tr>`; }).join('');
+    const recent = (d.recent || []).map((e) => `<tr><td class="mono">${new Date(e.t).toLocaleTimeString()}</td><td>${esc(e.kind)}</td><td>${esc(e.tier)}${e.escalated ? ' (escalated)' : ''}${e.cacheHit ? ' (saved)' : ''}</td><td class="mono">${esc(e.model || '')}</td><td class="n">${ms(e.ms)}</td><td class="n">${ms(e.firstTokenMs)}</td><td class="n">${e.inTok != null || e.outTok != null ? num(e.inTok) + ' / ' + num(e.outTok) : '-'}</td><td class="${e.ok === false ? 'bad' : 'good'}">${e.ok === false ? 'failed' : 'ok'}</td></tr>`).join('');
+    document.getElementById('out').innerHTML = `
+      <div class="grid">
+        ${card(num(d.events), 'events measured')}
+        ${card(a.total ? Math.round((a.cacheHitRate || 0) * 100) + '%' : '-', `questions answered from saved answers (${num(a.cacheHits)} of ${num(a.total)})`)}
+        ${card(num(a.answeredWithoutAModel), 'questions answered without any model')}
+        ${card(l.fnPerMin == null ? '-' : l.fnPerMin, 'functions read per minute by the local model')}
+        ${card(num(l.modelLoads), 'local model loads' + (l.loadMs.length ? ` (last ${ms(l.loadMs[l.loadMs.length - 1])})` : ''))}
+        ${card('$' + (c.estimatedUsd || 0).toFixed(3), `cloud spend estimate, ${num(c.calls)} calls`)}
+      </div>
+      <h2>Latency by tier</h2>
+      ${tiers ? `<table><tr><th>Tier</th><th class="n">Calls</th><th class="n">p50</th><th class="n">p95</th><th class="n">First words p50</th><th class="n">Failed</th></tr>${tiers}</table>` : '<div class="empty">Nothing measured yet. Ask a question or open a repository with a local model running.</div>'}
+      <h2>Models and tokens</h2>
+      <table><tr><th>Where</th><th>Detail</th></tr>
+        <tr><td>Local model</td><td>${esc(d.local.model || (l.models || []).join(', ') || 'none seen')}${d.local.device ? ` on ${esc(d.local.device)}` : ''}${d.local.speed ? `, ${d.local.speed} tokens/s` : ''}${d.local.status ? ` (${esc(d.local.status)})` : ''}</td></tr>
+        <tr><td>Cloud</td><td>${num(c.inTok)} tokens in, ${num(c.outTok)} out. ${esc(c.note)} Set <span class="mono">CODEARCH_PRICE_IN</span> and <span class="mono">CODEARCH_PRICE_OUT</span> (dollars per million tokens) to match your plan.</td></tr>
+        <tr><td>This session</td><td>${num(d.tokens.session.calls)} cloud calls, ${num(d.tokens.session.input)} in, ${num(d.tokens.session.output)} out</td></tr>
+        <tr><td>Escalations</td><td>${num(a.escalated)} questions the local model could not settle and went on to the cloud model</td></tr></table>
+      ${st ? `<h2>Storage</h2><table><tr><td>${st.repo ? esc(st.repo.name) : 'No repository open'}</td><td>${st.repo ? `${kb(st.repo.saved)} saved with the repository (<span class="mono">${esc(st.repo.dir)}</span>), ${kb(st.repo.cache)} cache` : ''}</td></tr>
+        <tr><td>All projects</td><td>${kb(st.cacheTotal)} cache in ${num(st.projects)} projects (<span class="mono">${esc(st.home)}</span>), measurements ${kb(st.telemetry)}</td></tr></table>` : ''}
+      <h2>Recent</h2>
+      ${recent ? `<table><tr><th>Time</th><th>Kind</th><th>Tier</th><th>Model</th><th class="n">Time</th><th class="n">First words</th><th class="n">Tokens in / out</th><th></th></tr>${recent}</table>` : '<div class="empty">No events yet.</div>'}
+      <p class="note">Version ${esc(d.version)}. Measurements are kept in the user cache folder and rotate at a small size.</p>`;
+  }
+  async function load() { try { paint(await (await fetch('/api/diag')).json()); } catch { document.getElementById('out').innerHTML = '<div class="empty">Could not reach CodeArch. Is it still running?</div>'; } }
+  document.getElementById('refresh').onclick = load;
+  document.getElementById('clear').onclick = async () => { await fetch('/api/diag/clear', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }); load(); };
+  setInterval(() => { if (document.getElementById('auto').checked && !document.hidden) load(); }, 5000);
+  load();
+</script>
+</body>
+</html>

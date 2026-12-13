@@ -27,7 +27,8 @@ function snapshot(graph, root, prev = null) {
     for (const fn of f.functions) fns[`${p}#${fn.name}`] = h(lines.slice(fn.line - 1, fn.end || fn.line).join('\n'));
   }
   let head = null;
-  try { head = execFileSync('git', ['-C', root, 'rev-parse', 'HEAD'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch {}
+  try { head = require('./fingerprint').headCommit(root) || null; } catch {} // read from .git, no process started
+  if (!head) try { head = execFileSync('git', ['-C', root, 'rev-parse', 'HEAD'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch {}
   const libs = (graph.deps?.libs || []).filter((l) => !l.std).map((l) => l.id);
   return { at: Date.now(), head, files, fns, libs, meta };
 }

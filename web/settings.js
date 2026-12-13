@@ -20,6 +20,7 @@
     if (m === 'reduce') document.documentElement.dataset.motion = 'reduce'; else delete document.documentElement.dataset.motion;
   }
 
+  const kb = (n) => (n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(0, Math.round((n || 0) / 1024)) + ' KB');
   openSettings = async function (first = false) {
     const sheet = $('#sheet'), card = $('#setupCard');
     const W = { s: null, ol: null, models: {}, busy: {}, msg: {}, draft: {}, recent: [], clearRepo: '', confirm: '', freed: null, first, copied: '' };
@@ -89,9 +90,11 @@
         <div class="st-embed"><span class="m-dot ${emb?.installed ? 'on' : 'off'}"></span><div><b>Search by meaning</b>${!ol || ol.pending ? '' : emb?.installed ? `<span class="muted"> ${esc(emb.model)} is installed</span>` : '<span class="muted"> needs an embedding model. Without it, search still works by keywords.</span>'}${ol && !ol.pending && !emb?.installed ? cmd(emb?.installCmd || 'ollama pull nomic-embed-text') : ''}</div></div>
         <label class="sh-l" for="stUrl">Server address</label><input class="sh-in mono" id="stUrl" value="${esc(lc.url)}" spellcheck="false">
         <label class="st-check"><input type="checkbox" id="stBg" ${lc.background ? 'checked' : ''}><span>Read the whole repository on its own <em>off: only what you open</em></span></label>
+        <label class="st-check"><input type="checkbox" id="stSweep" ${lc.sweep === 'all' ? 'checked' : ''}><span>Read every function, not only the key ones <em>off: the most used functions first, the rest when you open them</em></span></label>
         <div class="sh-two"><div><label class="sh-l" for="stDevice">Run on</label><select class="sh-in" id="stDevice"><option value="auto" ${lc.device !== 'cpu' ? 'selected' : ''}>GPU when free</option><option value="cpu" ${lc.device === 'cpu' ? 'selected' : ''}>CPU only</option></select></div>
           <div><label class="sh-l" for="stBusy">When the GPU is busy</label><select class="sh-in" id="stBusy">${[['cpu', 'Use the CPU'], ['ask', 'Ask me'], ['skip', 'Skip'], ['gpu', 'Use it anyway']].map(([v, t]) => `<option value="${v}" ${lc.gpuBusy === v ? 'selected' : ''}>${t}</option>`).join('')}</select></div></div>`}
       </section>
+      ${typeof edSettingsSection === 'function' ? edSettingsSection() : ''}
       <section class="sh-sec"><div class="sh-t"><b>GitHub</b><span>Optional. Private repositories and fewer rate limits.</span></div>${keyRow('github', 'Token', 'github_pat_...', 'https://github.com/settings/tokens')}</section>
       <section class="sh-sec"><div class="sh-t"><b>Appearance</b></div>
         <label class="sh-l">Theme</label>${seg('theme', THEMES, lsGet('ca-theme', 'system'))}
@@ -99,12 +102,14 @@
         ${lsGet('ca-motion', '') !== (document.documentElement.dataset.motion || '') ? '<div class="sh-hint">Reload the page to apply it everywhere.</div>' : ''}
       </section>
       <section class="sh-sec"><div class="sh-t"><b>Data</b><span>Analysis stays on this computer. Per repository, CodeArch keeps notes in a <span class="mono">.codearch</span> folder inside it, and rebuildable caches in <span class="mono">${esc(s.home)}</span>. Settings are saved in <span class="mono">${esc(s.file)}</span>.</span></div>
+        ${s.storage ? `<div class="sh-hint">${s.storage.repo ? `This repo: <b>${kb(s.storage.repo.saved)}</b> saved with it, <b>${kb(s.storage.repo.cache)}</b> cache. ` : ''}All projects: <b>${kb(s.storage.cacheTotal)}</b> cache${s.storage.projects ? ` in ${plural(s.storage.projects, 'project')}` : ''}. What is saved with a repository is its model explanations and answers; the cache can always be rebuilt.</div>
+        <div class="st-acts">${s.storage.repo ? `<button class="link-btn ${W.confirm === 'cache' ? 'bad' : ''}" data-a="clear-kind" data-k="cache">${W.confirm === 'cache' ? 'Click again: clear this repo cache' : 'Clear this repo cache'}</button> <button class="link-btn ${W.confirm === 'answers' ? 'bad' : ''}" data-a="clear-kind" data-k="answers">${W.confirm === 'answers' ? 'Click again: clear saved answers' : 'Clear saved answers'}</button> ` : ''}<button class="link-btn ${W.confirm === 'all-cache' ? 'bad' : ''}" data-a="clear-kind" data-k="all-cache">${W.confirm === 'all-cache' ? 'Click again: clear every cache' : 'Clear every project cache'}</button></div>` : ''}
         ${repos.length ? `<label class="sh-l" for="stRepo">Clear saved analysis and answers for</label><div class="sh-row"><select class="sh-in" id="stRepo">${repos.map((r) => `<option value="${esc(r.root)}" ${r.root === W.clearRepo ? 'selected' : ''}>${esc(r.name)}</option>`).join('')}</select><button class="btn ${W.confirm === 'repo' ? 'danger' : ''}" data-a="clear-repo">${W.confirm === 'repo' ? 'Click again to clear' : 'Clear'}</button></div>
         ${W.freed != null ? `<div class="setup-msg good">${W.freed ? `Removed ${plural(W.freed, 'saved file')}. It is rebuilt next time you open it.` : 'Nothing was saved for it.'}</div>` : ''}` : '<div class="sh-hint">No repositories opened yet.</div>'}
         <div class="st-acts"><button class="link-btn ${W.confirm === 'recent' ? 'bad' : ''}" data-a="clear-recent" ${repos.length ? '' : 'disabled'}>${W.confirm === 'recent' ? 'Click again to clear the list' : 'Clear the recent list'}</button></div>
       </section>
       <section class="sh-sec"><div class="sh-t"><b>About</b></div>
-        <div class="st-about"><span>CodeArch <b class="mono">${esc(s.version)}</b></span><p>Your code is read on this computer. It goes to a cloud provider only when a key is saved, local only is off, and you ask for an AI explanation or answer. Keys are kept in your user folder and are never shown in full.</p></div>
+        <div class="st-about"><span>CodeArch <b class="mono">${esc(s.version)}</b></span> <button class="link-btn" data-fr-open>Run first-time setup again</button> <a class="link-btn" href="/diag.html" target="_blank" rel="noopener">Diagnostics</a><p>Your code is read on this computer. It goes to a cloud provider only when a key is saved, local only is off, and you ask for an AI explanation or answer. Keys are kept in your user folder and are never shown in full.</p></div>
       </section>
       <div class="sh-foot"><span class="grow"></span><button class="btn primary" data-a="close">Done</button></div>`;
       card.scrollTop = keep.top;
@@ -157,6 +162,14 @@
         const r = await postJson('/api/settings/clear', { what: 'repo', root }).catch(() => ({ error: 'Could not reach CodeArch' }));
         W.freed = r.error ? null : r.freed; if (r.error) W.msg.top = { bad: true, text: r.error }; return paint();
       }
+      if (act === 'clear-kind') {
+        const k = a.dataset.k;
+        if (W.confirm !== k) { W.confirm = k; paint(); return; }
+        W.confirm = '';
+        const r = await postJson('/api/settings/clear', { what: k }).catch(() => ({ error: 'Could not reach CodeArch' }));
+        if (r.error) W.msg.top = { bad: true, text: r.error }; else { if (r.storage) W.s.storage = r.storage; W.msg.top = { text: `Removed ${plural(r.files || 0, 'file')} (${kb(r.bytes || 0)}).` }; }
+        return paint();
+      }
       if (act === 'clear-recent') {
         if (W.confirm !== 'recent') { W.confirm = 'recent'; paint(); return; }
         W.confirm = ''; await postJson('/api/settings/clear', { what: 'recent' }).catch(() => {}); W.recent = []; paint();
@@ -174,6 +187,7 @@
       if (id === 'stLocalOn') return apply({ local: { off: !e.target.checked } }, loadOllama);
       if (id === 'stLocalModel') return apply({ local: { model: v } });
       if (id === 'stBg') return apply({ local: { background: e.target.checked } });
+      if (id === 'stSweep') return apply({ local: { sweep: e.target.checked ? 'all' : 'top' } });
       if (id === 'stDevice') return apply({ local: { device: v } });
       if (id === 'stBusy') return apply({ local: { gpuBusy: v } });
       if (id === 'stUrl') return apply({ local: { url: v } }, loadOllama);

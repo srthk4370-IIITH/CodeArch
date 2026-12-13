@@ -92,8 +92,8 @@ const clean = (t) => String(t || '').replace(/<think>[\s\S]*?<\/think>/g, '').re
 // of hard functions); its reasoning gets its own token room and is never part of the answer.
 const THINK_ROOM = 1024;
 const unthink = (t) => String(t || '').replace(/<think>[\s\S]*?<\/think>/g, '').replace(/^[\s\S]*<\/think>/, '').trim();
-async function chat(target, system, user, { maxTokens = 120, signal, json = null, think = false, ctx = 0 } = {}) {
-  const { url, model, kind } = target;
+async function chatRaw(target, system, user, { maxTokens = 120, signal, json = null, think = false, ctx = 0, model: pick = null } = {}) {
+  const { url, kind } = target, model = pick || target.model;
   const messages = [{ role: 'system', content: system }, { role: 'user', content: user }];
   const sig = signal ? AbortSignal.any([signal, AbortSignal.timeout(180000)]) : AbortSignal.timeout(180000);
   const post = (p, body) => fetch(url + p, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: sig });
@@ -102,6 +102,7 @@ async function chat(target, system, user, { maxTokens = 120, signal, json = null
     if (!r.ok) throw new Error(`local model answered ${r.status}`);
     const d = await r.json();
     if (d.eval_count && d.eval_duration) target.speed = Math.round(d.eval_count / (d.eval_duration / 1e9));
+    target.last = { inTok: d.prompt_eval_count, outTok: d.eval_count, loadMs: Math.round((d.load_duration || 0) / 1e6), firstMs: Math.round(((d.load_duration || 0) + (d.prompt_eval_duration || 0)) / 1e6) }; // for telemetry
     return json ? unthink(d.message?.content) : clean(unthink(d.message?.content));
   }
   // OpenAI compatible: both common ways of turning thinking off; servers ignore what they do not know.
@@ -110,6 +111,72 @@ async function chat(target, system, user, { maxTokens = 120, signal, json = null
   if (!r.ok) throw new Error(`local model answered ${r.status}`);
   const text = unthink((await r.json()).choices?.[0]?.message?.content);
   return json ? text : clean(text);
+}
+
+// Every call is measured (src/telemetry.js): how long, how many tokens, which kind of question.
+function kindOf(system) {
+  if (system === FN_SYSTEM || system === FN_SYSTEM_STRICT || system === BATCH_SYSTEM) return 'fn';
+  if (system === HOW_SYSTEM) return 'how';
+  if (system === FILE_SYSTEM || system === MODULE_SYSTEM) return 'file';
+  if (system === 'Reply with OK.') return 'load';
+  return 'note';
+}
+async function chat(target, system, user, opts = {}) {
+  const tel = require('./telemetry'), kind = opts.kind || kindOf(system), t = tel.start({ kind, tier: 'local', model: opts.model || target.model, ...(opts.items ? { items: opts.items } : {}) });
+  target.last = null;
+  try {
+    const r = await chatRaw(target, system, user, opts);
+    const l = target.last || {};
+    t.end({ inTok: l.inTok, outTok: l.outTok, ok: true, ...(l.firstMs != null ? { firstTokenMs: l.firstMs } : {}), ...(l.loadMs > 1500 ? { loaded: l.loadMs } : {}) });
+    if (l.loadMs > 1500 && kind !== 'load') tel.record({ kind: 'load', tier: 'local', model: opts.model || target.model, ms: l.loadMs });
+    return r;
+  } catch (e) { t.end({ ok: false }); throw e; }
+}
+
+// The same call, streamed: onText gets the answer as it is written (reasoning, if any, never shows).
+// -> the whole text. Measured like chat(): firstTokenMs is when the first words arrived.
+async function chatStream(target, system, user, { maxTokens = 400, signal, ctx = 0, onText = () => {}, model: pick = null } = {}) {
+  const tel = require('./telemetry'), model = pick || target.model, t = tel.start({ kind: 'ask', tier: 'local', model, stream: true });
+  const messages = [{ role: 'system', content: system }, { role: 'user', content: user }];
+  const sig = signal ? AbortSignal.any([signal, AbortSignal.timeout(180000)]) : AbortSignal.timeout(180000);
+  let all = '', hold = '', inThink = false, inTok, outTok;
+  // <think>...</think> blocks (servers that ignore the switch) are dropped while streaming.
+  const feed = (piece) => {
+    hold += piece;
+    for (;;) {
+      if (inThink) { const e = hold.indexOf('</think>'); if (e < 0) { hold = hold.slice(-8); return; } hold = hold.slice(e + 8); inThink = false; continue; }
+      const s = hold.indexOf('<think>');
+      if (s >= 0) { emit(hold.slice(0, s)); hold = hold.slice(s + 7); inThink = true; continue; }
+      const keep = /<(t(h(i(n(k)?)?)?)?)?$/.exec(hold); // a tag may be split across pieces
+      emit(keep ? hold.slice(0, keep.index) : hold); hold = keep ? hold.slice(keep.index) : ''; return;
+    }
+  };
+  const emit = (s) => { if (!s) return; all += s; t.first(); onText(s); };
+  try {
+    const ollama = target.kind === 'ollama';
+    const body = ollama
+      ? { model, messages, stream: true, think: false, keep_alive: keepAlive(), options: { temperature: 0, num_predict: maxTokens, ...runnerOptions(target) } }
+      : { model, messages, temperature: 0, max_tokens: maxTokens, stream: true, reasoning_effort: 'none', chat_template_kwargs: { enable_thinking: false } };
+    const r = await fetch(target.url + (ollama ? '/api/chat' : '/v1/chat/completions'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: sig });
+    if (!r.ok || !r.body) throw new Error(`local model answered ${r.status}`);
+    const dec = new TextDecoder(); let buf = '';
+    for await (const chunk of r.body) {
+      buf += dec.decode(chunk, { stream: true });
+      let k;
+      while ((k = buf.indexOf('\n')) >= 0) {
+        let line = buf.slice(0, k).trim(); buf = buf.slice(k + 1);
+        if (!line) continue;
+        if (!ollama) { if (!line.startsWith('data:')) continue; line = line.slice(5).trim(); if (line === '[DONE]') continue; }
+        let d; try { d = JSON.parse(line); } catch { continue; }
+        const piece = ollama ? d.message?.content : d.choices?.[0]?.delta?.content;
+        if (piece) feed(piece);
+        if (ollama && d.done) { inTok = d.prompt_eval_count; outTok = d.eval_count; }
+      }
+    }
+    if (hold && !inThink) { emit(hold); hold = ''; }
+    t.end({ ok: true, inTok, outTok });
+    return all.trim();
+  } catch (e) { t.end({ ok: false }); throw e; }
 }
 
 // Whether the model can reason before answering: Ollama says so in its capabilities; other servers
@@ -147,6 +214,36 @@ Example answer: {"purpose":"Keeps user and feed data loading through brief netwo
 // Second opinion on a "hard" vote: same task, stricter wording, so a lucky first answer is not enough.
 const FN_SYSTEM_STRICT = FN_SYSTEM.replace(/"difficulty": "hard" if[^\n]*/, '"difficulty": "hard" only if a developer would have to read it several times: tricky ordering, many interacting cases or easy to get wrong. Plain loops, lookups, formatting and wiring are "easy". When unsure say "easy".');
 const FN_SCHEMA = { type: 'object', properties: { purpose: { type: 'string' }, difficulty: { type: 'string', enum: ['easy', 'hard'] } }, required: ['purpose', 'difficulty'] };
+
+// Small, plain functions are read together: 5 to 7 in one prompt, one answer each. What comes back is
+// checked per item exactly like a single answer; a missing id, a made up name or a generic line sends just
+// that function to its own call. Middle, hard and asked-for functions are always read one at a time.
+const BATCH_MAX = 7, BATCH_MIN = 3;
+const batching = () => process.env.CODEARCH_LOCAL_BATCH !== 'off';
+const BATCH_SYSTEM = `You explain several small functions to a developer new to this codebase. Reply in JSON: {"items":[{"id","purpose","difficulty"}, ...]} with one item per function, id copied from its "### id" heading.
+"purpose": one sentence, 8 to 20 words: the job this function does for the program. Say what it is for, not how the syntax works. Do not start with "Takes" or "Returns", do not repeat the function name. Plain words, no backticks.
+"difficulty": "hard" only if it needs several careful reads, else "easy".
+Example answer for two functions: {"items":[{"id":"1","purpose":"Keeps user and feed data loading through brief network drops by retrying with growing waits.","difficulty":"easy"},{"id":"2","purpose":"Decides whether a saved login is still fresh enough to skip asking the server again.","difficulty":"easy"}]}`;
+const BATCH_SCHEMA = { type: 'object', properties: { items: { type: 'array', items: { type: 'object', properties: { id: { type: 'string' }, purpose: { type: 'string' }, difficulty: { type: 'string', enum: ['easy', 'hard'] } }, required: ['id', 'purpose', 'difficulty'] } } }, required: ['items'] };
+// Small and plain: trivial one liners, and middle band functions with little code and few branches.
+const smallFn = (fn) => fn.tier === 'trivial' || (!fn.tierFloor && ((fn.end || fn.line) - fn.line + 1) <= 24 && (fn.complexity || 1) <= 6);
+
+// Which installed model reads which band. A model chosen by the user is used for everything. On a CPU the
+// 0.6b model reads the easy band (plain functions) and the 1.7b model the middle band and the second vote;
+// with a GPU a 4b model takes everything when installed. Whatever is missing falls back to the model picked.
+const norm = (id) => String(id).replace(/:latest$/, '');
+function ladder(target, device, chosen = false) {
+  const inst = (target.models || []).map(norm);
+  const find = (re) => inst.find((m) => re.test(m));
+  const base = target.model, out = { easy: base, mid: base, vote: base };
+  if (chosen || target.kind !== 'ollama') return out;
+  if (device === 'CPU') {
+    const mid = find(/^qwen3:1\.7b/) || base, tiny = find(/^qwen3:0\.6b/);
+    return { easy: tiny && /1\.7b|0\.8b/.test(mid) ? tiny : mid, mid, vote: mid };
+  }
+  const big = device === 'GPU' && find(/^qwen3(\.5)?:4b/);
+  return big ? { easy: big, mid: big, vote: big } : out;
+}
 
 // Second read of a hard function, once the whole repository has a line: who calls it (with what they
 // do), what it calls and its file are all known now, so the model can say how it works, not just what.
@@ -464,21 +561,21 @@ function parseIdea(text) {
 // callee-first order, on its own, on a GPU or a CPU (CODEARCH_LOCAL_BACKGROUND=off reads only what is
 // opened). Hard functions get a draft after the middle band, one liners come last.
 function startJob({ root, graph, cacheDir, target, onUpdate = () => {}, onProgress = () => {}, signal, concurrency = null, background = null, cloudIds = null }) {
-  const cacheFile = path.join(cacheDir, 'local-summaries.json');
-  let cache = {};
-  try { cache = JSON.parse(fs.readFileSync(cacheFile, 'utf8')); } catch {}
+  // Answers are kept in <repo>/.codearch/summaries.json[.gz] (src/sums.js); `cache[key]` reads and writes them.
+  const sums = require('./sums');
+  const cache = sums.localCache(cacheDir);
   let dirty = 0;
-  const save = () => { if (!dirty) return; try { fs.writeFileSync(cacheFile, JSON.stringify(cache)); dirty = 0; } catch {} };
-  const ask = async (key, system, user, maxTokens, json = null, think = false, ctx = 0, alt = null) => {
+  const save = () => { if (!dirty) return; sums.save(cacheDir); dirty = 0; }; // the store writes debounced and atomic, never per item
+  const ask = async (key, system, user, maxTokens, json = null, think = false, ctx = 0, alt = null, model = null) => {
     if (cache[key]) return cache[key];
     if (alt && cache[alt]) { cache[key] = cache[alt]; dirty++; return cache[key]; } // older key: moved to the content key
-    const t = await chat(target, system, user, { maxTokens, signal, json, think, ctx });
+    const t = await chat(target, system, user, { maxTokens, signal, json, think, ctx, model });
     if (t) { cache[key] = t; if (++dirty >= 10) save(); }
     return t;
   };
 
   // Counts of what the cascade did: second votes, retries, what was left to the cloud.
-  const stats = target.stats = { votes: 0, confirmed: 0, overruled: 0, retried: 0, rescued: 0, needsCloud: 0, deepenSkipped: 0 };
+  const stats = target.stats = { votes: 0, confirmed: 0, overruled: 0, retried: 0, rescued: 0, needsCloud: 0, deepenSkipped: 0, batches: 0, batched: 0, batchMissed: 0 };
   const fns = new Map();
   for (const f of Object.values(graph.files)) for (const fn of f.functions) fns.set(`${f.path}#${fn.name}`, { f, fn });
   const adj = new Map([...fns.keys()].map((id) => [id, new Set()]));
@@ -490,7 +587,19 @@ function startJob({ root, graph, cacheDir, target, onUpdate = () => {}, onProgre
   // last, after the notes and concepts, so every function gets read, the ones that matter soonest.
   const sweep = [...calleeFirst.filter((id) => !fns.get(id).fn.tierFloor), ...calleeFirst.filter((id) => fns.get(id).fn.tierFloor)];
   const tail = order.filter((id) => fns.get(id).fn.tier === 'trivial');
-  let total = sweep.length + tail.length;
+  // The background read covers the functions most of the code leans on (callers, importing files, rule floored
+  // as hard); the rest are read when someone opens them. CODEARCH_LOCAL_SWEEP=all reads every function.
+  const everything = process.env.CODEARCH_LOCAL_SWEEP === 'all';
+  const planned = new Set();
+  {
+    const all = [...sweep, ...tail], cap = Math.min(250, Math.max(40, Math.round(all.length * 0.35)));
+    const weight = (id) => { const { f, fn } = fns.get(id); return (callersOf.get(id)?.length || 0) * 2 + (f.dependents?.length || 0) + (fn.tierFloor ? 3 : 0) + Math.min(fn.complexity || 1, 15) / 5 + (fn.tier === 'trivial' ? -2 : 0); };
+    const top = everything || all.length <= 60 ? all : [...all].sort((a, b) => weight(b) - weight(a)).slice(0, cap);
+    for (const id of top) planned.add(id);
+  }
+  const sweepP = sweep.filter((id) => planned.has(id)), tailP = tail.filter((id) => planned.has(id));
+  let total = sweepP.length + tailP.length;
+  stats.planned = total; stats.functions = sweep.length + tail.length;
   const state = new Map(); // id -> 'busy' | 'done'
   let done = 0;
   const tick = () => onProgress(done, total);
@@ -508,17 +617,18 @@ function startJob({ root, graph, cacheDir, target, onUpdate = () => {}, onProgre
     if (fn.llmBy === 'cloud') { state.set(id, 'done'); done++; tick(); onUpdate('fn', id, { read: fn.read || 'cloud' }); await fileIfReady(f); return; }
     const lang = fileLang(f.path), lines = linesOf(f.path), callers = callersOf.get(id) || [];
     const first = fnPrompt({ id, f, fn, fns, callers, lines, maxLines, lang });
+    const easyBand = smallFn(fn), m = easyBand ? (target.easyModel || target.model) : target.model; // the model of this band
     // Content key: the code and the NAMES of what it calls. A changed neighbour summary or a tier flip
     // does not ask again; the old key (whole prompt) is read once as a fallback.
     const body = compact(stripComments(lines.slice(fn.line - 1, fn.end || fn.line), lang)).map((l) => l.trim()).join('\n');
     const names = [...new Set(first.callees.map((c) => c.split('#')[1]))].sort().join(',');
-    const tryAsk = async (p, tag, system, think = false, ctx = 0, legacy = null) => {
-      const raw = await ask(hash(tag, target.model, body, names), system, p.user, 160, FN_SCHEMA, think, ctx, legacy);
+    const tryAsk = async (p, tag, system, think = false, ctx = 0, legacy = null, model = m) => {
+      const raw = await ask(hash(tag, model, body, names), system, p.user, 160, FN_SCHEMA, think, ctx, legacy, model);
       const a = parseAnswer(raw, fn.name);
       return a && !invented(a.purpose, p.code, p.callees).length ? { a, bad: null } : { a: null, bad: a ? 'invented' : 'unreadable' };
     };
     let ans = null, bad = null, p = first;
-    try { const r = await tryAsk(first, 'fn5', FN_SYSTEM, false, 0, hash('fn4', target.model, first.user)); ans = r.a; bad = r.bad; failures = 0; }
+    try { const r = await tryAsk(first, 'fn5', FN_SYSTEM, false, 0, hash('fn4', m, first.user)); ans = r.a; bad = r.bad; failures = 0; }
     catch (e) { if (signal?.aborted) return; if (++failures >= 5) throw e; } // one bad answer should not stop the pass
     if (signal?.aborted) return;
     // Nothing usable (unreadable, made up names, or the call failed): one more try with reasoning when
@@ -526,19 +636,19 @@ function startJob({ root, graph, cacheDir, target, onUpdate = () => {}, onProgre
     if (!ans && fn.tier !== 'trivial') {
       stats.retried++;
       p = fnPrompt({ id, f, fn, fns, callers, lines, maxLines: Math.max(maxLines * 2, 120), lang });
-      try { const r = await tryAsk(p, 'fn5t', FN_SYSTEM, await canThink(target), 8192); ans = r.a; bad = r.bad; if (ans) { stats.rescued++; failures = 0; } }
+      try { const r = await tryAsk(p, 'fn5t', FN_SYSTEM, await canThink(target), 8192, null, target.model); ans = r.a; bad = r.bad; if (ans) { stats.rescued++; failures = 0; } }
       catch (e) { if (signal?.aborted) return; if (++failures >= 5) throw e; }
       if (signal?.aborted) return;
       if (!ans && !fn.needsCloud && fn.llmBy !== 'cloud') { fn.needsCloud = true; stats.needsCloud++; }
       if (!ans && bad === 'invented') { fn.tier = 'hard'; fn.tierBy = 'check'; fn.tierWhy = ['the local summary named things not in the code']; } // made something up: static facts stay, the stronger model reads it
     }
     if (ans && fn.llmBy !== 'cloud') {
-      if (isMiddle(fn) && !NO_TIER.test(target.model)) {
+      if (isMiddle(fn) && !NO_TIER.test(m)) {
         // A "hard" vote must survive a second, stricter ask (never for trivial or rule floored functions).
         let second;
         if (ans.difficulty === 'hard' && canBeHard(fn)) {
           stats.votes++;
-          try { const r = await tryAsk(p, 'fn5s', FN_SYSTEM_STRICT); second = r.a ? r.a.difficulty : 'easy'; } // an unreadable second answer is not agreement
+          try { const r = await tryAsk(p, 'fn5s', FN_SYSTEM_STRICT, false, 0, null, target.vote || target.model); second = r.a ? r.a.difficulty : 'easy'; } // an unreadable second answer is not agreement
           catch (e) { if (signal?.aborted) return; second = 'easy'; }
         }
         const verdict = settleVotes(fn, ans.difficulty, second);
@@ -579,7 +689,7 @@ function startJob({ root, graph, cacheDir, target, onUpdate = () => {}, onProgre
   // A file is summarized once its functions are; a module once its files are.
   const fileDone = new Set();
   const fileIfReady = async (f) => {
-    if (fileDone.has(f.path) || !f.functions.every((x) => x.tier === 'trivial' || state.get(`${f.path}#${x.name}`) === 'done')) return;
+    if (fileDone.has(f.path) || !f.functions.every((x) => x.tier === 'trivial' || !planned.has(`${f.path}#${x.name}`) || state.get(`${f.path}#${x.name}`) === 'done')) return;
     fileDone.add(f.path);
     const items = f.functions.filter((fn) => fn.llm || fn.summary).slice(0, 25).map((fn) => `- ${fn.name}: ${firstSentence(fn.llm || fn.summary, 22)}`);
     const st = Object.entries(f.state).filter(([, v]) => !v.cls && v.mutable).map(([k]) => k);
@@ -720,13 +830,60 @@ function startJob({ root, graph, cacheDir, target, onUpdate = () => {}, onProgre
   // What the model is reading right now, and what waits (shown live in the app).
   target.now = new Set();
   const run = async (id) => { target.now.add(id); target.queued = urgent.length; try { return await (isNote(id) ? explain(id) : summarizeFn(id)); } finally { target.now.delete(id); } };
-  let next = 0;
+  let next = 0, fromSweep = false;
   const pick = () => {
+    fromSweep = false;
     while (urgent.length) { const id = urgent.shift(); if (isNote(id) ? !notes.has(id) : !state.has(id)) return id; }
     if (finished) return null;
     if (!background) return null;
-    while (next < sweep.length) { const id = sweep[next++]; if (!state.has(id)) return id; }
+    while (next < sweepP.length) { const id = sweepP[next++]; if (!state.has(id)) { fromSweep = true; return id; } }
     return null;
+  };
+
+  // Batching: before reading a small function from the background queue, the next small ones are read in
+  // the same prompt and their answers parked in the cache under each function's own key. The normal path
+  // then finds them there (and goes on to its checks and second votes); whatever the batch got wrong or
+  // left out is simply not in the cache, so it is asked on its own.
+  const prefetched = new Set();
+  const keyOf = (id, model) => {
+    const { f, fn } = fns.get(id), lang = fileLang(f.path), lines = linesOf(f.path);
+    const p = fnPrompt({ id, f, fn, fns, callers: callersOf.get(id) || [], lines, maxLines: 24, lang });
+    const body = compact(stripComments(lines.slice(fn.line - 1, fn.end || fn.line), lang)).map((l) => l.trim()).join('\n');
+    return { p, key: hash('fn5', model, body, [...new Set(p.callees.map((c) => c.split('#')[1]))].sort().join(',')) };
+  };
+  const prefetch = async (list, from, id0) => {
+    if (!batching() || signal?.aborted) return;
+    const model = target.easyModel || target.model;
+    const group = [];
+    const take = (id) => {
+      if (prefetched.has(id) || state.has(id) || !fns.has(id) || !smallFn(fns.get(id).fn) || fns.get(id).fn.llmBy === 'cloud') return false;
+      const o = new Set(fns.get(id).fn.out);
+      // Its callees are read first (their lines go into its prompt): not worth batching ahead of them.
+      if (id !== id0 && [...o].some((c) => c !== id && fns.has(c) && planned.has(c) && fns.get(c).fn.tier !== 'trivial' && state.get(c) !== 'done')) return false;
+      if (group.some((g) => o.has(g) || fns.get(g).fn.out.includes(id))) return false; // a caller and its callee: the callee goes first, alone
+      group.push(id); return true;
+    };
+    if (id0 != null && !take(id0)) return;
+    for (let i = from; i < list.length && i < from + 60 && group.length < BATCH_MAX; i++) take(list[i]);
+    if (group.length < BATCH_MIN) return;
+    const items = [];
+    for (const id of group) { prefetched.add(id); const k = keyOf(id, model); if (!cache[k.key]) items.push({ id, ...k }); }
+    if (items.length < BATCH_MIN) return;
+    const user = items.map((x, i) => `### ${i + 1}
+${x.p.user}`).join('\n\n');
+    let raw;
+    try { raw = await chat(target, BATCH_SYSTEM, user, { maxTokens: 75 * items.length + 40, signal, json: BATCH_SCHEMA, model, items: items.length }); }
+    catch { return; }
+    let arr = null;
+    try { const o = JSON.parse(raw); arr = Array.isArray(o) ? o : o.items; } catch { const m = String(raw).match(/\[\s\S]*\]/); if (m) try { arr = JSON.parse(m[0]); } catch {} }
+    stats.batches++;
+    for (const [i, x] of items.entries()) {
+      const it = Array.isArray(arr) ? arr.find((r) => String(r?.id).replace(/\D/g, '') === String(i + 1)) : null;
+      const a = it && parseAnswer(JSON.stringify({ purpose: it.purpose, difficulty: it.difficulty }), fns.get(x.id).fn.name);
+      if (a && !invented(a.purpose, x.p.code, x.p.callees).length) { cache[x.key] = JSON.stringify({ purpose: a.purpose, difficulty: a.difficulty }); dirty++; stats.batched++; }
+      else stats.batchMissed++;
+    }
+    if (dirty >= 10) save();
   };
 
   // Background work waits while the machine is short of memory or busy; asked-for work goes first.
@@ -745,11 +902,15 @@ function startJob({ root, graph, cacheDir, target, onUpdate = () => {}, onProgre
     try { await chat(target, 'Reply with OK.', 'OK', { maxTokens: 2, signal }); }
     catch (e) { if (signal?.aborted) throw e; try { await chat(target, 'Reply with OK.', 'OK', { maxTokens: 2, signal }); } catch (e2) { if (/timeout|aborted/i.test(String(e2.message))) throw new Error(`${target.model} took too long to load. Try again once it has started`); throw e2; } }
     target.device = await placement(target);
-    const light = (target.models || []).find((m) => m.replace(/:latest$/, '') === LIGHT);
-    if (target.device === 'CPU' && light && target.model !== light && !config().model) {
-      target.model = light;
-      await chat(target, 'Reply with OK.', 'OK', { maxTokens: 2, signal });
-      target.device = await placement(target);
+    // The hardware ladder: which installed model reads which band (see ladder above).
+    {
+      const lad = ladder(target, target.device, !!config().model), prev = target.model, prevDevice = target.device;
+      if (lad.mid !== prev) {
+        target.model = lad.mid;
+        try { await chat(target, 'Reply with OK.', 'OK', { maxTokens: 2, signal }); target.device = await placement(target); } catch (e) { if (signal?.aborted) throw e; target.model = prev; target.device = prevDevice; }
+        if (target.model !== prev && prevDevice === 'GPU' && target.device !== 'GPU') { target.model = prev; target.device = prevDevice; } // the bigger model does not fit the GPU: keep the smaller one
+      }
+      target.easyModel = target.model === lad.mid ? lad.easy : target.model; target.vote = target.model;
     }
     fast = target.device === 'GPU' || (target.device == null && target.kind !== 'ollama');
     maxLines = fast ? 90 : 30;
@@ -762,8 +923,8 @@ function startJob({ root, graph, cacheDir, target, onUpdate = () => {}, onProgre
         if (target.hold) await target.hold; // waiting for the person to choose what to do about a busy GPU
         await ease();
         const id = pick();
-        if (id) { await run(id); continue; }
-        if (background && next >= sweep.length) return; // swept everything
+        if (id) { if (fromSweep) await prefetch(sweepP, next, id); await run(id); continue; }
+        if (background && next >= sweepP.length) return; // swept everything
         await new Promise((r) => { wake = r; signal?.addEventListener('abort', r, { once: true }); });
       }
     };
@@ -789,13 +950,14 @@ function startJob({ root, graph, cacheDir, target, onUpdate = () => {}, onProgre
       for (const p of (graph.possible || []).slice(0, 10)) { if (signal?.aborted) break; await ease(); await explain(`check:${p.id}`); }
       for (const l of (graph.deps?.libs || []).filter((x) => !x.std && !x.what && x.fileCount).slice(0, 25)) { if (signal?.aborted) break; await ease(); await explain(`lib:${l.id}`); }
       // The one liners, with anything asked meanwhile served first.
-      for (const id of tail) { if (signal?.aborted) break; let u; while (!signal?.aborted && (u = pick())) await run(u); if (!state.has(id)) await run(id); }
+      for (const [i, id] of tailP.entries()) { if (signal?.aborted) break; let u; while (!signal?.aborted && (u = pick())) await run(u); if (!state.has(id)) { await prefetch(tailP, i + 1, id); await run(id); } }
       // Second read of the hard functions, now that everything around them has a line.
       // The cloud covers some of them upfront (same ranking as cloud.js) or will on demand: no second local read for those.
       let covered = new Set();
       try { covered = typeof cloudIds === 'function' ? new Set(cloudIds(graph)) : cloudIds ? new Set(cloudIds) : new Set(); } catch {}
       const second = [...fns.keys()].filter((id) => {
         const x = fns.get(id).fn;
+        if (!planned.has(id)) return false; // read when opened
         if (x.tier !== 'hard' || x.llmBy === 'cloud' || x.howLocal) return false;
         if (covered.has(id) || x.needsCloud) { stats.deepenSkipped++; return false; }
         return true;
@@ -844,4 +1006,4 @@ function machineBusy(onCpu) {
   return busy ? (low ? 'memory' : 'cpu') : null;
 }
 
-module.exports = { pace, runnerOptions, FN_SYSTEM_STRICT, machineBusy, callPrompt, splitCall, CALL_SYSTEM, canThink, howPrompt, HOW_SYSTEM, HOW_SCHEMA, checkTargets, checkAnswer, libPrompt, concPrompt, parseConc, concTargets, CONC_SYSTEM, compact, FN_SYSTEM, FN_SCHEMA, fnPrompt, linkPrompt, mlinkPrompt, areaPrompt, ideaPrompt, parseIdea, restates, tidy, excerpt, parseAnswer, invented, detect, summarizeRepo, startJob, pickModel, chat, config, placement, stripComments, LADDER, LIGHT };
+module.exports = { chatStream, ladder, smallFn, BATCH_SYSTEM, BATCH_SCHEMA, pace, runnerOptions, FN_SYSTEM_STRICT, machineBusy, callPrompt, splitCall, CALL_SYSTEM, canThink, howPrompt, HOW_SYSTEM, HOW_SCHEMA, checkTargets, checkAnswer, libPrompt, concPrompt, parseConc, concTargets, CONC_SYSTEM, compact, FN_SYSTEM, FN_SCHEMA, fnPrompt, linkPrompt, mlinkPrompt, areaPrompt, ideaPrompt, parseIdea, restates, tidy, excerpt, parseAnswer, invented, detect, summarizeRepo, startJob, pickModel, chat, config, placement, stripComments, LADDER, LIGHT };

@@ -11,7 +11,8 @@
     "test:ai": "node --liftoff-only scripts/test-ai.js",
     "check:kb": "node scripts/check-kb.js",
     "pack:win": "node scripts/pack.js",
-    "prepublishOnly": "npm test"
+    "prepublishOnly": "npm test",
+    "eval": "node bench/eval.js"
   },
   "keywords": [
     "code",

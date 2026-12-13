@@ -21,7 +21,27 @@ function gitAuthArgs(url) {
   return ['-c', `http.https://github.com/.extraheader=AUTHORIZATION: basic ${Buffer.from(`x-access-token:${t}`).toString('base64')}`];
 }
 
+// origin's address read from .git/config (no process started; falls back to git for worktrees and submodules).
+function originFromConfig(root) {
+  const fs = require('fs'), path = require('path');
+  let dir = path.resolve(root);
+  for (let i = 0; i < 20; i++) {
+    const git = path.join(dir, '.git');
+    let st = null; try { st = fs.statSync(git); } catch {}
+    if (st?.isDirectory()) {
+      let text = ''; try { text = fs.readFileSync(path.join(git, 'config'), 'utf8'); } catch { return undefined; }
+      const m = text.match(/\[remote "origin"\][^\[]*?url\s*=\s*(\S+)/);
+      return m ? m[1] : '';
+    }
+    if (st) return undefined;
+    const up = path.dirname(dir); if (up === dir) return undefined; dir = up;
+  }
+  return undefined;
+}
 function remoteOf(root) {
+  const quick = originFromConfig(root);
+  if (quick === '') return null;
+  if (quick) { const m = quick.match(/github\.com[/:]([^/]+)\/([^/]+?)(\.git)?$/); return m ? { owner: m[1], repo: m[2] } : null; }
   try {
     const url = execFileSync('git', ['-C', root, 'remote', 'get-url', 'origin'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
     const m = url.match(/github\.com[/:]([^/]+)\/([^/]+?)(\.git)?$/);

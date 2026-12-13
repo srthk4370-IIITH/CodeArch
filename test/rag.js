@@ -44,7 +44,7 @@ module.exports = async function ragTests(check) {
   const n = await sem.build();
   check('rag: vectors built and saved as binary plus meta', () => {
     assert(n > 0 && fs.existsSync(path.join(dir, 'rag-vectors.bin')) && fs.existsSync(path.join(dir, 'rag-meta.json')));
-    assert.strictEqual(fs.statSync(path.join(dir, 'rag-vectors.bin')).size, n * 4 * AX.length);
+    assert.strictEqual(fs.statSync(path.join(dir, 'rag-vectors.bin')).size, n * 4 + n * AX.length); // int8 values and one float32 scale per vector
   });
   const before = embedded;
   const sem2 = new RagIndex({ graph: g, root, dataDir: dir, embedFn });
@@ -57,6 +57,26 @@ module.exports = async function ragTests(check) {
   const sr = await sem3.search('greet');
   check('rag: hybrid search still ranks by fusion', () => assert(sr.length && sr[0].file === 'src/greet.ts' && /meaning/.test(sr[0].why)));
   delete g.files['src/util/math.ts'].functions[0].llm;
+
+  // Live index: vectors start at once, partial vectors already answer, a new summary re-embeds only its chunk.
+  {
+    const live = new RagIndex({ graph: g, root, dataDir: fs.mkdtempSync(path.join(os.tmpdir(), 'ca-rag-live-')), embedFn });
+    const m0 = await live.meaning('greet', 3, 50);
+    check('rag live: meaning search is off before the pass starts', () => assert(m0.off));
+    live.start();
+    const m1 = await live.meaning('greet', 3, 4000);
+    check('rag live: meaning search answers functions as soon as vectors exist', () => assert(!m1.off && m1.results.length && m1.results[0].id.includes('#') && typeof m1.results[0].score === 'number'));
+    await live.building;
+    const base = embedded;
+    const fnx = g.files['src/greet.ts'].functions[0]; const keep = fnx.llm;
+    fnx.llm = 'Says hello to a person and counts how many it greeted.';
+    live.touch(20); live.touch(20);
+    await new Promise((r) => setTimeout(r, 300)); await live.building;
+    check('rag live: a new summary re-embeds just its chunk (debounced into one pass)', () => assert.strictEqual(embedded, base + 1));
+    live.pause(); let waited = false; const t = live.gate(); setTimeout(() => { waited = true; live.resume(); }, 120); await t;
+    check('rag live: embedding waits while paused', () => assert(waited));
+    if (keep === undefined) delete fnx.llm; else fnx.llm = keep;
+  }
 
   // Local-first answering with a fake chat.
   const target = { ok: true, model: 'fake' };
@@ -102,7 +122,8 @@ module.exports = async function ragTests(check) {
   check('qcache: similar question reused by embedding cosine', () => assert(sim && sim.similar));
   const far = await qc.lookup('what is the weather', { file: 'src/greet.ts' }, async () => Float32Array.from([0, 1, 0, 0]));
   check('qcache: a dissimilar question is not reused', () => assert.strictEqual(far, null));
-  check('qcache: saved to disk and read back', () => assert.strictEqual(new QCache({ file, graph: g, root }).entries.length, 1));
+  { const { PackedStore } = require('../src/pack'); PackedStore.flushAll(); PackedStore.forget(file.replace(/.json$/, '')); }
+  check('qcache: saved to disk and read back', () => { const r = new QCache({ file, graph: g, root }); assert.strictEqual(r.entries.length, 1); assert(r.entries[0].embedding && r.entries[0].embedding.includes(':')); });
   // Invalidation: a changed function body changes depHash.
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ca-rag-src-'));
   fs.cpSync(root, tmp, { recursive: true });
@@ -119,6 +140,62 @@ module.exports = async function ragTests(check) {
   lines[fnl.line - 1] += ' // again'; fs.writeFileSync(gp, lines.join('\n'));
   const stale = await q2.lookup('what is greet', null, null);
   check('qcache: an answer whose code changed is invalidated', () => assert(stale === null && q2.entries.length === 0));
+
+  // Streamed local answer: words arrive as written, then the whole is checked; NOT SURE is never shown.
+  {
+    const { answerLocalStream } = require('../src/rag');
+    const line2 = g.files['src/greet.ts'].functions.find((f) => f.name === 'greet').line;
+    const streamOf = (pieces) => async (t, sys, user, o) => { for (const p of pieces) o.onText(p); return pieces.join('').trim(); };
+    const run = async (pieces) => { const seen = []; const r = await answerLocalStream({ index: lex, graph: g, question: 'where is greet defined', target, hits, stream: streamOf(pieces), invented, onText: (x) => seen.push(x) }); return { r, seen }; };
+    const good2 = await run(['The `greet` function ', 'in src/greet.ts says hello ', `and counts calls (\`src/greet.ts:${line2}\`).`]);
+    check('stream: text arrives in pieces and the checked answer carries its cites', () => assert(good2.seen.length >= 2 && good2.seen.join('') === good2.r.text && good2.r.verified && good2.r.cites[0].file === 'src/greet.ts'));
+    const fake = await run([`The \`greetEveryoneLoudly\` function does it (\`src/greet.ts:${line2}\`).`]);
+    check('stream: an invented name is shown but not verified', () => assert(fake.seen.length && fake.r.verified === false));
+    const badCite = await run([`It is in the main module (\`src/nope.ts:3\`), see the code.`]);
+    check('stream: a cite to a file that does not exist is not verified', () => assert.strictEqual(badCite.r.verified, false));
+    const notSure = await run(['NOT ', 'SURE']);
+    check('stream: NOT SURE shows nothing', () => assert(notSure.r.unsure && notSure.seen.join('') === ''));
+  }
+
+  // Cloud prompt caching: an identical stable prefix, marked for the provider's cache, variable parts after it.
+  {
+    const ai = require('../src/ai'), cloud = require('../src/cloud');
+    const s1 = ai.askSystem(g, 'knowledge text', root), s2 = ai.askSystem(g, 'knowledge text', root);
+    check('cloud cache: the ask system prompt is the same bytes on every question and marked for caching', () => assert(s1[0].text === s2[0].text && s1[0].cache_control?.type === 'ephemeral'));
+    const k = 'Repository facts. '.repeat(30);
+    check('cloud cache: the write-up prefix is instructions plus repository knowledge, identical across functions', () => {
+      assert(cloud.stablePrefix(k) === cloud.stablePrefix(k) && cloud.stablePrefix(k).startsWith(cloud.ONE_SYSTEM) && cloud.stablePrefix(k).includes('Repository facts.'));
+      assert.strictEqual(cloud.stablePrefix(''), cloud.ONE_SYSTEM);
+    });
+    const tel = require('../src/telemetry'); tel.clear();
+    const prov = require('../src/providers'); const fakeKey = process.env.ANTHROPIC_API_KEY; process.env.ANTHROPIC_API_KEY = 'x'; process.env.CODEARCH_PROVIDER = 'anthropic';
+    prov.client('anthropic').messages = { create: async () => ({ content: [{ type: 'text', text: 'ok' }], usage: { input_tokens: 20, cache_creation_input_tokens: 0, cache_read_input_tokens: 900, output_tokens: 7 } }) };
+    await prov.complete({ system: 'sys', user: 'u', model: 'claude-haiku-5-5', kind: 'explain' });
+    check('cloud cache: cached input tokens are recorded in telemetry', () => assert.strictEqual(tel.ring.at(-1).cachedTok, 900));
+    if (fakeKey === undefined) delete process.env.ANTHROPIC_API_KEY; else process.env.ANTHROPIC_API_KEY = fakeKey; delete process.env.CODEARCH_PROVIDER; prov.reset();
+  }
+
+  // Answers written at analysis time.
+  {
+    const pre = require('../src/precomputed');
+    check('precomputed: many ways of asking map onto the five saved questions', () => {
+      assert.strictEqual(pre.canon('how do I run this?'), pre.KEYS.run.q);
+      assert.strictEqual(pre.canon('how do i install it'), pre.KEYS.run.q);
+      assert.strictEqual(pre.canon('where does it start?'), pre.KEYS.entry.q);
+      assert.strictEqual(pre.canon('where are the tests'), pre.KEYS.tests.q);
+      assert.strictEqual(pre.canon('how can I run the tests'), pre.KEYS.tests.q);
+      assert.strictEqual(pre.canon('where is the config?'), pre.KEYS.config.q);
+      assert.strictEqual(pre.canon('what are the main parts of this project?'), pre.KEYS.sections.q);
+      assert.strictEqual(pre.canon('where is greet defined?'), null);
+      assert.strictEqual(pre.canon('how does src/greet.ts work'), null);
+      assert.strictEqual(pre.canon('how does the config loader parse yaml with anchors and merges across files in detail now'), null);
+    });
+    const qp = new QCache({ file: path.join(dir, 'pre.json'), graph: g, root });
+    const n = pre.precompute({ graph: g, root, qcache: qp });
+    const sec = await qp.lookup(pre.KEYS.sections.q, null, null);
+    check('precomputed: saved into the answer cache, found again by the exact question', () => assert(n >= 2 && sec && sec.entry.model === 'code map' && /Main sections/.test(sec.entry.answer)));
+    check('precomputed: a second pass writes nothing new', () => assert.strictEqual(pre.precompute({ graph: g, root, qcache: qp }), 0));
+  }
 
   fs.rmSync(dir, { recursive: true, force: true });
   fs.rmSync(tmp, { recursive: true, force: true });

@@ -8,7 +8,7 @@ python onboarding/onboard.py                       # setup window: machine, loca
 node bin/codearch.js                               # home screen: recent repos, open by URL or path
 node bin/codearch.js <github-url | owner/repo | path> [--port 4317] [--no-open]
 node bin/codearch.js <path> --json graph.json      # headless export
-npm test                                           # 346 checks
+npm test                                           # 482 checks
 node scripts/pack.js                               # dist/codearch-<os>-<arch>.zip|tar.gz
 .\scripts\install.ps1 -Zip dist\codearch-win-x64.zip  # install a local build (Windows)
 npm run test:ai [repo] [--fake] [--full]           # every AI feature end to end, tokens per step
@@ -17,6 +17,7 @@ npm run bench:local [repo] [models]                # compare local models on rea
 Settings live in the git ignored `.env` (written by the onboarder or the in-app Settings).
 
 ## Built
+- **Round 9 (2026-12-14)**: embeddings start right after parsing (BM25 at once, vectors in the background, re-embedded when a summary lands); small functions read 3 to 7 per local prompt; hardware model ladder and key-functions-first sweep (setting: read every function); cloud prompt caching with cached tokens in telemetry; first questions answered from the map at analysis time (`src/precomputed.js`); local answers stream with a Go deeper button; lean cached map payload (brotli, ETag, per file detail); saving, hashing and change tracking moved into the analysis worker. Numbers in HANDBOOK.md.
 - **Round 7 (2026-12-13)**: ring hover on names only, river pickers, home first, settings sheet, wider Guide, quiet local model pace, test watchdog, npm/installer/site ready. Pushed to GitHub.
 - **Round 6 (2026-12-13)**: second-vote cascade with retry and content-keyed caches; hybrid code search and local answers with cites (`src/rag.js`); answer cache (`src/qcache.js`); home code-to-graph visual; blueprint loading without breaks; artistic Understand page. 393 tests pass.
 - **Round 4 (2026-12-13)**: code city on home, loading and the repo overview hero (`web/field.js`, `web/overview.js`); river stream hover fixed; Idea flows as a vertical spine.
@@ -65,3 +66,5 @@ Add an API key, run `npm run test:ai` (then `--full`), and send the output; then
 - Guide page (7 steps), areas and sections, link notes from the local model, OpenAI reasoning fix, new cloud and local prompts. 288 checks.
 
 Browser lab: /lab/ is a standalone page measuring in-browser models (WebGPU), folder access with .codearch writes, and in-browser parsing. Vendored libraries live in web/vendor/web-llm and web/vendor/tree-sitter.
+
+Storage: format 3 (see HANDBOOK, round 8). Measurement: telemetry, /api/diag, diag.html, npm run eval. npm test: 448 pass.

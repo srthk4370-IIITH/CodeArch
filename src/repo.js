@@ -6,8 +6,9 @@ const crypto = require('crypto');
 const { spawn } = require('child_process');
 const { gitAuthArgs } = require('./github');
 
-const HOME = path.join(os.homedir(), '.codearch');
-const RECENT = path.join(HOME, 'recent.json');
+// The user level folder: settings, recent repositories, usage, and cache/ (everything rebuildable, per project).
+const home = () => process.env.CODEARCH_HOME || path.join(os.homedir(), '.codearch');
+const recentFile = () => path.join(home(), 'recent.json');
 
 function parseTarget(t) {
   t = String(t || '').trim();
@@ -35,7 +36,7 @@ async function openTarget(target, onPhase = () => {}) {
     return { root: t.path, name: path.basename(t.path) };
   }
   const name = t.url.replace(/\.git$/, '').split(/[/:]/).slice(-2).join('-');
-  const dir = path.join(HOME, 'repos', name);
+  const dir = path.join(home(), 'repos', name);
   const auth = gitAuthArgs(t.url);
   if (fs.existsSync(path.join(dir, '.git'))) {
     onPhase('updating');
@@ -48,22 +49,34 @@ async function openTarget(target, onPhase = () => {}) {
   return { root: dir, name: t.url.split('/').slice(-2).join('/').replace(/\.git$/, ''), url: t.url };
 }
 
+// <home>/cache/<name>-<hash>: what can be rebuilt for one project (graph, parse results, knowledge text,
+// search indexes, vectors, progress, visits). Older versions called the folder "projects": renamed once.
+const cacheName = (root) => { root = path.resolve(root); return `${path.basename(root)}-${crypto.createHash('sha1').update(root).digest('hex').slice(0, 8)}`; };
+let renamed = null;
+const cacheRoot = () => {
+  const h = home(), c = path.join(h, 'cache');
+  if (renamed !== h) {
+    renamed = h;
+    try { if (!fs.existsSync(c) && fs.existsSync(path.join(h, 'projects'))) fs.renameSync(path.join(h, 'projects'), c); } catch {}
+  }
+  return c;
+};
 const cacheDirFor = (root) => {
-  const d = path.join(HOME, 'projects', `${path.basename(root)}-${crypto.createHash('sha1').update(root).digest('hex').slice(0, 8)}`);
+  const d = path.join(cacheRoot(), cacheName(root));
   fs.mkdirSync(d, { recursive: true });
   return d;
 };
 
 function recent() {
-  try { return JSON.parse(fs.readFileSync(RECENT, 'utf8')).filter((r) => fs.existsSync(r.root)); } catch { return []; }
+  try { return JSON.parse(fs.readFileSync(recentFile(), 'utf8')).filter((r) => fs.existsSync(r.root)); } catch { return []; }
 }
 function remember(entry) {
   const list = [{ ...entry, opened: new Date().toISOString() }, ...recent().filter((r) => r.root !== entry.root)].slice(0, 12);
-  try { fs.mkdirSync(HOME, { recursive: true }); fs.writeFileSync(RECENT, JSON.stringify(list, null, 2)); } catch {}
+  try { fs.mkdirSync(home(), { recursive: true }); fs.writeFileSync(recentFile(), JSON.stringify(list, null, 2)); } catch {}
 }
 
 function forget(root) {
-  try { fs.writeFileSync(RECENT, JSON.stringify(recent().filter((r) => r.root !== root), null, 2)); } catch {}
+  try { fs.writeFileSync(recentFile(), JSON.stringify(recent().filter((r) => r.root !== root), null, 2)); } catch {}
 }
 
 // The system folder dialog. Resolves to a path, or null when cancelled or no dialog exists here.
@@ -79,4 +92,5 @@ function pickFolder() {
   }));
 }
 
-module.exports = { parseTarget, openTarget, cacheDirFor, recent, remember, forget, pickFolder, HOME };
+module.exports = { parseTarget, openTarget, cacheDirFor, cacheRoot, cacheName, recent, remember, forget, pickFolder, home };
+Object.defineProperty(module.exports, 'HOME', { get: home, enumerable: true });
