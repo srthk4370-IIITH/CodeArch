@@ -576,3 +576,22 @@ Done:
 - Loading (`web/field.js`, `web/boot.js`): horizon removed; blueprint floor, camera tilts as towers rise, windows light per file read, links last, descent; breaks fixed (dead render loop, camera snap, graph swap jump, resize blank frame, app fade gap).
 - Understand page (`web/overview.js`, `web/overview.css`): chrome name hero, file strip (one hairline per file), numbers as a sentence, section bars with plain descriptions, numbered chapter list, editorial chapter body.
 Next: UI for "Saved answer" meta; check loading live on a fresh repo; light theme pass.
+
+## 2026-12-13 Round 7: home first, Settings sheet, wider Guide
+- Root always opens at home. `codearch <repo>` starts the server with `suggest`, opens `/?repo=...`; home shows that repo first, highlighted, input pre-filled; opening is the user's choice. A per-tab flag keeps reloads inside a repo. `/api/status` gains `suggest`. Re-opening the already loaded repo is a no-op.
+- Settings: `src/settings.js` stores choices in `~/.codearch/settings.json` (0600) and applies them to the environment live; the user's `.env` is never written. Endpoints: GET `/api/settings` (keys masked to last 4), POST `/api/settings/save|test|ollama|clear`. "Use local only" (`CODEARCH_LOCAL_ONLY`) turns cloud off everywhere (`providers.hasKey`).
+- New sheet `web/settings.js` + `settings.css` (privacy, cloud key/models/budget, local model and embedding status, GitHub, theme, reduce motion, data clearing, about). `web/motion.js` applies reduce motion.
+- Guide: content widened to 1320px, hero shows an "At a glance" card, chapter rows show tags, reading time and state.
+- Tests: `test/settings.js`.
+
+## 2026-12-13 Round 7: usability, settings, distribution, quieter local model
+Done:
+- Ring: hover only on names, dots, bands, or link hit paths; one-time hint.
+- Links and Calls: searchable multi-select dropdown (files or functions by section), saved per repo.
+- Start at home: the root shows home; a CLI repo is suggested first, opening is the user's choice.
+- Settings sheet (, ): cloud key (masked, test, remove), models, budget, local model and embeddings, local-only mode, theme, reduce motion, data clearing; saved in ~/.codearch/settings.json, never .env.
+- Guide: 1320px layout, at-a-glance card, chapter rows with tags, reading time, state.
+- Local model pace ( quiet default): half the cores, one call at a time, 5m keep-alive, background read pauses when the app is not open.
+- Tests: own temp home per run, per-suite and whole-run watchdog, safe when runs overlap.
+- Distribution: package.json files/engines/repo links, install/install.ps1 and install.sh, README, CHANGELOG, site/ landing page.
+Not done: deep leak and frame-cost audit of each page was stopped before finishing; LICENSE file pending the user's choice.

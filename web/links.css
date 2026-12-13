@@ -58,3 +58,30 @@
 #river .rv-trail:not(:has(button)) { display: none; }
 
 .rv-hit { fill: none; stroke: transparent; stroke-width: 12px; pointer-events: stroke; cursor: pointer; }
+
+/* Picker: which files or functions the river shows. */
+.crumbs button.lk-pick { cursor: pointer; color: var(--text); gap: 6px; }
+.crumbs button.lk-pick:hover, .crumbs button.lk-pick[aria-expanded="true"] { background: var(--hover); }
+.lk-badge { font: 600 10.5px var(--sans); padding: 1px 6px; border-radius: 8px; background: var(--accent-bg); color: var(--accent); }
+.lk-pop { position: fixed; z-index: 60; width: 340px; max-height: min(480px, 70vh); display: flex; flex-direction: column; border-radius: 14px; border: 1px solid var(--hair, var(--line)); background: var(--glass, var(--panel)); -webkit-backdrop-filter: var(--blur, blur(18px)); backdrop-filter: var(--blur, blur(18px)); box-shadow: var(--panel-shadow, 0 18px 40px -16px rgba(0,0,0,.6)); font: 12.5px var(--sans); color: var(--text); animation: lk-pop-in .16s ease both; }
+@keyframes lk-pop-in { from { opacity: 0; transform: translateY(-4px); } }
+.lk-ph { display: flex; gap: 8px; padding: 10px 10px 6px; }
+.lk-q { flex: 1; min-width: 0; padding: 7px 10px; border-radius: 9px; border: 1px solid var(--line2, var(--line)); background: var(--fill, transparent); color: var(--text); font: inherit; outline: none; }
+.lk-q:focus-visible { border-color: var(--accent); }
+.lk-pa { display: flex; gap: 2px; }
+.lk-pa button { padding: 5px 9px; border-radius: 8px; color: var(--text2); font: 600 11.5px var(--sans); }
+.lk-pa button:hover, .lk-pa button:focus-visible { background: var(--hover); color: var(--text); outline: none; }
+.lk-pc { padding: 0 12px 6px; font-size: 11.5px; color: var(--text3); }
+.lk-pl { overflow: auto; padding: 0 6px 8px; outline: none; }
+.lk-pg { display: flex; align-items: center; gap: 7px; padding: 8px 8px 3px; font: 600 10.5px var(--sans); letter-spacing: .04em; text-transform: uppercase; color: var(--text3); }
+.lk-pg i { width: 7px; height: 7px; border-radius: 2px; flex: none; }
+.lk-pg span { margin-left: auto; font-weight: 500; }
+.lk-po { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 8px; cursor: pointer; }
+.lk-po:hover, .lk-po.cur { background: var(--hover); }
+.lk-po.cur { box-shadow: inset 0 0 0 1px var(--accent); }
+.lk-cb { width: 14px; height: 14px; border-radius: 4px; border: 1.5px solid var(--text3); flex: none; display: grid; place-items: center; }
+.lk-po.on .lk-cb { background: var(--accent); border-color: var(--accent); }
+.lk-po.on .lk-cb::after { content: ""; width: 4px; height: 7px; border: solid var(--bg, #000); border-width: 0 2px 2px 0; transform: rotate(45deg) translate(-1px, -1px); }
+.lk-pn { font: 500 12px var(--mono); white-space: nowrap; }
+.lk-ps { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text3); font-size: 11px; direction: rtl; text-align: right; }
+.lk-pe { padding: 18px; text-align: center; color: var(--text3); }

@@ -3,7 +3,10 @@ const PROVIDERS = {
   anthropic: { name: 'Anthropic', env: 'ANTHROPIC_API_KEY', defaultModel: 'claude-opus-5-5' },
   openai: { name: 'OpenAI', env: 'OPENAI_API_KEY', defaultModel: null }, // picked from the key's model list
 };
-const hasKey = (p) => !!process.env[PROVIDERS[p].env] || (p === 'anthropic' && !!process.env.ANTHROPIC_AUTH_TOKEN);
+// A key is saved (whatever the privacy mode); hasKey is false in local-only mode so no cloud call is ever made.
+const keyPresent = (p) => !!process.env[PROVIDERS[p].env] || (p === 'anthropic' && !!process.env.ANTHROPIC_AUTH_TOKEN);
+const localOnly = () => process.env.CODEARCH_LOCAL_ONLY === '1';
+const hasKey = (p) => !localOnly() && keyPresent(p);
 
 // Request features a model accepts. Older Claude models reject effort, server-side fallbacks
 // and a 32k output cap, so a user who picks one from the model list still gets a working run.
@@ -17,7 +20,7 @@ const capsOf = (model) => {
 function current() {
   const p = process.env.CODEARCH_PROVIDER;
   if (PROVIDERS[p]) return p;
-  return !hasKey('anthropic') && hasKey('openai') ? 'openai' : 'anthropic';
+  return !keyPresent('anthropic') && keyPresent('openai') ? 'openai' : 'anthropic';
 }
 const available = () => hasKey(current());
 
@@ -161,4 +164,4 @@ function track(u, model = '') {
 
 function reset() { for (const k of Object.keys(clients)) delete clients[k]; autoModel = null; fastAuto = null; }
 
-module.exports = { openaiOpts, withReasoningRetry, OPENAI_MAIN, OPENAI_FAST, usage, track, PROVIDERS, current, available, hasKey, client, savedModel, modelLabel, resolveModel, fastModel, complete, capsOf, verify, friendlyError, reset };
+module.exports = { openaiOpts, withReasoningRetry, OPENAI_MAIN, OPENAI_FAST, usage, track, PROVIDERS, current, available, hasKey, keyPresent, localOnly, client, savedModel, modelLabel, resolveModel, fastModel, complete, capsOf, verify, friendlyError, reset };

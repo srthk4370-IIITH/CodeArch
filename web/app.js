@@ -74,7 +74,10 @@ function pushProgress(field) {
 async function boot() {
   const setup = await (await fetch('/api/setup')).json();
   S.firstRun = !setup.done;
-  if (new URLSearchParams(location.search).has('home')) return showHome();
+  // The root always opens at home. Inside a repository (this tab opened one, or reloads it) the flag keeps you there.
+  const q = new URLSearchParams(location.search);
+  let inRepo = false; try { inRepo = sessionStorage.getItem('ca-in') === '1'; } catch {}
+  if (q.has('home') || q.has('repo') || !inRepo) { try { sessionStorage.removeItem('ca-in'); } catch {} return showHome(null, q.get('repo')); }
   paintLoading('starting');
   for (;;) {
     try {
@@ -87,6 +90,7 @@ async function boot() {
     await new Promise((r) => setTimeout(r, 300));
   }
   S.G = await (await fetch('/api/graph')).json();
+  try { sessionStorage.setItem('ca-in', '1'); } catch {}
   await hydrateProgress();
   S.knowledge = (await (await fetch('/api/knowledge')).json()).text || '';
   for (const e of S.G.fnEdges) { if (!S.callersOf.has(e.to)) S.callersOf.set(e.to, []); S.callersOf.get(e.to).push(e.from); }
@@ -174,7 +178,8 @@ const nextToStudy = (afterId = null) => { const list = studyList(), done = studi
 async function pollLocal() {
   clearTimeout(S.localTimer);
   let r;
-  try { r = await (await fetch('/api/local?since=' + (S.localSeq || 0))).json(); } catch { r = null; }
+  // away=1 while the tab is hidden: the quiet pace pauses the background read until the app is back.
+  try { r = await (await fetch('/api/local?since=' + (S.localSeq || 0) + (document.hidden ? '&away=1' : ''))).json(); } catch { r = null; }
   if (!r) { S.localTimer = setTimeout(pollLocal, 4000); return; }
   S.local = r;
   applyUpdates(r.updates || []);
@@ -182,6 +187,8 @@ async function pollLocal() {
   renderLocalStatus(); renderActivity();
   if (['running', 'checking', 'waiting', 'gpu-busy'].includes(r.status) || (r.status === 'done' && Date.now() < (S.localWait || 0))) S.localTimer = setTimeout(pollLocal, r.background === false ? 2500 : 1500);
 }
+// Back on the tab: tell the server at once so a paused background read resumes.
+document.addEventListener('visibilitychange', () => { if (!document.hidden && S.local?.status === 'running') pollLocal(); });
 // Summaries arriving from the local or cloud pass, in sequence.
 function applyUpdates(list) {
   let touched = false, readTouched = false;
@@ -281,25 +288,36 @@ function ago(iso) {
   if (min < 1440) return plural(Math.round(min / 60), 'hour') + ' ago';
   return plural(Math.round(min / 1440), 'day') + ' ago';
 }
-async function showHome(error) {
+async function showHome(error, suggest) {
   $('#loading').classList.add('hidden');
   $('#home').classList.remove('hidden');
   document.body.classList.add('at-home');
   const err = $('#homeError');
   err.textContent = error || ''; err.classList.toggle('hidden', !error);
   const recent = (await (await fetch('/api/recent')).json()).filter((r) => !/[\\/](temp|tmp)[\\/]/i.test(r.root || ''));
+  // The repository passed on the command line (or in ?repo=) comes first and is highlighted; opening it is your choice.
+  if (!suggest) { try { suggest = (await (await fetch('/api/status')).json()).suggest?.target || null; } catch {} }
+  let sug = null;
+  if (suggest) {
+    const same = (r) => r.root === suggest || r.url === suggest || r.name === suggest;
+    sug = recent.find(same) || { name: suggest.replace(/[\\/]+$/, '').split(/[\\/]/).pop() || suggest, root: suggest, url: /^(https?:|git@)/.test(suggest) ? suggest : null, opened: null };
+    recent.splice(0, recent.length, sug, ...recent.filter((r) => r !== sug));
+  }
   // Each recent repository as a card: where it lives, when it was opened, how far the guide got.
   const progress = (r) => { try { const d = JSON.parse(localStorage.getItem(`ca-chapters:${r.name}`) || '[]'); return d.length; } catch { return 0; } };
   const host = (r) => (r.url ? r.url.replace(/^https?:\/\/(www\.)?/, '') : r.root.replace(/\\/g, '/').split('/').slice(-3, -1).join('/'));
   $('#homeRecent').innerHTML = recent.length ? `<div class="home-sec"><span>Recent</span></div><div class="recent-grid">${recent.map((r) => { const n = progress(r);
-    return `<div class="recent" data-target="${esc(r.url || r.root)}" role="button" tabindex="0"><div class="rc-top"><span class="rc-kind">${r.url ? 'GitHub' : 'Folder'}</span><button class="r-x" data-forget="${esc(r.root)}" title="Remove from recent">×</button></div><b>${esc(r.name)}</b><span class="rc-path">${esc(host(r))}</span><div class="rc-foot"><span>${ago(r.opened)}</span>${n ? `<span class="rc-prog"><i style="width:${Math.min(100, Math.round(100 * n / 7))}%"></i></span>` : ''}</div></div>`; }).join('')}</div>` : '';
+    const isSug = r === sug;
+    return `<div class="recent${isSug ? ' sug' : ''}" data-target="${esc(r.url || r.root)}" role="button" tabindex="0"><div class="rc-top"><span class="rc-kind">${isSug ? '<span class="sug-tag">Suggested</span>' : r.url ? 'GitHub' : 'Folder'}</span><button class="r-x" data-forget="${esc(r.root)}" title="Remove from recent">×</button></div><b>${esc(r.name)}</b><span class="rc-path">${esc(host(r))}</span><div class="rc-foot"><span>${isSug ? 'Open ' + esc(r.name) : r.opened ? ago(r.opened) : ''}</span>${n ? `<span class="rc-prog"><i style="width:${Math.min(100, Math.round(100 * n / 7))}%"></i></span>` : ''}</div></div>`; }).join('')}</div>` : '';
   if (typeof renderModels === 'function') renderModels();
   if (S.firstRun) openSettings(true);
+  if (sug && !$('#homeInput').value) $('#homeInput').value = suggest;
   $('#homeInput').focus();
 }
 async function openTarget(target) {
   const res = await fetch('/api/open', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ target }) });
   if (!res.ok) return showHome((await res.json().catch(() => ({}))).error || 'Could not open that.');
+  try { sessionStorage.setItem('ca-in', '1'); } catch {}
   location.href = '/'; // fresh page: loading screen, then the repo (or home with the error)
 }
 $('#homeForm').addEventListener('submit', (e) => { e.preventDefault(); const t = $('#homeInput').value.trim(); if (t) openTarget(t); });

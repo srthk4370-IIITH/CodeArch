@@ -16,6 +16,7 @@ const { fingerprint } = require('./fingerprint');
 const { Applied } = require('./applied');
 const ollama = require('./ollama');
 const store = require('./store');
+const settings = require('./settings');
 
 const WEB = path.join(__dirname, '..', 'web');
 const NM = path.join(__dirname, '..', 'node_modules');
@@ -24,6 +25,18 @@ const VENDOR = {
   'dagre.js': path.join(NM, 'dagre/dist/dagre.min.js'),
   'cytoscape-dagre.js': path.join(NM, 'cytoscape-dagre/dist/cytoscape-dagre.js'),
 };
+// Cytoscape keeps two frame loops running for as long as a graph exists, even while the map is hidden.
+// Its frames go through window.cyRaf (web/cygate.js), which holds them while no graph is on screen.
+const vendorCache = new Map();
+function vendorBody(name, gz) {
+  const key = name + (gz ? ':gz' : '');
+  if (!vendorCache.has(key)) {
+    let text = fs.readFileSync(VENDOR[name], 'utf8');
+    if (name === 'cytoscape.js') text = text.split('if(c.requestAnimationFrame)return function(e){c.requestAnimationFrame(e)}').join('if(c.requestAnimationFrame)return function(e){(c.cyRaf||c.requestAnimationFrame)(e)}');
+    vendorCache.set(key, gz ? zlib.gzipSync(text, { level: 6 }) : Buffer.from(text));
+  }
+  return vendorCache.get(key);
+}
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml' };
 
 // Files changed locally: uncommitted work plus commits on this branch since it split from the main branch.
@@ -69,11 +82,56 @@ function diffText(root, max = 30000) {
 const setupInfo = () => ({
   done: process.env.CODEARCH_SETUP_DONE === '1' || providers.hasKey('anthropic') || providers.hasKey('openai'),
   provider: providers.current(), model: providers.modelLabel(),
-  has: { anthropic: providers.hasKey('anthropic'), openai: providers.hasKey('openai'), github: !!github.token() },
+  localOnly: providers.localOnly(),
+  has: { anthropic: providers.keyPresent('anthropic'), openai: providers.keyPresent('openai'), github: !!github.token() },
   local: { serving: ollama.state().serving || 'down', startedByUs: ollama.state().startedByUs, url: local.config().url, model: local.config().model, off: local.config().off, background: process.env.CODEARCH_LOCAL_BACKGROUND !== 'off', device: process.env.CODEARCH_LOCAL_DEVICE === 'cpu' ? 'cpu' : 'auto', gpuBusy: process.env.CODEARCH_GPU_BUSY || 'cpu', ladder: local.LADDER },
 });
 
-function startServer({ root: initialRoot = null, port }) {
+
+// Settings as the browser sees them, plus where things are kept.
+function settingsView() {
+  const v = settings.view();
+  const c = local.config();
+  return { ...v, version: require('../package.json').version, home: repo.HOME, setupDone: setupInfo().done,
+    local: { url: c.url, model: c.model, off: c.off, background: process.env.CODEARCH_LOCAL_BACKGROUND !== 'off', device: process.env.CODEARCH_LOCAL_DEVICE === 'cpu' ? 'cpu' : 'auto', gpuBusy: process.env.CODEARCH_GPU_BUSY || 'cpu' },
+    providers: Object.fromEntries(Object.entries(providers.PROVIDERS).map(([k, x]) => [k, x.name])), active: providers.current() };
+}
+
+// Installed models on the local server (Ollama tags, or an OpenAI compatible list), and the embedding model.
+async function ollamaInfo() {
+  const c = local.config();
+  const out = { url: c.url, off: c.off, up: false, models: [], embed: { model: 'nomic-embed-text', installed: false, installCmd: 'ollama pull nomic-embed-text' }, installCmd: `ollama pull ${local.LADDER?.[0]?.id || 'qwen3:1.7b'}` };
+  if (c.off) return out;
+  const get = async (p) => { const r = await fetch(c.url + p, { signal: AbortSignal.timeout(2500) }); if (!r.ok) throw new Error(String(r.status)); return r.json(); };
+  let ids = [];
+  try { ids = ((await get('/api/tags')).models || []).map((m) => m.name); out.up = true; }
+  catch { try { ids = ((await get('/v1/models')).data || []).map((m) => m.id); out.up = true; } catch {} }
+  const isEmbed = (id) => /embed|bge|minilm|e5-|gte-/i.test(id);
+  out.models = ids.filter((id) => !isEmbed(id));
+  const e = ids.find((id) => /^nomic-embed-text(:|$)/.test(id)) || ids.find(isEmbed);
+  out.embed = { ...out.embed, installed: !!e, model: e || out.embed.model };
+  return out;
+}
+
+// Deletes what CodeArch saved about one repository: the cache folder and its .codearch notes.
+// Returns how many files were removed. The repository's own files are never touched.
+function clearRepoData(root) {
+  let n = 0;
+  const rm = (d) => {
+    if (!fs.existsSync(d)) return;
+    const count = (x) => { for (const f of fs.readdirSync(x, { withFileTypes: true })) f.isDirectory() ? count(path.join(x, f.name)) : n++; };
+    try { count(d); } catch {}
+    fs.rmSync(d, { recursive: true, force: true });
+  };
+  rm(path.join(repo.HOME, 'projects', `${path.basename(root)}-${require('crypto').createHash('sha1').update(root).digest('hex').slice(0, 8)}`));
+  const dot = path.join(root, '.codearch');
+  if (fs.existsSync(path.join(dot, 'manifest.json'))) rm(dot); // only a folder CodeArch made
+  return n;
+}
+
+function startServer({ root: initialRoot = null, port, suggest = null }) {
+  require('./settings').apply(); // choices saved in the Settings sheet
+  const suggestion = suggest ? { target: String(suggest), name: path.basename(String(suggest).replace(/[\\/]+$/, '')) || String(suggest) } : null;
   // One repo at a time. Without one the UI shows the home screen; opening another replaces this state.
   let root = null, rootAbs = null, cacheDir = null, dataDir = null, knowledgeFile = null, graphFile = null, hasRemote = false, worker = null;
   let state = { phase: 'home', graph: null, error: null, knowledgeBuilding: false };
@@ -94,12 +152,15 @@ function startServer({ root: initialRoot = null, port }) {
       else if ((await gpuGate(L, target)) === 'skip' || L !== s.local) return;
     }
     L.status = 'running'; L.model = target.model; if (target.note) L.note = target.note;
+    // Nobody has had the app open for 3 minutes: the quiet pace pauses the background read (asked-for work still runs).
+    L.seenAt ||= Date.now(); target.away = () => Date.now() - L.seenAt > 180000;
     // While it runs on the GPU, look again every minute: another program may have taken the GPU since.
     const watch = setInterval(async () => {
       if (L.status !== 'running' || target.cpu || L.gpuChoice === 'gpu' || target.device === 'CPU' || L.asking) return;
       let release; target.hold = new Promise((r) => { release = r; });
       try { if ((await gpuGate(L, target)) === 'skip') L.abort.abort(); } finally { target.hold = null; release(); }
     }, 60000);
+    watch.unref?.();
     L.abort.signal.addEventListener('abort', () => clearInterval(watch), { once: true });
     // A queue: what the learner opens goes first; the background sweep runs only where it is cheap.
     L.target = target;
@@ -278,13 +339,13 @@ function startServer({ root: initialRoot = null, port }) {
     if (!['127.0.0.1', 'localhost'].includes(host)) return json(res, 403, { error: 'forbidden' });
     if (req.method !== 'GET' && req.headers.origin && req.headers.origin !== `http://${req.headers.host}`) return json(res, 403, { error: 'forbidden' });
     try {
-      if (p === '/api/status') return json(res, 200, { phase: state.phase, detail: state.phase === 'ready' ? null : state.detail || null, repo: root, openError: state.openError || null, error: state.error, ai: ai.available(), provider: providers.PROVIDERS[providers.current()].name, model: providers.modelLabel(), knowledge: !!readKnowledge(), building: state.knowledgeBuilding, usage: { session: providers.usage.session, today: providers.usage.today || null }, cached: !!state.cached, github: hasRemote, githubAuth: !!github.token() });
+      if (p === '/api/status') return json(res, 200, { phase: state.phase, detail: state.phase === 'ready' ? null : state.detail || null, repo: root, openError: state.openError || null, error: state.error, suggest: state.phase === 'home' ? suggestion : null, ai: ai.available(), provider: providers.PROVIDERS[providers.current()].name, model: providers.modelLabel(), knowledge: !!readKnowledge(), building: state.knowledgeBuilding, usage: { session: providers.usage.session, today: providers.usage.today || null }, cached: !!state.cached, github: hasRemote, githubAuth: !!github.token() });
       if (p === '/api/setup') return json(res, 200, setupInfo());
       if (p.startsWith('/api/setup/') && req.method === 'POST') {
         if (!isJson(req)) return json(res, 415, { error: 'JSON only' });
         const b = await body(req);
         if (p === '/api/setup/reload') {
-          require('./env').loadEnv({ override: true });
+          require('./env').loadEnv({ override: true }); settings.apply();
           providers.reset(); github.resetToken();
           return json(res, 200, { ok: true });
         }
@@ -321,6 +382,40 @@ function startServer({ root: initialRoot = null, port }) {
         }
         return json(res, 404, { error: 'not found' });
       }
+
+      // Settings sheet: reachable with or without an open repository. Keys are only ever sent back masked.
+      if (p === '/api/settings' && req.method === 'GET') return json(res, 200, settingsView());
+      if (p.startsWith('/api/settings/') && req.method === 'POST') {
+        if (!isJson(req)) return json(res, 415, { error: 'JSON only' });
+        const b = await body(req);
+        if (p === '/api/settings/save') {
+          const before = JSON.stringify(local.config()) + process.env.CODEARCH_LOCAL_BACKGROUND + process.env.CODEARCH_LOCAL_DEVICE;
+          try { settings.update(b); } catch (e) { return json(res, e.status || 500, { error: e.message }); }
+          providers.reset(); github.resetToken(); ai.invalidate?.(state.graph);
+          // New local choices take effect now: the reading pass starts again with them.
+          if (state.graph && before !== JSON.stringify(local.config()) + process.env.CODEARCH_LOCAL_BACKGROUND + process.env.CODEARCH_LOCAL_DEVICE) startLocal(state);
+          return json(res, 200, settingsView());
+        }
+        if (p === '/api/settings/test') {
+          const prov = String(b.provider || '');
+          if (!providers.PROVIDERS[prov]) return json(res, 400, { error: 'Unknown provider' });
+          const key = String(b.key || '').trim();
+          return json(res, 200, await providers.verify(prov, key || undefined));
+        }
+        if (p === '/api/settings/ollama') return json(res, 200, await ollamaInfo());
+        if (p === '/api/settings/clear') {
+          if (b.what === 'recent') { for (const r of repo.recent()) repo.forget(r.root); return json(res, 200, { ok: true, recent: repo.recent() }); }
+          if (b.what === 'repo') {
+            // Only a repository from the recent list (or the open one) can be cleared.
+            const target = path.resolve(String(b.root || ''));
+            if (!repo.recent().some((r) => path.resolve(r.root) === target) && target !== rootAbs) return json(res, 404, { error: 'Unknown repository' });
+            const freed = clearRepoData(target);
+            return json(res, 200, { ok: true, freed });
+          }
+          return json(res, 400, { error: 'Nothing to clear' });
+        }
+        return json(res, 404, { error: 'not found' });
+      }
       if (p === '/api/progress') {
         if (!root) return json(res, 503, { error: 'no repository open' });
         if (req.method === 'POST') {
@@ -343,6 +438,8 @@ function startServer({ root: initialRoot = null, port }) {
         if (!isJson(req)) return json(res, 415, { error: 'JSON only' });
         const { target } = await body(req);
         if (!String(target || '').trim()) return json(res, 400, { error: 'Enter a GitHub URL or a folder path.' });
+        // Already open and ready: nothing to redo.
+        if (state.phase === 'ready' && rootAbs && path.resolve(String(target)) === rootAbs) return json(res, 202, { ok: true, same: true });
         openRepo(target);
         return json(res, 202, { ok: true });
       }
@@ -362,6 +459,7 @@ function startServer({ root: initialRoot = null, port }) {
         const L = state.local;
         if (!L) return json(res, 200, { status: state.graph ? 'checking' : 'waiting', updates: [] });
         const since = +url.searchParams.get('since') || 0;
+        if (url.searchParams.get('away') !== '1') L.seenAt = Date.now(); // the app is open and showing
         return json(res, 200, { gpu: L.gpu || null, note: L.note || null, status: L.status, model: L.model, device: L.device || null, speed: L.speed || null, background: L.background ?? null, reason: L.reason, error: L.error, done: L.done, total: L.total, url: local.config().url, now: [...(L.target?.now || [])], queued: L.target?.queued || 0, paused: L.target?.paused || null, updates: L.updates.filter((u) => u.seq > since) });
       }
       if (p === '/api/local/device' && req.method === 'POST') {
@@ -593,10 +691,10 @@ function startServer({ root: initialRoot = null, port }) {
         // Vendored libraries never change between runs: let the browser keep them.
         if (gzipOk(res)) {
           res.writeHead(200, { 'Content-Type': 'text/javascript', 'Content-Encoding': 'gzip', Vary: 'Accept-Encoding', 'Cache-Control': 'max-age=86400' });
-          return fs.createReadStream(VENDOR[p.slice(8)]).on('error', () => res.end()).pipe(zlib.createGzip({ level: 6 })).pipe(res);
+          return res.end(vendorBody(p.slice(8), true));
         }
         res.writeHead(200, { 'Content-Type': 'text/javascript', 'Cache-Control': 'max-age=86400' });
-        return fs.createReadStream(VENDOR[p.slice(8)]).on('error', () => res.end()).pipe(res);
+        return res.end(vendorBody(p.slice(8), false));
       }
       const file = path.join(WEB, p === '/' ? 'index.html' : path.normalize(p).replace(/^([\\/])+/, '') + (p.endsWith('/') ? 'index.html' : ''));
       if (file.startsWith(WEB + path.sep) && fs.existsSync(file) && fs.statSync(file).isFile()) {
@@ -616,7 +714,7 @@ function startServer({ root: initialRoot = null, port }) {
   });
   return new Promise((ok, fail) => {
     server.on('error', fail);
-    server.on('close', () => { ollama.shutdown(); });
+    server.on('close', () => { state.local?.abort.abort(); worker?.terminate(); worker = null; ollama.shutdown(); }); // nothing keeps running (or keeps the process alive) after close
     ollama.install();
     server.listen(port, '127.0.0.1', () => ok({ server, url: `http://127.0.0.1:${server.address().port}` }));
   });

@@ -1269,6 +1269,10 @@ select.sh-in { appearance: auto; }
 #ring .rg-leaf { cursor: pointer; transition: opacity .15s; }
 #ring.rg-dim .rg-leaf:not(.on) { opacity: .2; }
 #ring .rg-d { fill-opacity: .4; stroke-width: 1.2; vector-effect: non-scaling-stroke; }
+#ring .rg-hint { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); font: 12px var(--sans); color: var(--text3); pointer-events: none; transition: opacity .4s; }
+#ring .rg-hint.out { opacity: 0; }
+#ring .rg-lh { fill: transparent; stroke: none; pointer-events: all; }
+#ring.rg-nolabel .rg-lh { display: none; }
 #ring .rg-rd { stroke: none; pointer-events: none; }
 #ring .rg-en { fill: none; stroke: var(--good); stroke-width: 1.6; vector-effect: non-scaling-stroke; pointer-events: none; }
 #ring .rg-lab { font: 10.5px var(--mono); fill: color-mix(in srgb, var(--text2) 88%, transparent); dominant-baseline: central; pointer-events: none; }
@@ -1381,7 +1385,7 @@ button:focus-visible, .btn:focus-visible, [tabindex]:focus-visible, select:focus
 .dd-item.on, .dd-item:hover { background: var(--fill-hover); }
 .dd-head, .ex-h { letter-spacing: .06em; }
 #ring .rg-band { transition: opacity .2s ease; }
-#ring:not(.rg-dim):not(.rg-pan) .rg-band:not(:hover) { animation: rg-breath 6s ease-in-out infinite; }
+#ring:not(.rg-dim):not(.rg-pan) .rg-band:not(:hover) { animation: rg-breath 6s ease-in-out 2; } /* two breaths, then still: an endless SVG opacity animation repaints the whole ring every frame */
 #ring:not(.rg-dim):not(.rg-pan) .rg-band:nth-of-type(2n) { animation-delay: -3s; }
 @keyframes rg-breath { 0%, 100% { opacity: .85; } 50% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) {

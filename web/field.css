@@ -36,7 +36,7 @@
   background: conic-gradient(from var(--fd-ang), transparent 0deg, rgba(255, 255, 255, .85) 80deg, transparent 200deg, transparent 360deg);
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
   mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
-.home-field:focus-within::before { opacity: 1; animation: fdSpin 3.6s linear infinite; }
+.home-field:focus-within::before { opacity: 1; animation: fdSpin 3.6s linear 3; } /* a few turns, then still: an endless custom-property animation repaints every frame */
 .home-field:focus-within { border-color: transparent; box-shadow: var(--lp-shadow), 0 0 70px -22px rgba(255, 255, 255, .35); }
 .home-field .btn.primary { transform: translate(var(--mgx, 0px), var(--mgy, 0px)); transition: transform .28s var(--fd-spring), filter .16s; will-change: transform; }
 .home-field .btn.primary:active { transform: translate(var(--mgx, 0px), var(--mgy, 0px)) scale(.97); transition-duration: .08s; }

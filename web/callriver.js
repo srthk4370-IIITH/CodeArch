@@ -94,7 +94,9 @@ function crDraw(anim = true) {
   S.callsAt = c;
   cr.hov = null; hideTip();
 
-  const { inn, out } = crRel(c);
+  let { inn, out } = crRel(c);
+  const pk = lkPicked('calls'), allIn = inn.length, allOut = out.length;
+  if (pk.size) { inn = inn.filter((x) => pk.has(x.id)); out = out.filter((x) => pk.has(x.id)); }
   const mk = (list, kind) => { const cut = list.length <= crTop + 2 || cr.more.has(kind) ? list.length : crTop; return { kind, shown: list.slice(0, cut), rest: list.length - cut }; };
   const sides = [mk(inn, 'in'), mk(out, 'out')];
 
@@ -142,7 +144,7 @@ function crDraw(anim = true) {
   card.style.setProperty('--c', centreCol);
   const sum = sumOf(fn) ? shortLine(sumOf(fn), 120) : `${cn} in ${base(cp)}`;
   const tier = (TIER[fn.tier] || TIER.easy).label;
-  card.innerHTML = `<div class="rv-k"><i class="rv-dot"></i>${esc(S.G.modules[cf.module]?.name || 'Other')}</div><div class="rv-t" title="${esc(cn)}">${esc(shortFn(cn))}()</div><div class="cr-at" title="${esc(cp)}">${esc(base(cp))}:${fn.line}</div><div class="rv-s">${esc(sum)}</div><div class="rv-m"><span>Called by <b>${inn.length}</b></span><span>Calls <b>${out.length}</b></span><span title="Complexity">${esc(tier)}${fn.complexity != null ? ` · cx <b>${fn.complexity}</b>` : ''}</span><button class="rv-open" data-open="1" title="Read this function">Read it</button></div>${inn.length + out.length ? '' : '<div class="rv-none">No calls to or from other functions</div>'}`;
+  card.innerHTML = `<div class="rv-k"><i class="rv-dot"></i>${esc(S.G.modules[cf.module]?.name || 'Other')}</div><div class="rv-t" title="${esc(cn)}">${esc(shortFn(cn))}()</div><div class="cr-at" title="${esc(cp)}">${esc(base(cp))}:${fn.line}</div><div class="rv-s">${esc(sum)}</div><div class="rv-m"><span>Called by <b>${inn.length}</b>${pk.size ? ` of ${allIn}` : ''}</span><span>Calls <b>${out.length}</b>${pk.size ? ` of ${allOut}` : ''}</span><span title="Complexity">${esc(tier)}${fn.complexity != null ? ` · cx <b>${fn.complexity}</b>` : ''}</span><button class="rv-open" data-open="1" title="Read this function">Read it</button></div>${inn.length + out.length ? '' : `<div class="rv-none">${pk.size ? 'None of the chosen functions are connected here' : 'No calls to or from other functions'}</div>`}`;
   if (moved && !matchMedia('(prefers-reduced-motion: reduce)').matches) { card.classList.remove('rv-pulse'); void card.offsetWidth; card.classList.add('rv-pulse'); }
 
   cr.trailEl.innerHTML = cr.trail.map((p) => `<button data-t="${esc(p)}" title="${esc(p)}">${esc(shortFn(p.slice(p.indexOf('#') + 1)))}</button><span>›</span>`).join('') + `<b>${esc(shortFn(cn))}</b>`;
@@ -170,7 +172,7 @@ renderCrumbs = function () {
   crRC0();
   const el = $('#mapCrumbs'); if (!el || !S.G || S.mode !== 'calls') return;
   const c = graphElements.last?.center || S.callsAt; if (!c) return;
-  el.innerHTML = `<button class="cur">Calls</button><span class="sep">›</span><button class="cur mono">${esc(shortFn(c.split('#')[1]))}<span class="muted">${esc(base(c.split('#')[0]))}</span></button>`;
+  el.innerHTML = `${lkPickBtn('calls')}<span class="sep">›</span><button class="cur mono">${esc(shortFn(c.split('#')[1]))}<span class="muted">${esc(base(c.split('#')[0]))}</span></button>`;
 };
 
 // A pill stops being dashed once the local model has explained its call.

@@ -103,9 +103,11 @@ module.exports.ollama = async function ollamaTests(check) {
   const t = await local.detect();
   check('ollama: native API detected, ladder model chosen', () => assert(t.ok && t.kind === 'ollama' && t.model === 'qwen3:1.7b'));
   const out = await local.chat(t, 'sys', 'code');
-  check('ollama: thinking off and context capped', () => assert(seen[0].think === false && seen[0].options.num_ctx === 4096 && out === 'Reads it and returns a list.'));
+  check('ollama: thinking off and context capped', () => assert(seen[0].think === false && seen[0].options.num_ctx === 8192 && out === 'Reads it and returns a list.'));
+  check('ollama: quiet pace by default: half the cores, short keep alive', () => assert(seen[0].options.num_thread === Math.max(2, Math.floor(require('os').cpus().length / 2)) && seen[0].keep_alive === '5m'));
   await local.chat(t, 'sys', 'code', { think: true, maxTokens: 200 });
   check('ollama: reasoning when asked, with its own token room', () => { const b = seen.at(-1); assert(b.think === true && b.options.num_predict === 200 + 1024 && b.options.num_ctx === 8192); });
+  check('ollama: every request loads the model the same way (no reload between kinds of request)', () => assert(seen.filter((b) => b.options).every((b) => JSON.stringify([b.options.num_ctx, b.options.num_thread, b.options.num_gpu]) === JSON.stringify([seen[0].options.num_ctx, seen[0].options.num_thread, seen[0].options.num_gpu]))));
   check('ollama: speed measured', () => assert.strictEqual(t.speed, 100));
   t.device = await local.placement(t);
   check('ollama: model fully on GPU', () => assert.strictEqual(t.device, 'GPU'));

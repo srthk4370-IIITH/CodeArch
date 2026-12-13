@@ -46,6 +46,8 @@
   function btRender() {
     const now = performance.now();
     st.raf = 0; if (st.done || !$b('btPct')) return;
+    if (!$b('loading').getClientRects().length) return; // hidden (home is showing): no frames; btPaint starts it again
+
     st.target = Math.max(st.target, btTarget(now));
     st.shown += (st.target - st.shown) * (btReduced.matches || (btReplay && btFreeze != null) ? 1 : 0.07);
     if (st.target - st.shown < 0.05) st.shown = st.target;

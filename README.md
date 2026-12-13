@@ -1,68 +1,82 @@
 # CodeArch
 
-Understand an unfamiliar repository without reading every file.
+Understand any codebase. CodeArch reads a repository, draws how its parts fit together, finds the ideas it implements, and explains functions in plain words. It runs on your machine, in your browser.
 
-CodeArch parses a codebase, builds file and function dependency graphs, collapses cycles into a layered architecture, and opens a read only explorer in your browser. Search for a feature ("login", "retry") and see the code that implements it.
+![Home](site/img/home.png)
+![Map](site/img/map.png)
+![Code](site/img/code.png)
 
-## Use
+(Screenshots are placeholders until the images are added.)
 
-```
-npm install
-node bin/codearch.js                    # home screen: recent repos, open by URL or path
-node bin/codearch.js <github-url | owner/repo | path>
-```
+## Install
 
-Options: `--port 4317`, `--no-open`, `--json graph.json` (export without UI).
+You need Node.js 22 or newer.
 
-The first start walks you through setup: choose Anthropic or OpenAI, add your key, and optionally a GitHub token for private repos. Change it any time in Settings. Keys stay in the git ignored `.env`. `CODEARCH_BUDGET` caps tokens per explanation run (default 600000).
-
-## Setup
+Try it without installing:
 
 ```
-npm start              # first run asks your preferences, then opens the app
-npm start -- --setup   # change preferences again
+npx codearch .
 ```
-Opens a setup window: checks the machine (GPU, memory, disk, Node, Ollama), installs Ollama and the recommended local model, takes and verifies API keys and a GitHub token, then saves `.env` and checks every part (tests, local model, analysis, the app end to end, cloud) and writes a report to `onboarding/`. Standard library Python only.
 
-## Local model
-
-A small model on your machine reads every function, callees before callers, so each summary builds on the ones below it. No API cost; the cloud AI later starts from these summaries instead of source.
-
-Picked by benchmark on this kind of work (`scripts/bench-results.md`). Onboarding offers three; whichever is installed is used:
-
-| Model | Download | Use |
-|---|---|---|
-| `qwen3:1.7b` | ~1.4 GB | best, reasons on hard functions; default with a GPU |
-| `qwen3.5:0.8b` | ~1.3 GB | close to best, lighter |
-| `qwen3:0.6b` | ~0.5 GB | small; used on a CPU when installed |
-
-Meaning search uses `nomic-embed-text` (~0.3 GB); without it the palette searches names and keywords.
+Install for good:
 
 ```
-ollama pull qwen3:1.7b
-npm run bench:local          # compare installed models on this repo: speed and what they write
-npm run test:ai              # every AI feature end to end with your key; --fake for no cost, --full for Explain with AI
+npm install -g codearch
 ```
-Ollama is found on its default port (LM Studio and llama-server work through `CODEARCH_LOCAL_URL`). On a GPU two functions run at once; on a CPU one at a time with shorter excerpts. Without a local model, summaries come from static analysis of each function body.
 
-## Languages
+Or use the install script, which also checks Node.js and your PATH. Both ask before installing anything. The URLs below are placeholders until the scripts are hosted.
 
-JavaScript, TypeScript, Python, Go, Java, Kotlin, Scala, C#, Rust, C, C++, Ruby, PHP, Swift, Zig, Lua, Dart.
+```powershell
+# Windows
+irm https://raw.githubusercontent.com/srthk4370-IIITH/CodeArch/main/install/install.ps1 | iex
+```
 
-## What you get
+```sh
+# macOS and Linux
+curl -fsSL https://raw.githubusercontent.com/srthk4370-IIITH/CodeArch/main/install/install.sh | sh
+```
 
-- Logic files separated from tests, configs, generated code and examples
-- File graph, call graph, and a layered view with cycles merged
-- Impact of changing a file, tests that cover it
-- Broken imports, cycles, unused exports, likely dead code, untested hubs
-- Feature search across names and user facing strings
-- Modules found from imports and calls, misplaced files
-- Hotspots: complex code many files depend on that keeps changing
-- My changes: what your edits affect and which tests to run
-- Reading path, overview, mind map, slides, audio, shareable links
-
-## Test
+## Quick start
 
 ```
-npm test
+codearch                      # home screen: recent repositories, open by link or path
+codearch .                    # the current folder
+codearch owner/repo           # a GitHub repository
+codearch <path> --port 4317 --no-open
+codearch <path> --json graph.json   # export the graph, no UI
 ```
+
+Your browser opens the app. Start with Understand, then look at Map.
+
+## Models
+
+- Local (recommended): install [Ollama](https://ollama.com), then
+  `ollama pull qwen3:1.7b` and `ollama pull nomic-embed-text`. CodeArch starts Ollama when needed and stops it on exit if it started it.
+- Cloud (optional): open Settings in the app, pick Anthropic or OpenAI and paste a key. A token budget keeps costs visible.
+- Without either, the map, search, stack and lessons still work from static analysis.
+
+## Privacy
+
+Your code stays on your machine. Nothing is sent anywhere unless you turn on a cloud model, and then only the pieces you ask about are sent. Keys are saved in a `.env` file (`~/.codearch/.env` for installed copies), never in your repository. Notes and progress for a repository are saved in its `.codearch/` folder as plain JSON. You can delete it any time.
+
+The interface asks Google Fonts for its typeface. Offline, it falls back to system fonts and everything else works (the graph libraries and parsers are bundled).
+
+## Troubleshooting
+
+- `codearch` not found: close and reopen the terminal. If it persists, add the folder printed by `npm config get prefix` to your PATH (on macOS and Linux add its `bin` subfolder).
+- Node too old: check `node -v`, install Node.js 22 or newer.
+- Port busy: `codearch <path> --port 4400`.
+- Local model not answering: run `ollama list` and make sure `qwen3:1.7b` is there. The Models panel in the app shows what is happening.
+- Laptop slow: background reading pauses by itself when memory or the processor is busy. Set `CODEARCH_OLLAMA_MANAGE=off` to stop CodeArch controlling Ollama.
+
+## Uninstall
+
+```
+npm uninstall -g codearch
+```
+
+Optionally delete `~/.codearch/` (settings and caches) and any `.codearch/` folders in repositories you opened.
+
+## License
+
+Not chosen yet. Add a LICENSE file before publishing.

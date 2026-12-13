@@ -1,6 +1,6 @@
 /* Guide page, editorial: one material, hairlines, quiet type. Sky for interest, amber for where it starts. */
 #overview { --ov-sky: #4fb3ff; --ov-amber: #ffb547; --ov-hair: color-mix(in srgb, var(--text) 14%, transparent); }
-.ovx { position: relative; max-width: 1120px; margin: 0 auto; padding: 0 40px; }
+.ovx { position: relative; max-width: 1320px; margin: 0 auto; padding: 0 40px; }
 .ov-bar { position: sticky; top: 0; z-index: 6; height: 2px; margin: 0 -40px -2px; opacity: 0; transition: opacity .25s; pointer-events: none; }
 .ov-bar.on { opacity: 1; }
 .ov-bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--ov-sky), #ff7a6b); transition: width .12s linear; }
@@ -8,7 +8,7 @@
 .ov-hero { padding: clamp(64px, 12vh, 130px) 0 56px; }
 .ov-eyebrow { display: flex; align-items: center; gap: 8px; font: 500 11.5px var(--mono, 'Geist Mono', monospace); letter-spacing: .16em; text-transform: uppercase; color: var(--text3); margin-bottom: 22px; }
 .ov-spark { width: 14px; height: 14px; }
-.ov-hero h1.ov-title { display: block; font-family: 'Geist', system-ui, sans-serif; font-weight: 700; font-size: clamp(52px, 8vw, 116px); line-height: .98; letter-spacing: -.055em; margin: 0 0 28px; overflow-wrap: anywhere; background: linear-gradient(180deg, var(--text) 25%, color-mix(in srgb, var(--text) 38%, transparent) 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.ov-hero h1.ov-title { display: block; font-family: 'Geist', system-ui, sans-serif; font-weight: 700; font-size: clamp(48px, 6.4vw, 108px); line-height: .98; letter-spacing: -.055em; margin: 0 0 28px; overflow-wrap: anywhere; background: linear-gradient(180deg, var(--text) 25%, color-mix(in srgb, var(--text) 38%, transparent) 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .ov-hero p.ov-lede { font-size: clamp(21px, 2.3vw, 30px); font-weight: 300; line-height: 1.35; letter-spacing: -.02em; color: var(--text2); max-width: 34em; margin: 0 0 22px; text-wrap: balance; }
 .ov-meta { display: flex; align-items: center; gap: 10px; min-height: 28px; margin-bottom: 30px; font-size: 13px; color: var(--text3); }
 .ov-meta #gCta { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin: 0; }
@@ -46,7 +46,7 @@
 .ov-stack { display: flex; gap: 2px; height: 10px; margin-bottom: 8px; }
 .ov-stack i { background: color-mix(in srgb, var(--text) 70%, transparent); border-radius: 2px; min-width: 2px; }
 .ov-stack i:nth-child(odd) { background: color-mix(in srgb, var(--text) 38%, transparent); }
-.ov-row { display: grid; grid-template-columns: minmax(120px, 190px) minmax(0, 1fr) 120px 40px; align-items: center; gap: 20px; width: 100%; padding: 17px 4px; border-top: 1px solid var(--ov-hair); text-align: left; transition: background .2s, padding .25s; }
+.ov-row { display: grid; grid-template-columns: minmax(120px, 220px) minmax(0, 1fr) minmax(120px, 280px) 48px; align-items: center; gap: 20px; width: 100%; padding: 17px 4px; border-top: 1px solid var(--ov-hair); text-align: left; transition: background .2s, padding .25s; }
 .ov-rows { border-bottom: 1px solid var(--ov-hair); }
 .ov-row:hover { padding-left: 14px; background: linear-gradient(90deg, color-mix(in srgb, var(--ov-sky) 8%, transparent), transparent 60%); }
 .ov-rn { font-size: 16px; font-weight: 600; letter-spacing: -.02em; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -60,7 +60,7 @@
 /* Chapters: numbered list */
 .ov-chaps { padding-bottom: 40px; }
 .ov-list { list-style: none; margin: 0; padding: 0; border-bottom: 1px solid var(--ov-hair); }
-.ov-ch { display: grid; grid-template-columns: 96px minmax(0, 1fr) 22px; align-items: center; gap: 12px; width: 100%; padding: 22px 4px; border-top: 1px solid var(--ov-hair); text-align: left; transition: padding .25s, background .2s; }
+.ov-ch { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto 22px; align-items: center; gap: 12px; width: 100%; padding: 22px 4px; border-top: 1px solid var(--ov-hair); text-align: left; transition: padding .25s, background .2s; }
 .ov-ch:hover { padding-left: 14px; background: linear-gradient(90deg, color-mix(in srgb, var(--ov-sky) 7%, transparent), transparent 60%); }
 .ov-cn { font-size: clamp(34px, 4vw, 52px); font-weight: 200; letter-spacing: -.05em; color: var(--text3); font-variant-numeric: tabular-nums; line-height: 1; }
 .ov-cm { display: grid; gap: 4px; }
@@ -73,9 +73,9 @@
 .ov-ch.cur .ov-dot { border-color: var(--ov-sky); box-shadow: 0 0 0 4px color-mix(in srgb, var(--ov-sky) 20%, transparent); }
 
 /* Open chapters: editorial column */
-.guide.ov-guide { display: block; max-width: 1120px; padding: 40px 40px 160px; }
+.guide.ov-guide { display: block; max-width: 1320px; padding: 40px 40px 160px; }
 .ov-guide .g-rail, .ov-guide .g-hero { display: none; }
-.ov-guide .g-step { max-width: 780px; background: none; border: 0; border-radius: 0; border-top: 1px solid var(--ov-hair); padding: 56px 0 24px; margin-bottom: 40px; scroll-margin-top: 20px; }
+.ov-guide .g-step { max-width: 900px; background: none; border: 0; border-radius: 0; border-top: 1px solid var(--ov-hair); padding: 56px 0 24px; margin-bottom: 40px; scroll-margin-top: 20px; }
 .ov-guide .g-step.on { border-color: var(--ov-hair); }
 .ov-guide .g-chap { font: 500 11px var(--mono, 'Geist Mono', monospace); letter-spacing: .16em; text-transform: uppercase; color: var(--text3); margin-bottom: 14px; }
 .ov-guide .g-step h2 { font-size: clamp(32px, 4vw, 52px); font-weight: 700; letter-spacing: -.045em; line-height: 1.04; margin: 0 0 18px; }
@@ -102,7 +102,7 @@
 @media (max-width: 800px) {
   .ovx { padding: 0 20px; } .ov-bar { margin: 0 -20px -2px; }
   .ov-row { grid-template-columns: minmax(90px, 140px) minmax(0, 1fr) 36px; } .ov-rm { display: none; }
-  .ov-ch { grid-template-columns: 56px minmax(0, 1fr) 18px; }
+  .ov-ch { grid-template-columns: 56px minmax(0, 1fr) 18px; } .ov-cx { display: none; }
   .guide.ov-guide { padding: 20px 20px 100px; }
   .ov-dl { height: 64px; }
 }
@@ -111,3 +111,35 @@
 /* Light theme: dark terminal stays dark on purpose; sky shifts to a deeper blue for contrast */
 :root[data-theme="light"] #overview { --ov-sky: #1f7ad6; --ov-amber: #d98a00; }
 @media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) #overview { --ov-sky: #1f7ad6; --ov-amber: #d98a00; } }
+
+/* Hero: copy at the left, what stands out at the right; one column on narrow screens */
+.ov-hero { display: grid; grid-template-columns: minmax(0, 1fr); column-gap: 72px; }
+.ov-hero .ov-dna { grid-column: 1 / -1; }
+.ov-facts { display: none; }
+@media (min-width: 1100px) {
+  .ov-hero { grid-template-columns: minmax(0, 1.55fr) minmax(300px, .75fr); align-items: end; }
+  .ov-facts { display: block; align-self: end; margin-bottom: 64px; padding: 22px 24px 24px; border: 1px solid var(--ov-hair); border-radius: 18px; background: color-mix(in srgb, var(--text) 3.5%, transparent); }
+  .ov-fh { font: 500 11px var(--mono, 'Geist Mono', monospace); letter-spacing: .16em; text-transform: uppercase; color: var(--text3); margin-bottom: 12px; }
+  .ov-facts dl { margin: 0 0 22px; }
+  .ov-fr { display: flex; flex-direction: column; gap: 2px; padding: 12px 0; border-top: 1px solid var(--ov-hair); }
+  .ov-fr dt { font-size: 12px; color: var(--text3); }
+  .ov-fr dd { margin: 0; font-size: 20px; font-weight: 600; letter-spacing: -.02em; color: var(--text); display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .ov-fr dd .mono { font-size: 17px; overflow-wrap: anywhere; }
+  .ov-fr dd span:not(.mono) { font-size: 13px; font-weight: 400; color: var(--text3); letter-spacing: 0; }
+  .ov-langs { display: grid; gap: 9px; }
+  .ov-lg { display: grid; grid-template-columns: 90px minmax(0, 1fr) 38px; align-items: center; gap: 10px; font-size: 13px; color: var(--text2); }
+  .ov-lg i { height: 3px; background: var(--ov-hair); border-radius: 2px; position: relative; display: block; }
+  .ov-lg i b { position: absolute; inset: 0 auto 0 0; background: var(--text); border-radius: 2px; }
+  .ov-lg em { font: normal 12px var(--mono, 'Geist Mono', monospace); color: var(--text3); text-align: right; }
+}
+@media (min-width: 1700px) { .ov-hero { column-gap: 110px; } .ov-facts { padding: 28px 30px 30px; } }
+
+/* Chapter rows: a preview of what is inside at the right */
+.ov-cx { display: flex; align-items: center; gap: 22px; justify-content: flex-end; min-width: 0; }
+.ov-tags { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.ov-tags em { font: normal 11px var(--mono, 'Geist Mono', monospace); letter-spacing: .02em; color: var(--text3); border: 1px solid var(--ov-hair); padding: 3px 9px; border-radius: 999px; white-space: nowrap; }
+.ov-min { font: 12px var(--mono, 'Geist Mono', monospace); color: var(--text3); white-space: nowrap; min-width: 46px; text-align: right; }
+.ov-state { font-size: 12px; color: var(--text3); min-width: 58px; text-align: right; }
+.ov-state.next { color: var(--ov-sky); font-weight: 600; }
+.ov-state.done { color: var(--text2); }
+@media (max-width: 1000px) { .ov-tags { display: none; } }

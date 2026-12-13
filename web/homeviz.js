@@ -280,19 +280,23 @@ function write(line) {
   const groups = [{}, {}, {}];
 
   // ---- loop ----
-  let raf = 0, last = 0, frames = 0, capT = -1;
+  // Idle pages cost nothing: about 30 frames a second, and the scene rests after a minute without input.
+  let raf = 0, last = 0, frames = 0, capT = -1, drawn = 0, poked = performance.now();
   function caption() {
     let n = 0; nodes.forEach((x) => { if (x.born >= 0) n++; }); let e = 0; edges.forEach((x) => { if (x.touch > -1e8) e++; });
     capEl.textContent = n ? `${n} ${n === 1 ? 'function' : 'functions'} · ${e} ${e === 1 ? 'call' : 'calls'}` : '';
   }
   function frame(now) {
+    if (now - poked > 60000) { raf = 0; return; }
     raf = requestAnimationFrame(frame);
+    if (now - drawn < 30) return;
+    drawn = now;
     const dt = Math.min(.05, (now - last) / 1000 || .016); last = now;
     if (++frames % 40 === 0 && isLight() !== light) resize();
     lx += (tlx - lx) * .06; ly += (tly - ly) * .06;
     step(dt); draw(); if (T - capT > .5) { capT = T; caption(); }
   }
-  function start() { if (raf || reduce.matches || !W) return; last = performance.now(); raf = requestAnimationFrame(frame); }
+  function start() { if (raf || reduce.matches || !W) return; last = performance.now(); if (last - poked > 60000) poked = last; raf = requestAnimationFrame(frame); }
   function stop() { if (raf) cancelAnimationFrame(raf); raf = 0; }
   new IntersectionObserver((es) => { es.forEach((e) => { if (e.isIntersecting) { resize(); start(); } else stop(); }); }).observe(stage);
   new ResizeObserver(() => { resize(); }).observe(stage);
@@ -304,6 +308,7 @@ function write(line) {
   const redrawStatic = () => { if (!raf) draw(); };
   addEventListener('pointermove', (e) => {
     if (home && home.classList.contains('hidden')) return;
+    poked = performance.now(); if (!raf && W && stage.getClientRects().length) start();
     const r = cvG.getBoundingClientRect(); px = e.clientX - r.left; py = e.clientY - r.top;
     if (!reduce.matches && e.pointerType !== 'touch') { tlx = (e.clientX / innerWidth - .5) * 2; tly = (e.clientY / innerHeight - .5) * 2; }
     const inside = px >= 0 && py >= 0 && px <= W && py <= H, h = inside && e.pointerType !== 'touch' ? pick() : null;

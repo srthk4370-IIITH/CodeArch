@@ -15,6 +15,8 @@
 <link rel="stylesheet" href="/homeviz.css">
 <link rel="stylesheet" href="/story.css">
 <link rel="stylesheet" href="/overview.css">
+<link rel="stylesheet" href="/settings.css">
+<script src="/motion.js"></script>
 <script>
   try { const t = localStorage.getItem('ca-theme'); if (t) document.documentElement.dataset.theme = t; } catch {}
 </script>
@@ -202,6 +204,7 @@
 <div id="activity" class="hidden"></div>
 <div id="overlay" class="hidden"><div id="overlayBody"></div><button id="overlayClose" class="btn">Close</button></div>
 
+<script defer src="/cygate.js"></script>
 <script defer src="/vendor/cytoscape.js"></script>
 <script defer src="/vendor/dagre.js"></script>
 <script defer src="/vendor/cytoscape-dagre.js"></script>
@@ -213,6 +216,7 @@
 <script defer src="/changes.js"></script>
 <script defer src="/palette.js"></script>
 <script defer src="/shell.js"></script>
+<script defer src="/settings.js"></script>
 <script defer src="/ideas.js"></script>
 <script defer src="/story.js"></script>
 <script defer src="/ring.js"></script>

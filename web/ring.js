@@ -143,7 +143,7 @@ function rgDraw(intro = true) {
   // A band hugs the dots with the section name written along it; file names sit outside the band.
   rg.BW = 16; rg.Rh = rg.R + (rg.fns ? 23 : 15); rg.LX = rg.Rh - rg.R + rg.BW / 2 + 5;
   rg.Rb = rg.Rh + rg.BW / 2 + 5 + rg.zone;
-  if (!host.firstChild) { host.innerHTML = '<canvas></canvas><svg xmlns="http://www.w3.org/2000/svg"></svg>'; rg.cv = host.querySelector('canvas'); rg.svg = host.querySelector('svg'); rg.ctx = rg.cv.getContext('2d'); }
+  if (!host.querySelector('canvas')) { const hint = host.querySelector('.rg-hint'); host.innerHTML = '<canvas></canvas><svg xmlns="http://www.w3.org/2000/svg"></svg>'; rg.cv = host.querySelector('canvas'); rg.svg = host.querySelector('svg'); rg.ctx = rg.cv.getContext('2d'); if (hint) host.appendChild(hint); }
   const bad = css('--bad'), good = css('--good'), ai = css('--ai');
   // gradients: faint at the source, strong at the target, so direction reads without arrows
   const lo = 0.05 * rg.dens, hi = 0.34 * rg.dens;
@@ -188,7 +188,7 @@ function rgDraw(intro = true) {
   rg.g = rg.svg.querySelector('.rg-g'); rg.hlg = rg.svg.querySelector('.rg-hlg');
   const els = rg.svg.querySelectorAll('.rg-leaf');
   els.forEach((g, i) => { const L = rg.leaves[i]; L.g = g; L.dEl = g.querySelector('.rg-d'); L.rEl = g.querySelector('.rg-rd'); L.eEl = g.querySelector('.rg-en'); });
-  rg.sizedK = null; rg.slR = null;
+  rg.sizedK = null; rg.slR = null; rg.lhDone = false;
   host.querySelector('.rg-chip')?.remove();
   host.classList.remove('rg-dim');
   rgNote(m);
@@ -221,7 +221,24 @@ function rgView() {
   rgEl().classList.toggle('rg-nolabel', nolab);
   // Section names sit outside the file names, or close to the band when file names are hidden.
   rgSize();
+  if (!nolab) rgLabelHits();
   rgRedraw();
+}
+function rgLabelHits() {
+  if (rg.lhDone) return; rg.lhDone = true;
+  // Measure every label first, then insert: a getBBox after each insert forces a layout per file (a freeze on big repos).
+  const boxes = [];
+  for (const L of rg.leaves) {
+    const t = L.g.querySelector('.rg-lab'); if (!t) continue;
+    let b; try { b = t.getBBox(); } catch { continue; }
+    if (b.width) boxes.push([L, t, b]);
+  }
+  for (const [L, t, b] of boxes) {
+    const r = document.createElementNS('http://www.w3.org/2000/svg', 'rect'), ph = Math.max(0, (16 - b.height) / 2);
+    r.setAttribute('class', 'rg-lh'); r.setAttribute('transform', t.getAttribute('transform'));
+    r.setAttribute('x', b.x - 3); r.setAttribute('y', b.y - ph - 1); r.setAttribute('width', b.width + 6); r.setAttribute('height', b.height + 2 * ph + 2);
+    L.g.insertBefore(r, t);
+  }
 }
 function rgFit() {
   const host = rgEl(), W = host.clientWidth, H = host.clientHeight;
@@ -324,18 +341,14 @@ function rgWire() {
     if (el?.dataset.e != null) return { edge: rg.edges[+el.dataset.e] };
     if (el) return el.dataset.i != null ? { leaf: rg.leaves[+el.dataset.i] } : el.dataset.f != null ? { file: el.dataset.f } : { sec: rg.secs[+el.dataset.s] };
     if (!rg.leaves.length) return null;
+    // Only a dot itself (about 6px around it) counts; empty space and the ring between names picks nothing.
     const r0 = host.getBoundingClientRect(), x = (ev.clientX - r0.left - rg.x) / rg.k, y = (ev.clientY - r0.top - rg.y) / rg.k;
-    const rad = Math.hypot(x, y);
-    if (rad > rg.Rh - rg.BW / 2 - 1 && rad < rg.Rh + rg.BW / 2 + 1) {
-      let th = Math.atan2(y, x); const s = rg.secs.find((q) => [th, th + 2 * Math.PI, th - 2 * Math.PI].some((t) => t >= q.th0 && t <= q.th1));
-      if (s) return { sec: s };
-    }
-    // Near the dots (a few pixels either side) or over the names when they show; nothing from further away.
-    const onDots = Math.abs(rad - rg.R) * rg.k < 14, onNames = !rgEl().classList.contains('rg-nolabel') && rad > rg.R && rad < rg.Rh + rg.BW / 2 + rg.zone;
-    if (!onDots && !onNames) return null;
+    if (Math.abs(Math.hypot(x, y) - rg.R) * rg.k > 7) return null;
     const th = Math.atan2(y, x); let best = null, bd = Infinity;
     for (const L of rg.leaves) { let d = Math.abs(L.th - th); if (d > Math.PI) d = 2 * Math.PI - d; if (d < bd) { bd = d; best = L; } }
-    return best && bd * rg.R * rg.k < Math.min(14, Math.max(6, rg.spacing * rg.k * 0.6)) ? { leaf: best } : null;
+    if (!best) return null;
+    const dx = (best.x - x) * rg.k, dy = (best.y - y) * rg.k;
+    return Math.hypot(dx, dy) <= 6 + best.r0 * rg.k ? { leaf: best } : null;
   };
   let pend = null;
   const onPick = () => {
@@ -343,7 +356,7 @@ function rgWire() {
     const t = pickAt(ev);
     if (!t) rg.hlg?.querySelector('.hot')?.classList.remove('hot');
     if (!t) { if (rg.hover?.key?.startsWith('find') || rg.hover?.key === 'tour') return; rgSetHover(null); hideTip(); host.style.cursor = ''; return; }
-    host.style.cursor = 'pointer';
+    host.style.cursor = 'pointer'; host.dispatchEvent(new Event('rg-hovered'));
     if (t.edge) { rgLinkTip(ev, t.edge); return tipOut(ev); }
     rg.hlg.querySelector('.hot')?.classList.remove('hot');
     if (t.leaf) { const L = t.leaf; if (rg.hover?.key === 'l' + L.i) return; rgSetHover({ key: 'l' + L.i, set: new Set([L.i]) }); L.fn ? fnTip(ev, L.path, L.fn) : fileTip(ev, L.path); return tipOut(ev); }
@@ -398,6 +411,13 @@ function rgWire() {
     const up = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); host.classList.remove('rg-pan'); rg.drag = null; setTimeout(() => { rg.moved = false; }, 0); };
     addEventListener('pointermove', move); addEventListener('pointerup', up);
   });
+  // One quiet hint, until the first hover or click.
+  let seen = false; try { seen = !!localStorage.getItem('ca.ringHint'); } catch {}
+  if (!seen) {
+    const hint = document.createElement('div'); hint.className = 'rg-hint'; hint.textContent = 'Hover a name. Click to focus.'; host.appendChild(hint);
+    const gone = () => { try { localStorage.setItem('ca.ringHint', '1'); } catch {} hint.classList.add('out'); setTimeout(() => hint.remove(), 400); host.removeEventListener('click', gone); host.removeEventListener('wheel', gone); host.removeEventListener('rg-hovered', gone); };
+    host.addEventListener('click', gone); host.addEventListener('wheel', gone); host.addEventListener('rg-hovered', gone);
+  }
   new ResizeObserver(() => {
     if (!rgVisible() || !rg.g) return;
     if (!rg.fitted) return rgFit();

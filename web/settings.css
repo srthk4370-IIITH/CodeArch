@@ -1,0 +1,48 @@
+/* Settings sheet additions. Prefix: st. */
+.st-wait { display: flex; align-items: center; gap: 10px; color: var(--text2); padding: 40px 0; }
+.st-sub { margin: 8px 0 0; font-size: 13.5px; color: var(--text2); max-width: 36em; line-height: 1.5; }
+#setupCard .sh-row { display: flex; gap: 8px; align-items: center; }
+#setupCard .sh-row .sh-in { flex: 1; min-width: 0; }
+#setupCard .sh-two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+#setupCard .sh-hint { margin-top: 10px; font-size: 12.5px; color: var(--text2); line-height: 1.5; }
+#setupCard .sh-status { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text2); margin-bottom: 10px; }
+#setupCard .sh-status .link-btn { margin-left: auto; }
+#setupCard .sh-foot { position: sticky; bottom: 0; display: flex; gap: 8px; padding: 14px 0 18px; margin-top: auto; background: linear-gradient(to top, var(--glass-solid) 60%, transparent); }
+#setupCard .sh-foot .grow { flex: 1; }
+.st-priv { border-top: 0; padding-top: 4px; }
+.st-line { display: flex; gap: 20px; align-items: center; justify-content: space-between; }
+.st-line .sh-t { margin: 0; }
+.st-dim .sh-t, .st-dim .seg, .st-dim .sh-l { opacity: .55; }
+.st-sw { position: relative; flex: none; width: 44px; height: 26px; cursor: pointer; }
+.st-sw input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.st-sw i { position: absolute; inset: 0; border-radius: 999px; background: var(--seg-track, rgba(255, 255, 255, .1)); border: 1px solid var(--hair-strong, rgba(255, 255, 255, .2)); transition: background .2s; pointer-events: none; }
+.st-sw i::after { content: ''; position: absolute; left: 2px; top: 2px; width: 20px; height: 20px; border-radius: 50%; background: var(--text2); transition: transform .2s var(--ease, ease), background .2s; }
+.st-sw input:checked + i { background: var(--accent-bg); border-color: var(--accent); }
+.st-sw input:checked + i::after { transform: translateX(18px); background: var(--accent); }
+.st-sw input:focus-visible + i { outline: 2px solid var(--accent); outline-offset: 2px; }
+.st-check { display: flex; align-items: flex-start; gap: 10px; margin-top: 14px; font-size: 13.5px; cursor: pointer; }
+.st-check input { margin-top: 3px; accent-color: var(--accent); }
+.st-check em { color: var(--text3); font-style: normal; margin-left: 4px; font-size: 12.5px; }
+.st-key { margin-left: 8px; font-weight: 400; color: var(--text2); display: inline-flex; align-items: center; gap: 6px; }
+.st-key em { font-style: normal; color: var(--text3); }
+.st-acts { display: flex; gap: 16px; margin-top: 10px; align-items: center; font-size: 12.5px; }
+.link-btn.bad, .st-acts .bad { color: var(--bad); }
+.st-cmd { display: flex; align-items: center; gap: 10px; margin-top: 8px; padding: 8px 12px; border-radius: 10px; background: var(--fill); border: 1px solid var(--hair); }
+.st-cmd code { flex: 1; font: 12.5px var(--mono, 'Geist Mono', monospace); overflow-wrap: anywhere; }
+.st-embed { display: flex; gap: 10px; align-items: flex-start; margin-top: 16px; font-size: 13.5px; }
+.st-embed .m-dot { margin-top: 6px; flex: none; }
+.st-embed > div { flex: 1; min-width: 0; }
+.st-about { font-size: 13px; color: var(--text2); line-height: 1.55; }
+.st-about p { margin: 8px 0 0; }
+.btn.danger { background: var(--bad-bg); color: var(--bad); border-color: var(--bad); }
+@media (max-width: 560px) { #setupCard .sh-two { grid-template-columns: 1fr; } }
+
+/* Reduce motion chosen in Settings */
+:root[data-motion="reduce"] *, :root[data-motion="reduce"] *::before, :root[data-motion="reduce"] *::after { animation-duration: .001s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .001s !important; scroll-behavior: auto !important; }
+
+/* Home: the repository passed on the command line, offered first */
+#home .recent.sug { border-color: color-mix(in srgb, var(--accent) 55%, transparent); background: color-mix(in srgb, var(--accent) 9%, transparent); }
+#home .recent.sug .sug-tag { font: 500 10.5px var(--mono, 'Geist Mono', monospace); letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
+#home .hv-copy .recent.sug { grid-template-columns: minmax(0, 1fr) auto 24px; }
+#home .hv-copy .recent.sug .rc-foot { color: var(--accent); }
+#home .recent.sug:nth-child(n) { display: grid; }

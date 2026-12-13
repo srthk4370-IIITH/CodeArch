@@ -18,6 +18,18 @@ const { settle, settleVotes, isMiddle, canBeHard } = require('./triage');
 
 const DEFAULT_URL = 'http://127.0.0.1:11434';
 const config = () => ({ url: (process.env.CODEARCH_LOCAL_URL || DEFAULT_URL).replace(/\/+$/, ''), model: process.env.CODEARCH_LOCAL_MODEL || '', off: process.env.CODEARCH_LOCAL === '0' });
+// Speed vs quiet (CODEARCH_LOCAL_PACE): 'quiet' (default) leaves half the processor free, reads one
+// function at a time, unloads the model soon after and pauses the background read while the app is
+// not open. 'fast' uses the whole machine.
+const pace = () => (process.env.CODEARCH_LOCAL_PACE === 'fast' ? 'fast' : 'quiet');
+// The options Ollama loads the model with. They must be the same on every request: a different
+// context size or thread count makes Ollama reload the model (about 15s of disk and CPU each time).
+const CTX = 8192;
+function runnerOptions(target) {
+  const threads = Number(process.env.CODEARCH_LOCAL_THREADS) || (pace() === 'quiet' ? Math.max(2, Math.floor(require('os').cpus().length / 2)) : 0);
+  return { num_ctx: CTX, ...(threads ? { num_thread: threads } : {}), ...(target.cpu ? { num_gpu: 0 } : {}) };
+}
+const keepAlive = () => (pace() === 'fast' ? '15m' : '5m');
 
 // Picked by benchmark (scripts/bench-results.md): quality first on a GPU, the small model on a CPU.
 // Whichever is installed is used; sizes are Ollama Q4 downloads.
@@ -86,7 +98,7 @@ async function chat(target, system, user, { maxTokens = 120, signal, json = null
   const sig = signal ? AbortSignal.any([signal, AbortSignal.timeout(180000)]) : AbortSignal.timeout(180000);
   const post = (p, body) => fetch(url + p, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: sig });
   if (kind === 'ollama') {
-    const r = await post('/api/chat', { model, messages, stream: false, think: !!think, keep_alive: '15m', ...(json ? { format: json } : {}), options: { temperature: think ? 0.6 : 0, num_predict: maxTokens + (think ? THINK_ROOM : 0), num_ctx: ctx || (think ? 8192 : 4096), ...(target.cpu ? { num_gpu: 0 } : {}) } });
+    const r = await post('/api/chat', { model, messages, stream: false, think: !!think, keep_alive: keepAlive(), ...(json ? { format: json } : {}), options: { temperature: think ? 0.6 : 0, num_predict: maxTokens + (think ? THINK_ROOM : 0), ...runnerOptions(target) } });
     if (!r.ok) throw new Error(`local model answered ${r.status}`);
     const d = await r.json();
     if (d.eval_count && d.eval_duration) target.speed = Math.round(d.eval_count / (d.eval_duration / 1e9));
@@ -720,7 +732,8 @@ function startJob({ root, graph, cacheDir, target, onUpdate = () => {}, onProgre
   // Background work waits while the machine is short of memory or busy; asked-for work goes first.
   const ease = async () => {
     let why;
-    while (!signal?.aborted && !urgent.length && (why = machineBusy(target.device === 'CPU'))) {
+    // Quiet pace: the background read also waits while nobody has the app open (target.away, set by the server).
+    while (!signal?.aborted && !urgent.length && (why = machineBusy(target.device === 'CPU') || (pace() === 'quiet' && target.away?.() ? 'away' : null))) {
       target.paused = why;
       await new Promise((r) => { const t = setTimeout(r, 5000); wake = () => { clearTimeout(t); r(); }; signal?.addEventListener('abort', r, { once: true }); });
     }
@@ -740,7 +753,7 @@ function startJob({ root, graph, cacheDir, target, onUpdate = () => {}, onProgre
     }
     fast = target.device === 'GPU' || (target.device == null && target.kind !== 'ollama');
     maxLines = fast ? 90 : 30;
-    if (concurrency == null) concurrency = fast ? 2 : 1;
+    if (concurrency == null) concurrency = fast && pace() === 'fast' ? 2 : 1; // two at once only on a GPU, and only when asked for speed
     if (background == null) { const env = process.env.CODEARCH_LOCAL_BACKGROUND; background = env !== 'off'; } // reads the whole repository on its own, one request at a time on a CPU
     target.background = background;
     tick();
@@ -831,4 +844,4 @@ function machineBusy(onCpu) {
   return busy ? (low ? 'memory' : 'cpu') : null;
 }
 
-module.exports = { FN_SYSTEM_STRICT, machineBusy, callPrompt, splitCall, CALL_SYSTEM, canThink, howPrompt, HOW_SYSTEM, HOW_SCHEMA, checkTargets, checkAnswer, libPrompt, concPrompt, parseConc, concTargets, CONC_SYSTEM, compact, FN_SYSTEM, FN_SCHEMA, fnPrompt, linkPrompt, mlinkPrompt, areaPrompt, ideaPrompt, parseIdea, restates, tidy, excerpt, parseAnswer, invented, detect, summarizeRepo, startJob, pickModel, chat, config, placement, stripComments, LADDER, LIGHT };
+module.exports = { pace, runnerOptions, FN_SYSTEM_STRICT, machineBusy, callPrompt, splitCall, CALL_SYSTEM, canThink, howPrompt, HOW_SYSTEM, HOW_SCHEMA, checkTargets, checkAnswer, libPrompt, concPrompt, parseConc, concTargets, CONC_SYSTEM, compact, FN_SYSTEM, FN_SCHEMA, fnPrompt, linkPrompt, mlinkPrompt, areaPrompt, ideaPrompt, parseIdea, restates, tidy, excerpt, parseAnswer, invented, detect, summarizeRepo, startJob, pickModel, chat, config, placement, stripComments, LADDER, LIGHT };

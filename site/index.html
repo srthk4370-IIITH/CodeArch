@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CodeArch: Understand any codebase.</title>
+<meta name="description" content="CodeArch maps how a codebase fits together and explains it with a model on your machine.">
+<meta name="theme-color" content="#050506">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav><b>CODEARCH</b><a class="btn" href="#install">Install</a></nav>
+
+<header class="hero" id="install">
+  <h1>Understand<br>any codebase.</h1>
+  <p class="sub">Open a repository and see how its parts fit, which ideas it implements, and what each function does. Runs on your machine.</p>
+  <div class="install">
+    <div class="tabs" role="tablist">
+      <button role="tab" aria-selected="true" data-c="npx codearch .">npx</button>
+      <button role="tab" aria-selected="false" data-c="irm https://raw.githubusercontent.com/srthk4370-IIITH/CodeArch/main/install/install.ps1 | iex">PowerShell</button>
+      <button role="tab" aria-selected="false" data-c="curl -fsSL https://raw.githubusercontent.com/srthk4370-IIITH/CodeArch/main/install/install.sh | sh">Shell</button>
+    </div>
+    <div class="cmd"><code id="cmd">npx codearch .</code><button class="copy" id="copy">Copy</button></div>
+  </div>
+  <p class="note">Needs Node.js 22 or newer. macOS, Windows and Linux.</p>
+</header>
+
+<section class="f"><div class="wrap row">
+  <div class="txt"><div class="eyebrow">Map</div><h2>See the shape of it.</h2><p>Every file or function on one ring, grouped by section. Hover to see what uses what, and why. Zoom into any part.</p></div>
+  <div class="shot"><img src="img/map.png" alt="The CodeArch map" onerror="this.remove()"><span>img/map.png</span></div>
+</div></section>
+
+<section class="f"><div class="wrap row rev">
+  <div class="txt"><div class="eyebrow">Ideas</div><h2>Learn it by idea, not by folder.</h2><p>CodeArch finds the ideas a program is built from, shows where each starts and how it flows, and gives you a reading order.</p></div>
+  <div class="shot"><img src="img/ideas.png" alt="Ideas and flows" onerror="this.remove()"><span>img/ideas.png</span></div>
+</div></section>
+
+<section class="f"><div class="wrap row">
+  <div class="txt"><div class="eyebrow">Code</div><h2>Ask the code, in place.</h2><p>Hover a call to learn why it is made here. A short brief sits above each file, with the functions to read first.</p></div>
+  <div class="shot"><img src="img/code.png" alt="Code view" onerror="this.remove()"><span>img/code.png</span></div>
+</div></section>
+
+<section class="f"><div class="wrap row rev">
+  <div class="txt"><div class="eyebrow">Contribute</div><h2>From reading to a first change.</h2><p>Start here pages, open issues, and a check of your change against what it touches.</p></div>
+  <div class="shot"><img src="img/contribute.png" alt="Contribute space" onerror="this.remove()"><span>img/contribute.png</span></div>
+</div></section>
+
+<section class="f"><div class="wrap priv">
+  <div class="eyebrow">Privacy</div>
+  <h2>Your code stays yours.</h2>
+  <p>Analysis happens on your computer. A local model through Ollama explains the code. Nothing leaves your machine unless you add a cloud key, and then only what you ask about.</p>
+  <div class="pts"><span>Local first</span><span>No account</span><span>Plain JSON notes in .codearch/</span><span>Keys never in your repo</span></div>
+</div></section>
+
+<footer><span>CodeArch</span><span><a href="https://github.com/srthk4370-IIITH/CodeArch">GitHub</a> &nbsp; <a href="https://www.npmjs.com/package/codearch">npm</a></span></footer>
+
+<script>
+const cmd=document.getElementById('cmd'),btn=document.getElementById('copy');
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));
+  cmd.textContent=b.dataset.c;btn.textContent='Copy';
+});
+btn.onclick=async()=>{try{await navigator.clipboard.writeText(cmd.textContent);btn.textContent='Copied'}catch{btn.textContent='Select and copy'}setTimeout(()=>btn.textContent='Copy',1800)};
+</script>
+</body>
+</html>

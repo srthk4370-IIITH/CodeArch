@@ -16,6 +16,7 @@ if (!process.execArgv.includes('--liftoff-only')) {
 process.on('disconnect', () => process.exit(0));
 
 require('../src/env').loadEnv(); // API keys and GitHub token from .env
+require('../src/settings').apply(); // then what was chosen in the app's Settings
 const repo = require('../src/repo');
 
 const args = process.argv.slice(2);
@@ -57,9 +58,8 @@ async function reuse() {
     const s = await (await fetch(base + '/api/status', { signal: AbortSignal.timeout(2000) })).json();
     if (!('phase' in s)) return false;
     await post('/api/setup/reload', {});
-    if (target) await post('/api/open', { target });
     console.log(`CodeArch is already running\n  ${base}`);
-    open(target ? base : base + '/?home=1');
+    open(target ? `${base}/?repo=${encodeURIComponent(target)}` : base + '/?home=1');
     return true;
   } catch { return false; }
 }
@@ -89,10 +89,10 @@ async function reuse() {
   if (root) repo.remember({ root, name: opened.name, url: opened.url || null });
   const { startServer } = require('../src/server');
   try {
-    const { url } = await startServer({ root, port });
+    const { url } = await startServer({ port, suggest: root || null }); // home opens first; the repository is offered there
     console.log(`CodeArch  ${root || 'home'}\n  ${url}`);
     if (!require('../src/providers').available()) console.log('  AI off: open Settings in the app to add a key');
-    open(url);
+    open(root ? `${url}/?repo=${encodeURIComponent(root)}` : url);
   } catch (e) {
     console.error(e.code === 'EADDRINUSE' ? `Port ${port} busy. Use --port.` : e);
     process.exit(1);

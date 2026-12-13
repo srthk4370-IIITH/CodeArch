@@ -1,6 +1,6 @@
 {
   "name": "codearch",
-  "version": "1.0.0",
+  "version": "0.1.0",
   "description": "See how any codebase fits together: a map of its parts, files and calls, the ideas it implements, and a local model that explains it. Runs on your machine.",
   "main": "src/analyze.js",
   "scripts": {
@@ -10,7 +10,8 @@
     "bench:models": "node scripts/bench-models.js",
     "test:ai": "node --liftoff-only scripts/test-ai.js",
     "check:kb": "node scripts/check-kb.js",
-    "pack:win": "node scripts/pack.js"
+    "pack:win": "node scripts/pack.js",
+    "prepublishOnly": "npm test"
   },
   "keywords": [
     "code",
@@ -20,7 +21,13 @@
     "onboarding",
     "open-source",
     "local-llm",
-    "ollama"
+    "ollama",
+    "cli",
+    "architecture-diagram",
+    "dependency-graph",
+    "code-explorer",
+    "tree-sitter",
+    "developer-tools"
   ],
   "author": "",
   "license": "MIT",
@@ -39,7 +46,7 @@
     "codearch": "bin/codearch.js"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=22"
   },
   "files": [
     "bin/",
@@ -48,6 +55,16 @@
     "onboarding/onboard.py",
     "onboarding/ui.html",
     ".env.example",
-    "README.md"
-  ]
+    "README.md",
+    "CHANGELOG.md"
+  ],
+  "preferGlobal": true,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/srthk4370-IIITH/CodeArch.git"
+  },
+  "homepage": "https://github.com/srthk4370-IIITH/CodeArch#readme",
+  "bugs": {
+    "url": "https://github.com/srthk4370-IIITH/CodeArch/issues"
+  }
 }

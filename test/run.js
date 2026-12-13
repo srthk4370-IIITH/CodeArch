@@ -1,9 +1,23 @@
 // Regression checks for the analyzer against test/fixture. Run: npm test
 const path = require('path');
 const assert = require('assert');
+const fs = require('fs');
+const os = require('os');
+// Each run gets its own home, so two runs at once (or a run beside the real app) share no files,
+// and no saved settings or real local model server leak into the checks.
+const RUN_HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'ca-run-'));
+process.env.USERPROFILE = process.env.HOME = RUN_HOME; // os.homedir(), read when src/repo.js loads
+process.env.CODEARCH_HOME = path.join(RUN_HOME, '.codearch');
+process.env.CODEARCH_LOCAL_URL = 'http://127.0.0.1:9'; // nothing listens there; tests that need a model start their own
 const { analyze } = require('../src/analyze');
 process.env.CODEARCH_OLLAMA_MANAGE = 'off';
 process.env.CODEARCH_EASE = 'off'; // tests never wait on how busy the machine is
+// A hung suite fails with its name instead of running forever.
+const SUITE_MS = Number(process.env.CODEARCH_TEST_TIMEOUT) || 90000, ALL_MS = Number(process.env.CODEARCH_TEST_TOTAL) || 600000;
+let current = 'analyze';
+// Exit on its own when nothing is left open; if a stray handle keeps the process up, leave 3s later.
+const finish = (code) => { process.exitCode = code; try { fs.rmSync(RUN_HOME, { recursive: true, force: true }); } catch {} setTimeout(() => process.exit(code), 3000).unref(); };
+setTimeout(() => { console.error(`FAIL watchdog: the run took over ${ALL_MS / 1000}s, stuck in ${current}`); finish(1); }, ALL_MS).unref();
 
 (async () => {
 const g = await analyze(path.join(__dirname, 'fixture'));
@@ -66,30 +80,25 @@ check('rank: multi word query matches across words', () => assert(rank.search(g,
 check('modules: every file belongs to a module', () => assert(g.modules.length && Object.values(F).every((f) => g.modules[f.module])));
 check('complexity: branches counted, strings and comments ignored', () => assert.strictEqual(complexity(['if (a && b) { x = "if or while"; } // for', 'while (c) {}']), 4));
 check('complexity: attached to functions', () => assert(fn('src/greet.ts', 'greet').complexity >= 1));
-require('./langs')(check)
-  .then(() => require('./behavior')(check))
-  .then(() => require('./algorithms')(check))
-  .then(() => require('./algorithms').noRepeat(check))
-  .then(() => require('./advanced')(check))
-  .then(() => require('./areas')(check))
-  .then(() => require('./ideas')(check))
-  .then(() => require('./shapes')(check))
-  .then(() => require('./cloud-prompts')(check))
-  .then(() => require('./local-links')(check))
-  .then(() => require('./kb')(check))
-  .then(() => require('./deps')(check))
-  .then(() => require('./meaning')(check))
-  .then(() => require('./rag')(check))
-  .then(() => require('./cache')(check))
-  .then(() => require('./triage')(check))
-  .then(() => require('./local')(check))
-  .then(() => require('./local').ollama(check))
-  .then(() => require('./local-cascade')(check))
-  .then(() => require('./ai')(check))
-  .then(() => require('./anthropic')(check))
-  .then(() => require('./ollama')(check))
-  .then(() => require('./store')(check))
-  .then(() => require('./server')(check))
-  .then(() => console.log(`${passed} passed${process.exitCode ? ', some failed' : ''}`))
-  .catch((e) => { console.error(e); process.exitCode = 1; });
-})();
+const suites = [
+  ['langs', () => require('./langs')(check)], ['behavior', () => require('./behavior')(check)], ['algorithms', () => require('./algorithms')(check)],
+  ['algorithms.noRepeat', () => require('./algorithms').noRepeat(check)], ['advanced', () => require('./advanced')(check)], ['areas', () => require('./areas')(check)],
+  ['ideas', () => require('./ideas')(check)], ['shapes', () => require('./shapes')(check)], ['cloud-prompts', () => require('./cloud-prompts')(check)],
+  ['local-links', () => require('./local-links')(check)], ['kb', () => require('./kb')(check)], ['deps', () => require('./deps')(check)],
+  ['meaning', () => require('./meaning')(check)], ['rag', () => require('./rag')(check)], ['cache', () => require('./cache')(check)],
+  ['triage', () => require('./triage')(check)], ['local', () => require('./local')(check)], ['local.ollama', () => require('./local').ollama(check)],
+  ['local-cascade', () => require('./local-cascade')(check)], ['ai', () => require('./ai')(check)], ['anthropic', () => require('./anthropic')(check)],
+  ['ollama', () => require('./ollama')(check)], ['store', () => require('./store')(check)], ['server', () => require('./server')(check)],
+  ['settings', () => require('./settings')(check)],
+];
+for (const [name, run] of suites) {
+  current = name;
+  let timer; const t0 = Date.now();
+  try {
+    await Promise.race([Promise.resolve().then(run), new Promise((_, no) => { timer = setTimeout(() => no(new Error(`suite ${name} took over ${SUITE_MS / 1000}s`)), SUITE_MS); })]);
+  } catch (e) { console.error(`FAIL ${name}\n  ${e.stack || e}`); process.exitCode = 1; if (/took over/.test(e.message)) break; }
+  finally { clearTimeout(timer); if (Date.now() - t0 > 5000) console.log(`  slow suite ${name}: ${((Date.now() - t0) / 1000).toFixed(1)}s`); }
+}
+console.log(`${passed} passed${process.exitCode ? ', some failed' : ''}`);
+finish(process.exitCode || 0); // open handles (a stray timer or socket) never keep the run alive
+})().catch((e) => { console.error(e); finish(1); });

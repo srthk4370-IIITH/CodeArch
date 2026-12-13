@@ -14,6 +14,16 @@
     ideas: 'Patterns and algorithms you will meet here.',
     help: 'A safe, small place to make your first change.',
   };
+  // What each chapter holds, shown at the right of its row: a rough reading time and what it covers.
+  const CHMETA = {
+    what: { min: 2, tags: ['Purpose', 'Stack'] },
+    parts: { min: 3, tags: ['Sections', 'Layers'] },
+    how: { min: 4, tags: ['Flow', 'Entry points'] },
+    run: { min: 1, tags: ['Install', 'Commands'] },
+    read: { min: 5, tags: ['Key functions', 'Order'] },
+    ideas: { min: 3, tags: ['Patterns', 'Algorithms'] },
+    help: { min: 2, tags: ['Issues', 'First change'] },
+  };
   const SPARK = '<svg class="ov-spark" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="ovSg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4fb3ff"/><stop offset="1" stop-color="#ff7a6b"/></linearGradient></defs><path fill="url(#ovSg)" d="M12 2l1.9 6.1L20 10l-6.1 1.9L12 18l-1.9-6.1L4 10l6.1-1.9z"/></svg>';
   const fmt = (n) => Number(n).toLocaleString();
 
@@ -31,6 +41,26 @@
     }).join('');
   }
 
+  // The hero's right side: what stands out in this repository, at a glance.
+  function facts(G) {
+    const isTest = (p) => /(^|\/)(tests?|__tests__)\//i.test(p) || /\.(test|spec)\./i.test(p);
+    const files = Object.values(G.files).filter((f) => !isTest(f.path));
+    const top = files.slice().sort((a, b) => (b.dependents || []).length - (a.dependents || []).length)[0];
+    const big = files.slice().sort((a, b) => (b.loc || 0) - (a.loc || 0))[0];
+    const entries = files.filter((f) => f.entry && !/test|spec/i.test(f.path)).length;
+    const langs = typeof languages === 'function' ? languages().slice(0, 4) : [];
+    const row = (k, v, sub) => `<div class="ov-fr"><dt>${k}</dt><dd>${v}${sub ? `<span>${sub}</span>` : ''}</dd></div>`;
+    return `<aside class="ov-facts ov-r" aria-label="At a glance"><div class="ov-fh">At a glance</div><dl>
+      ${top && (top.dependents || []).length ? row('Most relied on', `<span class="mono">${esc(base(top.path))}</span>`, `${(top.dependents || []).length} files use it`) : ''}
+      ${big ? row('Largest file', `<span class="mono">${esc(base(big.path))}</span>`, `${fmt(big.loc || 0)} lines`) : ''}
+      ${row('Entry points', String(entries), entries === 1 ? 'one place to start' : 'places the program starts')}
+    </dl>${langs.length ? `<div class="ov-fh">Languages</div><div class="ov-langs">${langs.map((l) => `<div class="ov-lg"><span>${esc(l.name)}</span><i><b style="width:${Math.max(3, Math.round(l.share * 100))}%"></b></i><em>${Math.round(l.share * 100)}%</em></div>`).join('')}</div>` : ''}</aside>`;
+  }
+  function chMeta(id, done, cur) {
+    const m = CHMETA[id]; if (!m) return '<span class="ov-cx"></span>';
+    return `<span class="ov-cx"><span class="ov-tags">${m.tags.map((t) => `<em>${t}</em>`).join('')}</span><span class="ov-min">${m.min} min</span><span class="ov-state ${done ? 'done' : cur ? 'next' : ''}">${done ? 'Done' : cur ? 'Up next' : 'To read'}</span></span>`;
+  }
+
   function build() {
     const root = $('#overview'), guide = root.querySelector('.guide'); if (!guide || !S.G) return;
     io?.disconnect(); if (scrollFn) root.removeEventListener('scroll', scrollFn);
@@ -46,11 +76,14 @@
     const wrap = document.createElement('div'); wrap.className = 'ovx';
     wrap.innerHTML = `<div class="ov-bar"><i></i></div>
       <section class="ov-hero">
+       <div class="ov-hl">
         <div class="ov-eyebrow ov-r">${lang ? esc(lang) + ' / ' : ''}Repository${ai ? SPARK : ''}</div>
         <h1 class="ov-title ov-r">${esc(G.root)}</h1>
         <p class="ov-lede ov-r">${esc(lede)}</p>
         <div class="ov-meta ov-r" id="ovAiSlot"></div>
         <div class="ov-cta ov-r"><button class="ov-pill pri" data-gstep="${esc((cur || list[0]).id)}">${ch.done ? 'Continue the guide' : 'Start the guide'}</button><button class="ov-pill alt" data-go-view="map">Open the map</button></div>
+       </div>
+       ${facts(G)}
         <div class="ov-dna ov-r" aria-label="Every file as one line">
           <div class="ov-read" id="ovRead">Every line is a file. Height is its size, brightness is how many others rely on it.</div>
           <div class="ov-dstrip">${dna(G)}</div>
@@ -61,7 +94,7 @@
         <div class="ov-stack ov-r">${mods.map((m) => `<i style="flex:${Math.max(1, m.files.length)}" title="${esc(m.name)}"></i>`).join('')}</div>
         <div class="ov-rows">${secRows.map((m) => `<button class="ov-row ov-r" data-ovmod="${m.id}"><span class="ov-rn">${esc(m.name)}</span><span class="ov-rb">${esc(firstSent(moduleBlurb(m)) || '')}</span><span class="ov-rm"><i style="width:${(100 * m.files.length / maxF).toFixed(0)}%"></i></span><span class="ov-rc">${m.files.length}</span></button>`).join('')}${mods.length > secRows.length ? `<div class="ov-more">and ${mods.length - secRows.length} smaller sections</div>` : ''}</div></section>
       <section class="ov-chaps"><div class="ov-h ov-r"><h2>The guide</h2><span id="ovNextSlot"></span></div>
-        <ol class="ov-list">${list.map((s, i) => `<li><button class="ov-ch ov-r ${dn.has(s.id) ? 'done' : ''} ${cur?.id === s.id ? 'cur' : ''}" data-gstep="${s.id}"><span class="ov-cn">${String(i + 1).padStart(2, '0')}</span><span class="ov-cm"><span class="ov-ct">${esc(s.title)}</span><span class="ov-cd">${esc(TEASE[s.id] || '')}</span></span><span class="ov-dot" aria-label="${dn.has(s.id) ? 'done' : 'not done'}"></span></button></li>`).join('')}</ol></section>`;
+        <ol class="ov-list">${list.map((s, i) => `<li><button class="ov-ch ov-r ${dn.has(s.id) ? 'done' : ''} ${cur?.id === s.id ? 'cur' : ''}" data-gstep="${s.id}"><span class="ov-cn">${String(i + 1).padStart(2, '0')}</span><span class="ov-cm"><span class="ov-ct">${esc(s.title)}</span><span class="ov-cd">${esc(TEASE[s.id] || '')}</span></span>${chMeta(s.id, dn.has(s.id), cur?.id === s.id)}<span class="ov-dot" aria-label="${dn.has(s.id) ? 'done' : 'not done'}"></span></button></li>`).join('')}</ol></section>`;
 
     const cta = guide.querySelector('#gCta'), nxt = guide.querySelector('.g-next');
     if (cta) wrap.querySelector('#ovAiSlot').appendChild(cta);

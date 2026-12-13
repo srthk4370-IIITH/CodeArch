@@ -136,7 +136,10 @@ function lkDraw(anim = true) {
   if (graphElements.last) graphElements.last.center = c; else graphElements.last = { center: c };
   lk.hov = null; hideTip();
 
-  const { inn, out } = lkRel(c);
+  let { inn, out } = lkRel(c);
+  const pk = lkPicked('links');
+  const allIn = inn.length, allOut = out.length;
+  if (pk.size) { inn = inn.filter((e) => pk.has(e.from)); out = out.filter((e) => pk.has(e.to)); }
   const rank = (list, end) => list.slice().sort((a, b) => lkWeight(b) - lkWeight(a) || (G.files[b[end]].impact || 0) - (G.files[a[end]].impact || 0) || a[end].localeCompare(b[end]));
   const mk = (list, kind, end) => {
     const all = rank(list, end), cut = all.length <= lkTop + 2 || lk.more.has(kind) ? all.length : lkTop;
@@ -195,7 +198,7 @@ function lkDraw(anim = true) {
   Object.assign(card.style, { left: lkRound(cardL) + 'px', top: lkRound(cy - cardH / 2) + 'px', width: lkRound(cardW) + 'px', height: cardH + 'px' });
   card.style.setProperty('--c', centreCol);
   const sum = sumOf(f) ? shortLine(sumOf(f), 130) : c;
-  card.innerHTML = `<div class="rv-k"><i class="rv-dot"></i>${esc(lkModName(f.module))}</div><div class="rv-t" title="${esc(c)}">${esc(base(c))}</div><div class="rv-s">${esc(sum)}</div><div class="rv-m"><span>Used by <b>${inn.length}</b></span><span>Uses <b>${out.length}</b></span><button class="rv-open" data-open="1" title="Read this file">Read it</button></div>${inn.length + out.length ? '' : '<div class="rv-none">No links to other files</div>'}`;
+  card.innerHTML = `<div class="rv-k"><i class="rv-dot"></i>${esc(lkModName(f.module))}</div><div class="rv-t" title="${esc(c)}">${esc(base(c))}</div><div class="rv-s">${esc(sum)}</div><div class="rv-m"><span>Used by <b>${inn.length}</b>${pk.size ? ` of ${allIn}` : ''}</span><span>Uses <b>${out.length}</b>${pk.size ? ` of ${allOut}` : ''}</span><button class="rv-open" data-open="1" title="Read this file">Read it</button></div>${inn.length + out.length ? '' : `<div class="rv-none">${pk.size ? 'None of the chosen files link here' : 'No links to other files'}</div>`}`;
   if (moved && lkMotion()) { card.classList.remove('rv-pulse'); void card.offsetWidth; card.classList.add('rv-pulse'); }
 
   // Trail of earlier centres, click to go back.
@@ -228,7 +231,7 @@ renderCrumbs = function () {
   lkRC0();
   const el = $('#mapCrumbs'); if (!el || !S.G || S.mode !== 'links') return;
   const c = graphElements.last?.center || lkCenter();
-  el.innerHTML = `<button class="cur">Links</button><span class="sep">›</span><button class="cur mono">${esc(base(c))}</button>`;
+  el.innerHTML = `${lkPickBtn('links')}<span class="sep">›</span><button class="cur mono">${esc(base(c))}</button>`;
 };
 
 // Picking another file moves the centre.
@@ -320,3 +323,91 @@ applyUpdates = function (list) {
   if ((list || []).some((u) => u.kind === 'link') && S.mode === 'links' && S.view === 'map' && lk.built) lk.pills.querySelectorAll('.unread').forEach((p) => { if (S.G.linkNotes?.[p.dataset.e]) p.classList.remove('unread'); });
   return r;
 };
+
+/* ---------- picker: choose which files (Links) or functions (Calls) the river shows ---------- */
+// Shared with callriver.js. Selection is kept per repo in localStorage; an empty selection means "everything".
+const lkPickKey = (kind) => `ca-pick:${kind}:${S.G.root}:${Object.keys(S.G.files).length}`;
+const lkPickCache = {};
+function lkPicked(kind) {
+  if (!S.G) return new Set();
+  const k = lkPickKey(kind);
+  if (!lkPickCache[k]) { try { lkPickCache[k] = new Set(JSON.parse(localStorage.getItem(k) || '[]')); } catch { lkPickCache[k] = new Set(); } }
+  return lkPickCache[k];
+}
+function lkPickSave(kind, set) {
+  const k = lkPickKey(kind); lkPickCache[k] = set;
+  try { set.size ? localStorage.setItem(k, JSON.stringify([...set])) : localStorage.removeItem(k); } catch {}
+}
+function lkPickBtn(kind) {
+  const n = lkPicked(kind).size, name = kind === 'links' ? 'Links' : 'Calls';
+  return `<button class="cur lk-pick" data-pick="${kind}" aria-haspopup="dialog" aria-expanded="false" title="Choose which ${kind === 'links' ? 'files' : 'functions'} to show">${name}${n ? `<span class="lk-badge">${n}</span>` : ''}<svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`;
+}
+// Every item the river can show: { id, label, sub, mod }.
+function lkPickItems(kind) {
+  const G = S.G;
+  if (kind === 'links') {
+    const seen = new Set(); for (const e of G.edges) { if (e.from !== e.to) { seen.add(e.from); seen.add(e.to); } }
+    return [...seen].filter((p) => G.files[p]).map((p) => ({ id: p, label: base(p), sub: p, mod: G.files[p].module }));
+  }
+  const seen = new Set(); for (const e of G.fnEdges) { if (e.from !== e.to) { seen.add(e.from); seen.add(e.to); } }
+  return [...seen].map((id) => ({ id, fn: fnById(id) })).filter((x) => x.fn).map(({ id, fn }) => { const p = id.slice(0, id.indexOf('#')); return { id, label: shortFn(fn.name) + '()', sub: base(p), mod: G.files[p]?.module }; });
+}
+let lkPop = null;
+function lkPickClose(focusBack = true) {
+  if (!lkPop) return;
+  const { el, btn, off } = lkPop; lkPop = null; off();
+  el.remove(); btn?.setAttribute('aria-expanded', 'false');
+  if (focusBack) $('#mapCrumbs .lk-pick')?.focus();
+}
+function lkPickOpen(kind, btn) {
+  if (lkPop) { lkPickClose(); return; }
+  const items = lkPickItems(kind).sort((a, b) => (a.mod ?? 1e9) - (b.mod ?? 1e9) || a.label.localeCompare(b.label));
+  const sel = new Set([...lkPicked(kind)].filter((id) => items.some((i) => i.id === id)));
+  const redraw = () => { lkPickSave(kind, sel); const h = kind === 'links' ? lkDraw : crDraw; renderCrumbs(); h(false); const nb = $('#mapCrumbs .lk-pick'); if (nb && lkPop) { lkPop.btn = nb; nb.setAttribute('aria-expanded', 'true'); } };
+  const el = document.createElement('div');
+  el.className = 'lk-pop'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', kind === 'links' ? 'Choose files' : 'Choose functions');
+  el.innerHTML = `<div class="lk-ph"><input class="lk-q" type="search" placeholder="Search ${kind === 'links' ? 'files' : 'functions'}" aria-label="Search" autocomplete="off" spellcheck="false"><div class="lk-pa"><button data-a="all">All</button><button data-a="clear">Clear</button></div></div><div class="lk-pc" aria-live="polite"></div><div class="lk-pl" role="listbox" aria-multiselectable="true" tabindex="-1"></div>`;
+  document.body.appendChild(el);
+  const r = btn.getBoundingClientRect();
+  el.style.left = Math.max(8, Math.min(r.left, innerWidth - 348)) + 'px'; el.style.top = r.bottom + 8 + 'px';
+  btn.setAttribute('aria-expanded', 'true');
+  const q = $('.lk-q', el), list = $('.lk-pl', el), cnt = $('.lk-pc', el);
+  let shown = [], cur = 0;
+  const MAX = 250;
+  const paint = () => {
+    const t = q.value.trim().toLowerCase();
+    const m = t ? items.filter((i) => (i.label + ' ' + i.sub).toLowerCase().includes(t)) : items;
+    shown = m.slice(0, MAX); cur = Math.min(cur, Math.max(0, shown.length - 1));
+    let h = '', last = Symbol();
+    shown.forEach((i, n) => {
+      if (i.mod !== last) { last = i.mod; const tot = m.filter((x) => x.mod === i.mod).length, on = m.filter((x) => x.mod === i.mod && sel.has(x.id)).length; h += `<div class="lk-pg"><i style="background:${i.mod != null ? modColor(i.mod) : 'var(--text3)'}"></i>${esc(i.mod != null ? lkModName(i.mod) : 'Other')}<span>${on ? on + ' / ' : ''}${tot}</span></div>`; }
+      h += `<div class="lk-po${sel.has(i.id) ? ' on' : ''}${n === cur ? ' cur' : ''}" role="option" aria-selected="${sel.has(i.id)}" data-n="${n}"><span class="lk-cb" aria-hidden="true"></span><span class="lk-pn">${esc(i.label)}</span><span class="lk-ps">${esc(i.sub)}</span></div>`;
+    });
+    if (!shown.length) h = '<div class="lk-pe">Nothing matches</div>';
+    list.innerHTML = h;
+    cnt.textContent = `${sel.size ? sel.size + ' chosen of ' : ''}${plural(items.length, kind === 'links' ? 'file' : 'function')}${sel.size ? '' : ' · showing all'}${m.length > MAX ? ` · first ${MAX} listed, search to narrow` : ''}`;
+    list.querySelector('.cur')?.scrollIntoView({ block: 'nearest' });
+  };
+  const toggle = (i) => { sel.has(i.id) ? sel.delete(i.id) : sel.add(i.id); paint(); redraw(); };
+  list.addEventListener('click', (ev) => { const o = ev.target.closest('.lk-po'); if (o) { cur = +o.dataset.n; toggle(shown[cur]); q.focus(); } });
+  el.addEventListener('click', (ev) => {
+    const a = ev.target.closest('[data-a]')?.dataset.a; if (!a) return;
+    if (a === 'all') items.forEach((i) => sel.add(i.id)); else sel.clear();
+    paint(); redraw();
+  });
+  q.addEventListener('input', () => { cur = 0; paint(); });
+  el.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); lkPickClose(); }
+    else if (ev.key === 'ArrowDown') { ev.preventDefault(); cur = Math.min(shown.length - 1, cur + 1); paint(); }
+    else if (ev.key === 'ArrowUp') { ev.preventDefault(); cur = Math.max(0, cur - 1); paint(); }
+    else if (ev.key === 'Enter' && shown[cur]) { ev.preventDefault(); toggle(shown[cur]); }
+    else if (ev.key === 'Tab') { ev.preventDefault(); const b = [...el.querySelectorAll('input,button')]; const i = b.indexOf(document.activeElement); b[(i + (ev.shiftKey ? -1 : 1) + b.length) % b.length].focus(); }
+  });
+  const away = (ev) => { if (!el.contains(ev.target) && !ev.target.closest?.('[data-pick]')) lkPickClose(false); };
+  setTimeout(() => document.addEventListener('pointerdown', away, true));
+  lkPop = { el, btn, off: () => document.removeEventListener('pointerdown', away, true) };
+  paint(); q.focus();
+}
+$('#mapCrumbs')?.addEventListener('click', (ev) => { const b = ev.target.closest('[data-pick]'); if (b) { ev.stopPropagation(); lkPickOpen(b.dataset.pick, b); } }, true);
+// Leaving the river closes the picker.
+const lkGoClose0 = go; go = function (v) { lkPickClose(false); return lkGoClose0(v); };
