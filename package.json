@@ -1,5 +1,5 @@
 {
-  "name": "codearch",
+  "name": "getcodearch",
   "version": "0.1.0",
   "description": "See how any codebase fits together: a map of its parts, files and calls, the ideas it implements, and a local model that explains it. Runs on your machine.",
   "main": "src/analyze.js",

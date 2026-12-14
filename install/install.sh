@@ -1,10 +1,10 @@
 #!/usr/bin/env sh
 # CodeArch installer for macOS and Linux.
-# Checks Node.js, installs the "codearch" npm package globally, checks PATH,
+# Checks Node.js, installs the "getcodearch" npm package globally, checks PATH,
 # and suggests local models. Safe to run again. Asks before installing anything.
 # Usage: sh install.sh      (or: curl -fsSL <URL>/install.sh | sh)
 
-PKG="codearch"
+PKG="getcodearch"
 NEED=22
 
 say()  { printf '%s\n' "$*"; }

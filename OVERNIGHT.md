@@ -97,7 +97,7 @@ Everything is committed and pushed to `main` (latest: `998c723`). 593 automated 
    npm publish
    ```
    `prepublishOnly` runs the full test suite first. The package has 114 files and is 730 KB packed. It includes `.env.example` and no secrets.
-   Users then run `npx codearch` or `npm i -g codearch`.
+   Users then run `npx getcodearch` or `npm i -g getcodearch`.
 
 2. **Screenshots:** done (2026-12-14). Taken from CodeArch reading itself, dark, 1920x1080, local model only, and saved in `site/img/`. README links them with absolute URLs, so they also show on npm.
 

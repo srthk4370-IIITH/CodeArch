@@ -92,7 +92,7 @@
     <section id="quick-start" data-title="Quick start">
       <h2>Quick start</h2>
       <p>You need <strong>Node.js 22 or newer</strong>. Check with <code>node -v</code>.</p>
-      <div class="code"><pre><code>npx codearch .</code></pre></div>
+      <div class="code"><pre><code>npx getcodearch .</code></pre></div>
       <p>That runs CodeArch on the current folder without installing it. Your browser opens the app at <code>http://127.0.0.1:4317</code>. Start with <strong>Understand</strong>, then look at <strong>Map</strong>.</p>
       <p>Other things you can open:</p>
       <div class="code"><pre><code>codearch                      <span class="c"># home screen: recent repositories, open by link or path</span>
@@ -110,13 +110,13 @@ codearch &lt;path&gt; --json graph.json   <span class="c"># export the graph, no
       <p>Pick one. All of them give you the same <code>codearch</code> command.</p>
 
       <h3 id="install-npx">npx (no install)</h3>
-      <div class="code"><pre><code>npx codearch .</code></pre></div>
+      <div class="code"><pre><code>npx getcodearch .</code></pre></div>
       <p>npm downloads the package into its cache and runs it. Good for a first look.</p>
 
       <h3 id="install-global">Global install with npm</h3>
-      <div class="code"><pre><code>npm install -g codearch</code></pre></div>
+      <div class="code"><pre><code>npm install -g getcodearch</code></pre></div>
       <p>Then run <code>codearch</code> from any terminal. To update, run the same command again. To remove it:</p>
-      <div class="code"><pre><code>npm uninstall -g codearch</code></pre></div>
+      <div class="code"><pre><code>npm uninstall -g getcodearch</code></pre></div>
 
       <h3 id="install-scripts">Install scripts</h3>
       <p>The install scripts check Node.js and your PATH, install the npm package, and suggest local models. They ask before installing anything and are safe to run again.</p>
@@ -451,7 +451,7 @@ codearch doctor</code></pre></div>
       <h3 id="ts-github">A GitHub repository will not open</h3>
       <p>Opening by link needs git on your PATH. For private repositories set <code>GITHUB_TOKEN</code>.</p>
       <h3 id="ts-uninstall">Uninstall</h3>
-      <div class="code"><pre><code>npm uninstall -g codearch</code></pre></div>
+      <div class="code"><pre><code>npm uninstall -g getcodearch</code></pre></div>
       <p>Optionally delete <code>~/.codearch/</code> (settings, caches, engine and models) and any <code>.codearch/</code> folders in repositories you opened.</p>
     </section>
 
@@ -499,7 +499,7 @@ node scripts/pack.js        <span class="c"># standalone archive for this platfo
 
 <footer class="foot">
   <div class="wrap">
-    <div class="fine"><span>CodeArch. MIT licence.</span><span><a href="./">Home</a> &middot; <a href="https://github.com/srthk4370-IIITH/CodeArch" rel="noopener">GitHub</a> &middot; <a href="https://www.npmjs.com/package/codearch" rel="noopener">npm</a></span></div>
+    <div class="fine"><span>CodeArch. MIT licence.</span><span><a href="./">Home</a> &middot; <a href="https://github.com/srthk4370-IIITH/CodeArch" rel="noopener">GitHub</a> &middot; <a href="https://www.npmjs.com/package/getcodearch" rel="noopener">npm</a></span></div>
   </div>
 </footer>
 </body>

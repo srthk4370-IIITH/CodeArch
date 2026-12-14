@@ -1,10 +1,10 @@
 # CodeArch installer for Windows (PowerShell 5.1 or newer).
-# Checks Node.js, installs the "codearch" npm package globally, checks PATH,
+# Checks Node.js, installs the "getcodearch" npm package globally, checks PATH,
 # and suggests local models. Safe to run again. Asks before installing anything. No admin needed.
 # Usage: .\install.ps1      (or: irm <URL>/install.ps1 | iex)
 
 $ErrorActionPreference = 'Stop'
-$Pkg = 'codearch'
+$Pkg = 'getcodearch'
 $Need = 22
 
 function Ask($q) { $a = Read-Host "$q [y/N]"; return ($a -match '^(y|yes)$') }

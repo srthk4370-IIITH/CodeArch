@@ -14,13 +14,13 @@ You need Node.js 22 or newer.
 Try it without installing:
 
 ```
-npx codearch .
+npx getcodearch .
 ```
 
 Install for good:
 
 ```
-npm install -g codearch
+npm install -g getcodearch
 ```
 
 Or use the install script, which also checks Node.js and your PATH. Both ask before installing anything. The URLs below are placeholders until the scripts are hosted.
@@ -76,7 +76,7 @@ The interface asks Google Fonts for its typeface. Offline, it falls back to syst
 ## Uninstall
 
 ```
-npm uninstall -g codearch
+npm uninstall -g getcodearch
 ```
 
 Optionally delete `~/.codearch/` (settings and caches) and any `.codearch/` folders in repositories you opened.
