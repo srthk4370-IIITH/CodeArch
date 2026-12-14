@@ -59,8 +59,10 @@
       if (!running) cur = window.scrollY;
       target = clamp(y, 0, max()); run();
     };
-    if (CA.reduced()) return;
-    root.classList.add('js-smooth');
+    // The wheel itself stays native: the page reacts the same frame the browser scrolls. Only jumps (rail,
+    // anchors) are eased, with the browser's own smooth scroll.
+    CA.scrollTo = function (y) { window.scrollTo({ top: clamp(y, 0, max()), behavior: CA.reduced() ? 'auto' : 'smooth' }); };
+    return;
     window.addEventListener('wheel', function (e) {
       if (e.ctrlKey || e.defaultPrevented) return;
       for (var el = e.target; el && el !== document.body && el.nodeType === 1; el = el.parentElement) {
@@ -121,7 +123,8 @@
       else if (mode === 'pick') { tw = th = 46; }
       var k = snap ? 0.28 : 0.2;
       rx += (tx - rx) * k; ry += (ty - ry) * k; w += (tw - w) * 0.25; h += (th - h) * 0.25;
-      ring.style.width = w.toFixed(1) + 'px'; ring.style.height = h.toFixed(1) + 'px'; ring.style.borderRadius = br;
+      var ws = w.toFixed(0) + 'px', hs = h.toFixed(0) + 'px'; // whole pixels, and only when changed: a size write is a layout
+      if (ring._w !== ws || ring._h !== hs || ring._b !== br) { ring._w = ws; ring._h = hs; ring._b = br; ring.style.width = ws; ring.style.height = hs; ring.style.borderRadius = br; }
       ring.style.transform = 'translate3d(' + rx.toFixed(1) + 'px,' + ry.toFixed(1) + 'px,0) translate(-50%,-50%)';
       requestAnimationFrame(loop);
     })();

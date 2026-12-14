@@ -453,7 +453,8 @@ $('#subnav').addEventListener('click', (e) => {
 $('#spaces').addEventListener('click', (e) => { const b = e.target.closest('[data-space]'); if (b) go(b.dataset.space); });
 // Details sit beside the map and the code. Reading pages keep the full width until something is picked.
 function syncPanel() {
-  const open = S.panelFor?.[S.view] ?? ['map', 'code'].includes(S.view);
+  // on a phone the details are a sheet over the view: closed until something is picked
+  const open = S.panelFor?.[S.view] ?? (['map', 'code'].includes(S.view) && !matchMedia('(max-width: 760px)').matches);
   $('#app').classList.toggle('no-insp', !open);
   $('#panelBtn').classList.toggle('on', open);
   $('#panelBtn').classList.toggle('hidden', !['map', 'code'].includes(S.view));
@@ -2856,3 +2857,6 @@ async function applyHash() {
 
 // Started once every script has loaded: the files after this one add to and replace parts of it, and boot must see them all.
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => boot()); else boot();
+
+// The header wraps to two rows on narrow screens: the app area below takes what is left.
+if ('ResizeObserver' in window && $('#top')) new ResizeObserver(([e]) => document.documentElement.style.setProperty('--top-h', Math.ceil(e.target.getBoundingClientRect().height) + 'px')).observe($('#top'));

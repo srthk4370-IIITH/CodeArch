@@ -1500,3 +1500,26 @@ body.boot-in > :not(#loading):not(script) { animation: btUi .7s var(--lp-ease) b
 .rc-gone .link-btn { font-size: 12px; color: var(--text3); }
 .recent.missing { opacity: .6; cursor: default; }
 .recent.missing .r-x { opacity: 1; }
+
+/* ---------- narrow screens (after the base layout above, so these win) ---------- */
+@media (max-width: 1100px) {
+  #app { grid-template-columns: minmax(0, 1fr) 330px; }
+}
+@media (max-width: 760px) {
+  /* two rows of header: brand and tools, then the views as a scrolling strip */
+  #top { height: auto; flex-wrap: wrap; row-gap: 8px; padding: 10px 10px 8px; }
+  #spaces { order: 3; flex: 1 0 100%; position: static; transform: none; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  #spaces::-webkit-scrollbar { display: none; }
+  #spaces button { flex: none; }
+  .brand { max-width: 46vw; }
+  .tools { gap: 2px; }
+  #modelsLabel, #exportBtn { display: none; }
+  .models-pill { padding: 0 10px; }
+  #app { height: calc(100% - var(--top-h, 104px)); }
+  #app, #app.no-insp { grid-template-columns: minmax(0, 1fr); }
+  #map.view, #code.view, #lessons.view, #app.no-insp #map.view, #app.no-insp #code.view { inset: 0 6px 6px 6px; }
+  /* details: a bottom sheet over the map or code, toggled with the panel button */
+  #panelBtn { display: grid; }
+  #inspector { position: fixed; left: 6px; right: 6px; bottom: 6px; height: min(62vh, 560px); margin: 0; z-index: 30; box-shadow: 0 -20px 60px rgba(0, 0, 0, .55); }
+  #app.no-insp #inspector { display: none; }
+}

@@ -56,7 +56,7 @@ main { position: relative; z-index: 2; }
 /* ---------- chapters ---------- */
 .ch { position: relative; }
 .pin { position: sticky; top: 0; height: 100vh; height: 100svh; display: flex; flex-direction: column; justify-content: center; padding: 96px max(56px, 6vw) 64px; overflow: hidden; }
-.pin > * { opacity: var(--o, 1); transform: translate3d(0, var(--y, 0px), 0); will-change: opacity, transform; }
+.pin > * { will-change: opacity, transform; }
 .txt { max-width: 560px; display: grid; gap: 22px; justify-items: start; }
 .txt.center { max-width: 880px; margin-inline: auto; text-align: center; justify-items: center; }
 .txt.center .lede { margin-inline: auto; }
@@ -93,7 +93,7 @@ main { position: relative; z-index: 2; }
 .link-arrow { font-size: 15px; color: var(--fg-2); display: inline-flex; gap: 8px; align-items: center; padding: 10px 4px; transition: color .2s, gap .3s var(--ease); }
 .link-arrow:hover { color: #fff; gap: 12px; }
 .hero-note { margin: 18px 0 0; font-size: 11.5px; letter-spacing: .04em; color: var(--fg-3); }
-.cue { position: absolute; left: 50%; bottom: 22px; translate: -50% 0; display: grid; justify-items: center; gap: 10px; font-size: 10px; letter-spacing: .3em; text-transform: uppercase; color: var(--fg-3); opacity: calc(1 - var(--s, 0) * 4); }
+.cue { position: absolute; left: 50%; bottom: 22px; translate: -50% 0; display: grid; justify-items: center; gap: 10px; font-size: 10px; letter-spacing: .3em; text-transform: uppercase; color: var(--fg-3); }
 .cue i { width: 1px; height: 34px; background: linear-gradient(180deg, rgba(255, 255, 255, .6), rgba(255, 255, 255, 0)); animation: cue 2.4s var(--ease-io) infinite; transform-origin: top; }
 @keyframes cue { 0% { transform: scaleY(0); } 50% { transform: scaleY(1); transform-origin: top; } 51% { transform-origin: bottom; } 100% { transform: scaleY(0); transform-origin: bottom; } }
 
@@ -246,3 +246,11 @@ main { position: relative; z-index: 2; }
   .vshot.on { opacity: 1; }
   .cue i { animation: none; }
 }
+
+/* views: a composited fade and scale between screenshots instead of a clip-path wipe (that repainted the image
+   every frame); the pill is solid tinted glass, no live blur */
+.pill { -webkit-backdrop-filter: none; backdrop-filter: none; background: linear-gradient(180deg, rgba(40, 42, 47, .9), rgba(20, 21, 24, .88)); }
+.vshot, .vshot.on, .vshot.was { clip-path: none; }
+.vshot { opacity: 0; transform: scale(1.035); transition: opacity .7s var(--ease), transform 1s var(--ease); will-change: opacity, transform; }
+.vshot.on { opacity: 1; transform: none; }
+.vshot.was { opacity: 0; transition: opacity .7s var(--ease); }

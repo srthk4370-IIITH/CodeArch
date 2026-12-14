@@ -693,3 +693,26 @@ Done:
 - `index.html`, `site.css`, `home.css` rewritten; `docs.html` keeps all content with a glass nav, glass contents rail, chrome headline, refined code blocks; `404.html` has a small WebGL drop (`nf.js`) with a CSS fallback.
 - Checked in headless Chrome (Intel UHD, ANGLE D3D11) at 1440x900 and 390x844, CSP from `_headers` served: no console errors. Frame times at full render scale: desktop scroll avg 11.4 ms, p95 20.9 ms, hero idle 7.7 / 13.8 ms; mobile scroll 7.5 / 13.8 ms.
 Next: look at it on a real phone and a high DPR laptop; deploy with `npm run site:deploy` when approved.
+
+## 2026-12-14 Website polish: scroll, hero drop, footer city; responsive app
+Plan: make scrolling smooth, clean up the hero drop, move the city out from under the text into the footer with file names on hover, and make both the site and the app work on phones and tablets.
+Done:
+- Scroll: native wheel (no hijack; rail and anchor jumps use the browser's smooth scroll). Pin text moves with direct opacity and transform writes, only when changed (no inherited custom properties); scroll position read once per frame; reveals on an IntersectionObserver; views panel rect cached in `measure()`.
+- Paint cost: live backdrop blur on glass and the full screen SVG grain layer removed (tinted glass instead); the cursor no longer uses `mix-blend-mode` and writes its size only on change; view screenshots swap with a fade and scale instead of a clip-path wipe; the field shader runs inside a scissor box around the drops; adaptive render scale floors at 70 percent and resizes at most every 2 s; spread chapters render at 62 to 80 percent scale.
+- Measured in headless Chrome with real wheel events, 1440x900: median frame 7 to 21 ms per chapter (was 14 to 69), p95 14 to 42 ms (was 55 to 146).
+- Hero drop: softer studio light (broad soft boxes, no hard horizon line or bright strips), finer and fainter code inside, slightly smaller and higher.
+- How it works and Privacy: a small calm drop beside the text (top right on wide screens, lower area on portrait) instead of the city under the cards.
+- Footer city (`Website/assets/js/city.js`): 2D canvas skyline, one chrome tower per CodeArch file, height from lines, grouped by section, lit windows, glass floor reflection. Hover, tap or arrow keys show the file path, section, lines, role and summary. Draws only while visible. The main WebGL drop fades out as the footer comes in.
+- App (`web/`): the base `#app` grid came after the narrow screen media queries, so phones got a 6 px main column and empty Map and Code views. New narrow rules at the end of `style.css`: one column under 760 px, header wraps with the views as a scrolling strip, details panel becomes a bottom sheet (closed until something is picked, toggled with the panel button), header height tracked in `--top-h`; 330 px panel under 1100 px; map toolbar wraps and the ask bar sits above the key (`mapx.css`).
+- Checked at 1440x900, 820x1180 and 390x844: no page level horizontal overflow, no console errors.
+Next: try it on a real phone; regenerate `Website/data/codearch-map.json` after big code changes.
+
+## 2026-12-14 Footer city in WebGL; several CodeArch processes share one model server
+Plan: put the liquid chrome city in the footer (not in How it works), with hover; make two CodeArch processes on one machine share model servers instead of doubling memory, and stop one from killing the other's servers.
+Done:
+- Website: the install drop pours into a chrome city standing on a new footer stage ("08 The city"): one tower per file, lit windows, glass floor; hover shows the file tip (path, role, summary, lines). The 2D `city.js` is gone. The scroll spring's chapter index is snapped so the last chapter is reached. Deployed to getcodearch.pages.dev.
+- `src/share.js`: records in `~/.codearch/shared/` naming the owning process; read only while the owner lives and never by the owner itself.
+- `src/engine.js`: `start()` reuses another live CodeArch's engine front (checked with `/health`), else starts its own and records it. Model server PIDs are kept per process (`running-<pid>.json`); the stale sweep kills only servers whose owner process is gone (before, a second CodeArch killed the first one's model servers).
+- `src/ollama.js`: a private lean `ollama serve` is recorded and reused by other CodeArch processes; an Ollama started by another CodeArch counts as already running (no second private one). If the owner quits, the next check starts a new one.
+- Tests: `test/share.js`; the engine idle test uses an 8 s idle time so a busy machine does not trip it. 627 passed.
+Next: publish to npm.

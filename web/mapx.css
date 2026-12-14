@@ -68,3 +68,14 @@
 @keyframes mx-rise { from { opacity: 0; transform: translateY(6px); } }
 @keyframes mx-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .mx-card, .mx-body.in *, .mx-hits button { animation: none !important; } }
+
+/* narrow map: the toolbar wraps, and the ask bar sits above the key instead of on top of it */
+@media (max-width: 1100px) {
+  .map-top { flex-wrap: wrap; }
+  .map-top .grow { display: none; }
+  .map-find { flex: 1; min-width: 0; }
+  .map-find input { width: 100%; }
+  #graphMode { flex-wrap: wrap; max-width: 100%; }
+  #mxAsk { width: auto; min-width: 0; left: 14px; right: 62px; bottom: 64px; transform: none; }
+  #map.mx-touring #mxAsk, #map:has(#flow:not(.hidden)) #mxAsk { transform: translateY(10px); }
+}

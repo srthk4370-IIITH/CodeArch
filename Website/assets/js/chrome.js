@@ -18,13 +18,12 @@
     '  r = vec3(r.x, ct*r.y - st*r.z, st*r.y + ct*r.z);',
     '  float y = r.y;',
     '  vec3 col = vec3(.012,.013,.015);',
-    '  col += vec3(.62,.64,.68) * exp(-max(y, 0.) * 5.5) * step(0., y);',
-    '  col += vec3(1.25,1.25,1.22) * exp(-abs(y - .015) * 60.);',
+    '  col += vec3(.40,.42,.46) * exp(-max(y, 0.) * 2.2) * smoothstep(-.08, .05, y);',
+    '  col += vec3(.5,.5,.5) * exp(-abs(y - .015) * 14.);',
     '  col += vec3(.10,.085,.07) * smoothstep(-.15, -1., y);',
-    '  col += vec3(2.2,2.2,2.15) * band(y, .45, .72, .025) * band(r.x, -.55, .42, .05);',
-    '  col += vec3(1.2,1.2,1.22) * band(y, .82, .9, .015) * band(r.x, -.25, .7, .05);',
-    '  col += vec3(1.5,1.32,1.1) * band(r.x, -1., -.9, .025) * band(y, -.3, .62, .06);',
-    '  col += vec3(1.05,1.2,1.5) * band(r.x, .9, 1., .025) * band(y, -.2, .5, .06);',
+    '  col += vec3(1.35,1.34,1.30) * band(y, .42, .86, .16) * band(r.x, -.62, .5, .22);',
+    '  col += vec3(.95,.82,.62) * band(r.x, -1.1, -.62, .2) * band(y, -.35, .6, .25);',
+    '  col += vec3(.55,.70,.95) * band(r.x, .62, 1.1, .2) * band(y, -.3, .5, .25);',
     '  return col;',
     '}',
     'vec3 shade(vec3 n, float lite){',
@@ -100,10 +99,10 @@
     '  nOut = n;',
     '  vec3 c = shade(n, uLite);',
     '  if (uCodeAmt > .01) {',
-    '    vec2 cu = (p - uCodeC) * vec2(.42, .42) / max(uCodeS, .05) + n.xy * .2 + vec2(.1, uTime * .02);',
+    '    vec2 cu = (p - uCodeC) * vec2(1.1, 1.1) / max(uCodeS, .05) + n.xy * .12 + vec2(.1, uTime * .015);',
     '    vec3 t = texture(uCode, cu).rgb;',
     '    float m = smoothstep(.35, .9, n.z) * uCodeAmt;',
-    '    c = c * (1. - .3 * m) + t * m * .7;',
+    '    c = c * (1. - .18 * m) + t * m * .38;',
     '  }',
     '  return vec4(c, a);',
     '}',
@@ -265,7 +264,7 @@
     var st = {
       n: 0, threads: null, threadCount: 0,
       u: { ptr: [0, 0], rip: 0, lights: 0, city: 0, ground: -0.6, envRot: 0, envTilt: 0, codeAmt: 1, codeC: [0, 0], codeS: .34, fade: 1, time: 0 },
-      dprCap: opt.dprCap || 1.75, scale: lite ? 0.7 : 1, minScale: 0.45, maxScale: 1,
+      dprCap: opt.dprCap || 1.25, scale: lite ? 0.7 : 1, minScale: 0.7, maxScale: 1, resizedAt: 0,
       W: 1, H: 1, cssW: 1, cssH: 1, aspect: 1, running: false, raf: 0, last: 0,
       ema: 16.7, slow: 0, fast: 0, frames: [], onFrame: opt.onFrame || null
     };
@@ -335,7 +334,13 @@
       if (field.u.uCodeC) gl.uniform2f(field.u.uCodeC, st.u.codeC[0], st.u.codeC[1]);
       if (field.u.uCodeS) gl.uniform1f(field.u.uCodeS, st.u.codeS);
       gl.bindVertexArray(vaoQ);
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      // only the pixels the drops can reach (their box plus the halo): most of the screen skips the shader
+      if (box[2] > box[0] && st.u.city < .001) {
+        var m = .06, sx0 = Math.floor(((box[0] - m) / st.aspect + 1) / 2 * st.W), sx1 = Math.ceil(((box[2] + m) / st.aspect + 1) / 2 * st.W);
+        var sy0 = Math.floor((box[1] - m + 1) / 2 * st.H), sy1 = Math.ceil((box[3] + m + 1) / 2 * st.H);
+        sx0 = Math.max(0, sx0); sy0 = Math.max(0, sy0); sx1 = Math.min(st.W, sx1); sy1 = Math.min(st.H, sy1);
+        if (sx1 > sx0 && sy1 > sy0) { gl.enable(gl.SCISSOR_TEST); gl.scissor(sx0, sy0, sx1 - sx0, sy1 - sy0); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.disable(gl.SCISSOR_TEST); }
+      } else gl.drawArrays(gl.TRIANGLES, 0, 3);
       gl.bindVertexArray(null);
     }
 
@@ -349,8 +354,9 @@
       st.ema += (dt - st.ema) * 0.08;
       if (st.frames.length < 2000) st.frames.push(dt);
       if (st.lock) { st.slow = st.fast = 0; } else if (st.ema > 23) { st.slow++; st.fast = 0; } else if (st.ema < 17.5) { st.fast++; st.slow = 0; } else { st.slow = 0; st.fast = 0; }
-      if (st.slow > 50 && st.scale > st.minScale) { st.scale = Math.max(st.minScale, st.scale * 0.85); st.slow = 0; st.ema = 16.7; resize(); }
-      if (st.fast > 150 && st.scale < st.maxScale) { st.scale = Math.min(st.maxScale, st.scale * 1.1); st.fast = 0; resize(); }
+      var canResize = now - st.resizedAt > 2000;
+      if (canResize && st.slow > 12 && st.scale > st.minScale) { st.scale = Math.max(st.minScale, st.scale * 0.85); st.slow = 0; st.ema = 16.7; st.resizedAt = now; resize(); }
+      if (canResize && st.fast > 150 && st.scale < st.maxScale) { st.scale = Math.min(st.maxScale, st.scale * 1.1); st.fast = 0; st.resizedAt = now; resize(); }
       if (st.onFrame) st.onFrame(dt / 1000, st.u.time);
       draw();
       st.raf = requestAnimationFrame(tick);

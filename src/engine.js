@@ -253,12 +253,24 @@ function kill(k) {
 }
 // Model servers left behind by a CodeArch that did not get to stop them (killed, crashed): their process ids are
 // kept in engine/running.json and ended on the next start, only while that id still belongs to a llama-server.
-const pidFile = () => path.join(engineDir(), 'running.json');
+const pidFile = (pid = process.pid) => path.join(engineDir(), `running-${pid}.json`);
 function recordPids() { try { fs.mkdirSync(engineDir(), { recursive: true }); fs.writeFileSync(pidFile(), JSON.stringify([...kids.values()].filter((k) => !k.exited && k.child?.pid).map((k) => k.child.pid))); } catch {} }
 let swept = false;
+// Model servers left by a CodeArch that crashed. Another CodeArch that is still running keeps its own.
 function sweepStale() {
   if (swept) return; swept = true;
-  let pids = []; try { pids = JSON.parse(fs.readFileSync(pidFile(), 'utf8')); } catch { return; }
+  let names = []; try { names = fs.readdirSync(engineDir()); } catch { return; }
+  const share = require('./share');
+  try { fs.rmSync(path.join(engineDir(), 'running.json'), { force: true }); } catch {} // older single file format
+  for (const name of names) {
+    const m = /^running-(\d+)\.json$/.exec(name);
+    if (!m || +m[1] === process.pid || share.alive(+m[1])) continue;
+    let pids = []; try { pids = JSON.parse(fs.readFileSync(path.join(engineDir(), name), 'utf8')); } catch {}
+    killPids(pids);
+    try { fs.rmSync(path.join(engineDir(), name), { force: true }); } catch {}
+  }
+}
+function killPids(pids) {
   for (const pid of [].concat(pids).filter((p) => Number.isInteger(p) && p > 0 && p !== process.pid)) {
     try {
       if (process.platform === 'win32') {
@@ -270,7 +282,6 @@ function sweepStale() {
       }
     } catch {}
   }
-  try { fs.rmSync(pidFile(), { force: true }); } catch {}
 }
 function stopModel(id) { const k = kids.get(id); if (k) { kill(k); kids.delete(id); return true; } return false; }
 function stopAll() { for (const k of [...kids.values()]) kill(k); kids.clear(); }
@@ -334,15 +345,21 @@ async function fitEmbed(k, t) {
 async function start() {
   if (front) return front.url;
   if (!usable()) throw new Error('the built-in engine is not installed');
+  // another CodeArch on this machine already runs the engine: use it, so each model loads once
+  const other = !impl.bin() && require('./share').read('engine');
+  if (other?.url) {
+    try { const r = await impl.fetch(other.url + '/health', { signal: AbortSignal.timeout(1500) }); if (r.ok && (await r.json()).engine === 'llama.cpp') return other.url; } catch {}
+  }
   const port = await freePort(11460);
   const srv = http.createServer((req, res) => handle(req, res, port).catch((e) => { try { send(res, 500, { error: e.message }); } catch {} }));
   await new Promise((ok, fail) => { srv.once('error', fail); srv.listen(port, '127.0.0.1', ok); });
   srv.unref?.();
   front = { srv, port, url: `http://127.0.0.1:${port}` };
+  if (!impl.bin()) require('./share').write('engine', { url: front.url });
   return front.url;
 }
-function stop() { stopAll(); if (front) { try { front.srv.close(); } catch {} given.delete(front.port); front = null; } }
-process.on('exit', stopAll); // never leave a model server behind
+function stop() { stopAll(); if (front) { try { front.srv.close(); } catch {} given.delete(front.port); front = null; require('./share').clear('engine'); } }
+process.on('exit', () => { stopAll(); if (front) require('./share').clear('engine'); }); // never leave a model server behind
 
 // ---- the memory governor's view (same shape as src/memory.js ollamaModels) ----
 const adapter = {

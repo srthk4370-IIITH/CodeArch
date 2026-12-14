@@ -101,11 +101,11 @@
   // layout of state k at local progress L, time t
   function layout(k, L, t, o) {
     var i, f, x, y, r;
-    if (k <= 0 || k >= 7) {
-      // molten drop (hero) or calm drop (install)
-      var hero = k <= 0;
-      var C = hero ? (portrait ? [0, .4] : [0, .38]) : (portrait ? [0, .5] : [0, .5]);
-      var rc = hero ? (portrait ? Math.min(.34, A * .62) : .37) : (portrait ? Math.min(.18, A * .36) : .19);
+    if (k <= 0 || (k >= 5 && k <= 7)) {
+      // molten drop (hero), calm drop beside the text (how it works, privacy) or above it (install)
+      var hero = k <= 0, side = k === 5 || k === 6;
+      var C = hero ? (portrait ? [0, .44] : [0, .42]) : side ? (portrait ? [A * .3, -.58] : [A * .68, k === 5 ? .52 : .55]) : [0, .5];
+      var rc = hero ? (portrait ? Math.min(.32, A * .6) : .33) : side ? (portrait ? .13 : .15) : (portrait ? Math.min(.18, A * .36) : .19);
       if (hero) rc *= eout(g.intro);
       g.dropC = C; g.dropR = Math.max(rc, .05);
       var wob = hero ? 1 : .55, sp = hero ? .16 : .07;
@@ -168,7 +168,7 @@
       return;
     }
     if (k === 4) {
-      var vs = $('vpanel'), rc2 = vs ? vs.getBoundingClientRect() : null, c = [0, 0], hw = .8, hh = .45;
+      var rc2 = vpRect ? { left: vpRect.left, width: vpRect.width, height: vpRect.height, top: vpRect.top } : null, c = [0, 0], hw = .8, hh = .45;
       if (rc2 && rc2.width) {
         var p0 = toWorld(rc2.left + rc2.width / 2, rc2.top + rc2.height / 2); c = p0;
         hw = px(rc2.width) / 2; hh = px(rc2.height) / 2;
@@ -186,10 +186,9 @@
       pt(o, CORE, c[0], c[1], 0); pt(o, PTR, c[0], c[1], 0);
       return;
     }
-    if (k === 5 || k === 6) {
-      var priv = k === 6;
-      var gy = portrait ? (priv ? -.96 : -.74) : (priv ? -.88 : -.78);
-      var maxH = portrait ? (priv ? .22 : .5) : (priv ? .3 : .46);
+    if (k === 8) {
+      var priv = true;
+      var gy = g.footGround, maxH = g.footMaxH;
       var spanX = A * (portrait ? .98 : .94);
       g.ground = gy;
       for (i = 0; i < NF; i++) {
@@ -213,13 +212,20 @@
   }
 
   // ---------------------------------------------------------------- scroll story state
-  var chapters = [], tops = [], heights = [], MORPH = [.1, .5, .5, .5, .82, .78, .5, 1];
+  var scaleNow = 0, vpRect = null, footTop = 0, stageTop = 0, stageH = 0;
+  var chapters = [], tops = [], heights = [], pinH = [], MORPH = [.1, .5, .5, .5, .82, .78, .5, 1];
   var scrollY = window.scrollY, P = 0, Ps = 0, Pv = 0;
   function measure() {
     measureView();
     chapters = $$('.ch');
     tops = chapters.map(function (c) { return c.getBoundingClientRect().top + window.scrollY; });
     heights = chapters.map(function (c) { return c.offsetHeight; });
+    pinH = chapters.map(function (c) { var p = c.firstElementChild; return p ? p.offsetHeight : 0; });
+    // the views panel sits in a sticky pin: its box on screen is fixed while that chapter is shown
+    var ft = document.querySelector('.foot'); footTop = ft ? ft.getBoundingClientRect().top + window.scrollY : 0;
+    var stg = $('city-stage'); if (stg) { var sr = stg.getBoundingClientRect(); stageTop = sr.top + window.scrollY; stageH = sr.height; }
+    var vp = $('vpanel'), vc = $('views');
+    if (vp && vc) { var r0 = vp.getBoundingClientRect(), c0 = vc.firstElementChild.getBoundingClientRect(); vpRect = { left: r0.left, width: r0.width, height: r0.height, top: r0.top - c0.top }; }
   }
   function progress(y) {
     var n = tops.length; if (!n) return 0;
@@ -326,6 +332,15 @@
     tip.classList.add('on');
   }
 
+  function pickTower(o) {
+    if (!ptrClient) return -1;
+    var w = toWorld(ptrClient[0], ptrClient[1]), best = -1, bd = 1e9;
+    for (var i = 0; i < NF; i++) {
+      var k = i * STRIDE, r = o[k + 4], dx = Math.abs(o[k] - w[0]);
+      if (dx < r * 1.1 && w[1] > o[k + 1] - r && w[1] < o[k + 3] + r && dx < bd) { bd = dx; best = i; }
+    }
+    return best;
+  }
   function pick(o, wPick) {
     if (!ptrClient || wPick < .5) return -1;
     var w = toWorld(ptrClient[0], ptrClient[1]), best = -1, bd = 1e9;
@@ -338,26 +353,26 @@
 
   // copy fades, rail, steps
   var rail = $$('#rail a'), steps = $$('#steps li'), vitems = $$('#vlist li'), vshots = $$('.vshot'), vlabel = $('vlabel');
-  var curRail = -1, curStep = -1, curV = -1;
+  var curRail = -1, curStep = -1, curV = -1, cue = document.querySelector('.cue');
   function domUpdate(k, frac) {
     var vh = cssH;
     chapters.forEach(function (c, i) {
       if (Math.abs(i - (k + frac)) > 1.6) return;
       var pin = c.firstElementChild; if (!pin || pin.classList.contains('pin-install')) return;
-      var pr = pin.getBoundingClientRect(), top = pr.top;
+      // where the sticky pin sits on screen, from cached boxes (reading the layout every frame forced a reflow)
+      var y0 = tops[i] - scrollY, ph = pinH[i] || vh, top = y0 > 0 ? y0 : Math.min(0, y0 + heights[i] - ph);
       // a pin taller than the screen scrolls like a page: no fade while it is being read
-      if (pr.height > vh * 1.05) top = top > 0 ? top : Math.min(0, pr.bottom - vh);
+      if (ph > vh * 1.05) top = top > 0 ? top : Math.min(0, top + ph - vh);
       var o = 1 - clamp(Math.abs(top) / vh * 1.5, 0, 1);
       if (i === k && i > 0 && i < 7) o *= 1 - sstep(MORPH[i] + .14, MORPH[i] + .36, frac);
       if (i === 0 && k === 0) o *= 1 - sstep(.04, .3, frac);
-      if (i === 0) c.style.setProperty('--s', frac.toFixed(3));
-      var kids = pin.children;
-      for (var j = 0; j < kids.length; j++) {
-        kids[j].style.setProperty('--o', o.toFixed(3));
-        kids[j].style.setProperty('--y', (top * -.18 + (1 - o) * 30 * (top > 0 ? 1 : -1)).toFixed(1) + 'px');
-      }
+      if (i === 0 && cue) { var cs = Math.max(0, 1 - frac * 4).toFixed(2); if (cue._o !== cs) { cue._o = cs; cue.style.opacity = cs; } }
+      var kids = pin.children, os = o.toFixed(3), ys = (top * -.18 + (1 - o) * 30 * (top > 0 ? 1 : -1)).toFixed(1) + 'px';
+      if (pin._o === os && pin._y === ys) return;
+      pin._o = os; pin._y = ys;
+      var tf = 'translate3d(0,' + ys + ',0)';
+      for (var j = 0; j < kids.length; j++) { kids[j].style.opacity = os; kids[j].style.transform = tf; }
     });
-    if (wipeEls.length) checkWipes();
     var ri = clamp(Math.round(k + frac - .35), 0, rail.length - 1);
     if (ri !== curRail) { rail.forEach(function (a, i) { a.classList.toggle('on', i === ri); if (i === ri) a.setAttribute('aria-current', 'step'); else a.removeAttribute('aria-current'); }); curRail = ri; }
   }
@@ -377,18 +392,32 @@
   var tSec = 0;
   function update(dt, t) {
     tSec = t;
+    scrollY = window.scrollY;
     measureView();
     P = progress(scrollY);
     if (reduced || dt === 0) { Ps = P; Pv = 0; }
     else {
-      var h = Math.min(dt, 1 / 30), K = 70, Cd = 2 * Math.sqrt(K) * 1.05;
+      var h = Math.min(dt, 1 / 30), K = 260, Cd = 2 * Math.sqrt(K);
       for (var s = 0; s < 2; s++) { Pv += (K * (P - Ps) - Cd * Pv) * h / 2; Ps += Pv * h / 2; }
     }
     if (!ready) intro(t);
     if (!D) { if (eng) preIntro(t); return; }
-    var k = Math.floor(Ps), frac = Ps - k;
+    var k = Math.floor(Ps + 1e-4), frac = Math.max(0, Ps - k);
+    // render scale per chapter: a single drop keeps full resolution; spread drops (ring, threads, river, views)
+    // cover the whole screen, where the field shader is costly, and their soft forms hide a lower resolution
+    var want = (k <= 0 || k >= 7) ? 1 : (k >= 2 && k <= 4) ? .62 : .8;
+    if (eng && eng.setScale && want !== scaleNow) { scaleNow = want; eng.setScale(want * (touch ? .8 : 1), true); }
     if (k >= 7) { k = 7; frac = 0; }
     var m0 = MORPH[k], f = sstep(m0, 1, frac), L = clamp(frac / m0, 0, 1);
+    // the install drop pours into the footer city as the footer stage comes up
+    var footW = 0;
+    if (stageTop && k === 7) {
+      var sTop = stageTop - scrollY;
+      footW = sstep(.9, .35, sTop / cssH);
+      g.footGround = toWorld(0, sTop + stageH * .9)[1];
+      g.footMaxH = px(stageH) * (portrait ? .5 : .62);
+      if (footW > 0) { f = footW; }
+    }
 
     // pointer spring and ripple
     if (ptrClient) {
@@ -409,7 +438,8 @@
     // hover picking (ring, threads, river)
     var wPick = (k === 1 || k === 2 || k === 3) ? 1 - f : (k === 0 && f > .9 ? 1 : 0);
     var hv = touch ? g.tapped : -1;
-    if (!touch && LA) hv = pick(LA, wPick);
+    if (!touch && LA) hv = footW > .9 ? pickTower(LA) : pick(LA, wPick);
+    if (footW > .9) wPick = 1;
     if (touch && wPick < .5) { hv = -1; g.tapped = -1; }
     if (hv !== g.hover) { g.hover = hv; if (CA.cursor) CA.cursor(hv >= 0 ? 'pick' : null); }
 
@@ -421,7 +451,7 @@
 
     if (!LA) { LA = new Float32Array(N * STRIDE); LB = new Float32Array(N * STRIDE); OUT_A = new Float32Array(N * 4); OUT_B = new Float32Array(N * 4); }
     layout(k, L, t, LA);
-    var kn = Math.min(7, k + 1);
+    var kn = footW > 0 ? 8 : Math.min(7, k + 1);
     if (f > 0) layout(kn, 0, t, LB);
 
     for (var i = 0; i < N; i++) {
@@ -447,23 +477,22 @@
       OUT_A[i * 4] = ax; OUT_A[i * 4 + 1] = ay; OUT_A[i * 4 + 2] = bx; OUT_A[i * 4 + 3] = by;
       OUT_B[i * 4] = r; OUT_B[i * 4 + 1] = mix(LA[o + 5], LB[o + 5], fi); OUT_B[i * 4 + 2] = mix(LA[o + 6], f > 0 ? LB[o + 6] : LA[o + 6], fi); OUT_B[i * 4 + 3] = (fi < .5 ? LA[o + 7] : LB[o + 7]);
       // keep current positions for picking and labels
-      LA[o] = ax; LA[o + 1] = ay; LA[o + 4] = r;
+      LA[o] = ax; LA[o + 1] = ay; LA[o + 2] = bx; LA[o + 3] = by; LA[o + 4] = r;
     }
     eng.setParticles(OUT_A, OUT_B, N);
 
     // uniforms
     var U = eng.uniforms;
-    var wCity = (k === 5 || k === 6) ? 1 - (k === 6 ? f : 0) : (k === 4 ? f : 0);
-    U.city = wCity;
-    U.lights = k === 5 ? 1 : (k === 6 ? 1 : 0);
+    U.city = footW; // the city stands only in the footer
+    U.lights = footW;
     U.ground = g.ground;
     U.ptr = ptrS; U.rip = (k === 0 ? 1 - f : 0) * Math.min(1, rip);
     U.envRot = .25 + Ps * .5 + (ptrClient ? (ptrClient[0] / cssW - .5) * .35 : 0);
     U.envTilt = (ptrClient ? (ptrClient[1] / cssH - .5) * .14 : 0);
-    U.codeAmt = k === 0 ? 1 - f : (k === 6 ? f * f : (k === 7 ? 1 : 0));
+    U.codeAmt = k === 0 ? 1 - f : (k === 6 ? f * f : (k === 7 ? 1 - footW : 0));
     U.codeC = g.dropC || [0, .4]; U.codeS = g.dropR || .34;
     U.fade = k === 6 ? mix(.55, 1, f) : (k === 5 ? mix(1, .55, sstep(.8, 1, frac)) : 1);
-    if (k === 7 && tops.length) U.fade = 1 - .85 * sstep(.2, .75, (scrollY - tops[7]) / cssH);
+
 
     // threads: the ring set pours in during state 1 to 2, gives way to the river set from 2 to 3
     tcount = 0;
@@ -497,7 +526,7 @@
     var wRiver = k === 3 ? 1 - f : (k === 2 ? sstep(.5, 1, f) : 0);
     placeLabels(LA, wRing * (g.hover >= 0 ? .4 : 1), wRiver, t);
     if (g.hover >= 0 && (ptrClient || touch)) {
-      var hp = toScreen(LA[g.hover * STRIDE], LA[g.hover * STRIDE + 1]);
+      var hp = toScreen(LA[g.hover * STRIDE + (footW > .9 ? 2 : 0)], LA[g.hover * STRIDE + (footW > .9 ? 3 : 1)]);
       showTip(g.hover, touch ? hp[0] : ptrClient[0], touch ? hp[1] : ptrClient[1]);
     } else showTip(-1);
 
@@ -569,10 +598,9 @@
       (function loop() { update(1 / 60, tSec + 1 / 60); requestAnimationFrame(loop); })();
     }
 
-    window.addEventListener('scroll', function () {
-      scrollY = window.scrollY;
-      if (reduced && eng) renderStill();
-    }, { passive: true });
+    // the frame reads the scroll position itself, first thing (reading it in a scroll handler after the
+    // frame wrote styles forced a layout every scroll event)
+    if (reduced && eng) window.addEventListener('scroll', function () { scrollY = window.scrollY; renderStill(); }, { passive: true });
     var rt = 0;
     window.addEventListener('resize', function () {
       clearTimeout(rt);
@@ -660,18 +688,19 @@
       el.addEventListener('pointerleave', function () { el.classList.remove('live'); el.style.setProperty('--rx', '0deg'); el.style.setProperty('--ry', '0deg'); });
     });
   }
-  // mask wipes: checked from the frame loop, so sticky stages reveal reliably
+  // mask wipes: revealed by an IntersectionObserver (works inside sticky stages too)
   var wipeEls = [];
   function wipes() {
     wipeEls = $$('.wipe');
     if (reduced) { wipeEls.forEach(function (e) { e.classList.add('in'); }); wipeEls = []; }
+    checkWipes();
   }
+  // reveals: an observer, never a layout read in the frame
   function checkWipes() {
-    wipeEls = wipeEls.filter(function (el) {
-      var r = el.getBoundingClientRect();
-      if (r.top < cssH * .88 && r.bottom > 0) { el.classList.add('in'); return false; }
-      return true;
-    });
+    if (!wipeEls.length) return;
+    if (!('IntersectionObserver' in window)) { wipeEls.forEach(function (e) { e.classList.add('in'); }); wipeEls = []; return; }
+    var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }); }, { rootMargin: '0px 0px -12% 0px' });
+    wipeEls.forEach(function (e) { io.observe(e); }); wipeEls = [];
   }
 
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', start); else start();

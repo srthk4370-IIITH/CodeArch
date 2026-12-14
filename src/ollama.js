@@ -63,16 +63,22 @@ async function doEnsure(url, { enabled = true, wait = 45000 } = {}) { // a fresh
   S.url = url;
   if (!enabled || process.env.CODEARCH_OLLAMA_MANAGE === 'off') return (S.serving = 'off');
   if (!isLocal(url)) return (S.serving = 'remote');
-  if (S.privateUrl && S.child && (url === S.privateUrl || url === S.privateFor)) { if (await up(S.privateUrl)) return (S.serving = 'private'); stopOurs(); }
+  if (S.privateUrl && (S.child || S.sharedPrivate) && (url === S.privateUrl || url === S.privateFor)) { if (await up(S.privateUrl)) return (S.serving = 'private'); stopOurs(); }
   if (await up(url)) {
     if (S.startedByUs && S.child) return (S.serving = 'ours');
+    const share = require('./share');
+    // started by another CodeArch on this machine: already lean, use it as it is
+    if (share.read('ollama')?.url === url) return (S.serving = 'already');
+    // another CodeArch already runs a private one beside this Ollama: use that one too
+    const priv = share.read('ollama-private');
+    if (priv?.for === url && await up(priv.url)) { S.privateUrl = priv.url; S.privateFor = url; S.sharedPrivate = true; return (S.serving = 'private'); }
     if (process.env.CODEARCH_OLLAMA_PRIVATE !== 'off') {
       const bin = impl.find();
       S.installed = !!bin;
       const port = bin ? await impl.freePort() : null;
       if (port) {
         const purl = `http://127.0.0.1:${port}`;
-        if (await serve(bin, purl, wait)) { S.privateUrl = purl; S.privateFor = url; return (S.serving = 'private'); }
+        if (await serve(bin, purl, wait)) { S.privateUrl = purl; S.privateFor = url; share.write('ollama-private', { url: purl, for: url }); return (S.serving = 'private'); }
       }
     }
     return (S.serving = 'already');
@@ -80,7 +86,9 @@ async function doEnsure(url, { enabled = true, wait = 45000 } = {}) { // a fresh
   const bin = impl.find();
   S.installed = !!bin;
   if (!bin) return (S.serving = 'missing');
-  return (S.serving = (await serve(bin, url, wait)) ? 'ours' : 'down');
+  const ok = await serve(bin, url, wait);
+  if (ok) require('./share').write('ollama', { url });
+  return (S.serving = ok ? 'ours' : 'down');
 }
 // Starts `ollama serve` on the url's port, lean, and waits for it. Never leaves a stray process.
 async function serve(bin, url, wait) {
@@ -97,7 +105,7 @@ async function serve(bin, url, wait) {
   return false;
 }
 // The address CodeArch's requests go to: its private Ollama when one runs for this address.
-const route = (url) => (S.privateUrl && S.child && S.privateFor === url ? S.privateUrl : url);
+const route = (url) => (S.privateUrl && (S.child || S.sharedPrivate) && S.privateFor === url ? S.privateUrl : url);
 
 // The environment Ollama is started with: same port, flash attention and a q8_0 KV cache unless the
 // person set their own.
@@ -142,8 +150,8 @@ async function shutdown() {
 
 // Only ever a process we spawned.
 function stopOurs() {
-  if (S.startedByUs && S.child) impl.killSync(S.child);
-  S.child = null; S.startedByUs = false; S.privateUrl = null; S.privateFor = null;
+  if (S.startedByUs && S.child) { impl.killSync(S.child); const share = require('./share'); share.clear('ollama'); share.clear('ollama-private'); }
+  S.child = null; S.startedByUs = false; S.privateUrl = null; S.privateFor = null; S.sharedPrivate = false;
 }
 
 let installed = false;

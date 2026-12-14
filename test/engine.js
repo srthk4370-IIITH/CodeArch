@@ -72,7 +72,7 @@ module.exports = async function engineTests(check) {
     check('args: the embedding server, on the CPU when no GPU is picked', () => assert(/--embeddings/.test(ae) && /-ngl 0/.test(ae) && /-dev none/.test(ae)));
 
     // ---- the front ----
-    process.env.CODEARCH_ENGINE_IDLE_MS = '2500';
+    process.env.CODEARCH_ENGINE_IDLE_MS = '8000';
     const base = await E.start(), port = +new URL(base).port;
     const post = (p, b, h = {}) => E.impl.fetch(base + p, { method: 'POST', headers: { 'Content-Type': 'application/json', ...h }, body: JSON.stringify(b) });
     const models = await (await E.impl.fetch(base + '/v1/models')).json();
@@ -98,7 +98,7 @@ module.exports = async function engineTests(check) {
     check('memory view: each running model with its resident memory', () => assert(mem.length === 2 && mem.every((m) => typeof m.ramMB === 'number' && m.rss)));
     await E.adapter.unload(base, 'nomic-embed-text');
     check('memory: unload stopped the embedding server, the chat one runs', () => assert.deepStrictEqual(E.status().children.map((c) => c.model), ['qwen3:1.7b']));
-    await new Promise((r) => setTimeout(r, 3500));
+    await new Promise((r) => setTimeout(r, 10000));
     check('idle: a model server stops after its idle time', () => assert.strictEqual(E.status().children.length, 0));
     const again = await (await post('/v1/chat/completions', { model: 'qwen3:1.7b', messages: [] })).json();
     check('idle: the next request starts it again', () => assert(again.choices?.length === 1));

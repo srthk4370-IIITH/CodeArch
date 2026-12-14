@@ -130,8 +130,8 @@ h1, h2, h3 { margin: 0; font-family: var(--display); font-weight: 600; letter-sp
 /* ---------- custom cursor (fine pointers only) ---------- */
 html.has-cursor, html.has-cursor a, html.has-cursor button, html.has-cursor [role="tab"], html.has-cursor label { cursor: none; }
 html.has-cursor input, html.has-cursor textarea { cursor: text; }
-.cur { position: fixed; left: 0; top: 0; z-index: 150; pointer-events: none; width: 34px; height: 34px; border-radius: 999px; border: 1.2px solid rgba(255, 255, 255, .8); transition: border-color .25s, background .25s, opacity .25s; will-change: transform, width, height; mix-blend-mode: difference; }
-.cur-dot { position: fixed; left: 0; top: 0; z-index: 151; pointer-events: none; width: 5px; height: 5px; border-radius: 50%; background: #fff; will-change: transform; mix-blend-mode: difference; transition: opacity .2s; }
+.cur { position: fixed; left: 0; top: 0; z-index: 150; pointer-events: none; width: 34px; height: 34px; border-radius: 999px; border: 1.2px solid rgba(255, 255, 255, .8); transition: border-color .25s, background .25s, opacity .25s; will-change: transform; box-shadow: 0 0 0 1px rgba(0, 0, 0, .35); }
+.cur-dot { position: fixed; left: 0; top: 0; z-index: 151; pointer-events: none; width: 5px; height: 5px; border-radius: 50%; background: #fff; will-change: transform; box-shadow: 0 0 0 1px rgba(0, 0, 0, .4); transition: opacity .2s; }
 .cur.is-link { background: #fff; border-color: transparent; }
 .cur.is-btn { border-color: rgba(255, 255, 255, .9); background: transparent; }
 .cur.is-pick { border-style: dashed; }
@@ -139,7 +139,7 @@ html.has-cursor input, html.has-cursor textarea { cursor: text; }
 .cur.is-down { border-width: 2px; }
 
 /* ---------- footer ---------- */
-.foot { position: relative; z-index: 2; padding: 120px 0 40px; border-top: 1px solid var(--line); background: linear-gradient(180deg, rgba(5, 5, 6, 0), rgba(5, 5, 6, .9) 40%); }
+.foot { position: relative; z-index: 2; padding: 0 0 40px; background: linear-gradient(180deg, rgba(5, 5, 6, 0), rgba(5, 5, 6, .9) 40%); }
 .foot-in { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 40px; }
 .foot-word { margin: 0 0 10px; font: 600 clamp(48px, 7vw, 96px)/.9 var(--display); letter-spacing: -.06em; }
 .foot p { margin: 0; color: var(--fg-3); }
@@ -156,3 +156,13 @@ html.has-cursor input, html.has-cursor textarea { cursor: text; }
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .2s !important; }
   .chrome-text.sweep { animation: none; }
 }
+
+/* footer city: the WebGL chrome stands on this stage (home.js layout 8) */
+.foot { background: none; }
+.city-stage { position: relative; height: min(86vh, 820px); padding: 96px max(24px, 6vw) 0; pointer-events: none; }
+.city-cap { margin: 0 0 14px; }
+.city-line { margin: 0; font: 600 clamp(36px, 5.4vw, 76px)/1 var(--display); letter-spacing: -.045em; }
+.city-sub { margin: 14px 0 0; max-width: 440px; color: var(--fg-3); font-size: 15px; }
+.foot-in, .foot .fine { position: relative; }
+@media (max-width: 700px) { .city-stage { height: 78vh; padding-top: 72px; } }
+.city-stage::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 300px; background: linear-gradient(180deg, rgba(5, 5, 6, .15), rgba(5, 5, 6, .96) 70%); pointer-events: none; }
