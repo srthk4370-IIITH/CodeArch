@@ -655,3 +655,9 @@ Done:
 - `web/export.js`, `src/export.js`: export file names use the local date (they used the UTC date).
 Checked clean: first run card (4 steps, health check, fake key rejected, skip), recent list (missing toggle, remove), Settings sheet, `codearch doctor`, every map mode, Ask the map, tour, Changes panel, Open in editor (intercepted), export menu (no absolute paths), search palette, 409 banner for a second tab, reload, `?repo=`, `?setup=1`, idle CPU about zero on every view after the home animation stops at 60 s, heap flat over 40 view switches.
 Not done: the All functions ring at 1536x860 cuts a few outer labels at the top and bottom edges; the first long task while the loading scene starts is 60 to 150 ms (WebGL set up); a cold first analysis can take minutes when the computer is busy.
+
+## 2026-12-14 Screenshots, Cloudflare Pages, reading pill
+- Screenshots of CodeArch reading itself (temp home, no cloud key, local model) in `site/img/`: home, setup, understand, ideas, story, map (All files ring), calls, code, contribute. README uses them by absolute raw URL so npm shows them.
+- Site: placeholder file names hidden once an image loads, 16:9 frames; privacy chip now "Caches kept outside your repo".
+- Cloudflare Pages: `wrangler.toml` (output `site`), `site/_redirects` (`/install.ps1`, `/install.sh` to the scripts on main), `site/_headers`, `npm run site:deploy`.
+- `web/shell.js`: the pill shows the background job's own progress while it runs; it used coverage of every function, which sat near 34 percent because the background read covers the key functions only.

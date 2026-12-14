@@ -1,0 +1,3 @@
+# Short install links: https://<site>/install.ps1 and /install.sh always serve the scripts on main.
+/install.ps1 https://raw.githubusercontent.com/srthk4370-IIITH/CodeArch/main/install/install.ps1 302
+/install.sh  https://raw.githubusercontent.com/srthk4370-IIITH/CodeArch/main/install/install.sh 302

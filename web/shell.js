@@ -13,7 +13,9 @@ function coverage() {
 }
 function localState() {
   const L = S.local || {};
-  const cv = S.G ? coverage() : null, pct = cv?.n ? Math.floor((100 * cv.r) / cv.n) : L.total ? Math.round((100 * L.done) / L.total) : 0;
+  // While it runs, the job's own progress: the background read covers the key functions only (the rest when
+  // opened), so coverage of every function would sit near a third until it ends.
+  const cv = S.G ? coverage() : null, pct = L.total ? Math.min(100, Math.floor((100 * L.done) / L.total)) : cv?.n ? Math.floor((100 * cv.r) / cv.n) : 0;
   if (L.status === 'running' && L.paused) return { cls: 'warn', text: L.paused === 'memory' ? 'Paused, low memory' : L.paused === 'away' ? 'Paused while CodeArch is not open' : 'Paused, laptop busy' };
   if (L.status === 'running' && L.background === false) return { cls: 'on', text: 'Reads what you open' };
   if (L.status === 'running') return { cls: 'busy', text: pct >= 100 ? 'Reading links' : `Reading ${pct}%` };

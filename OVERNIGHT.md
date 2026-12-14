@@ -35,7 +35,7 @@ Everything is committed and pushed to `main` (latest: `998c723`). 593 automated 
   - Corrupt files are moved aside, not overwritten.
   - Writes from two running copies are locked and merged.
   - Writes retry if they fail.
-  - Repo `.codearch` is created only on the first paid explanation.
+  - Repo `.codearch` is created only when the first model answer is saved; it holds nothing rebuildable.
 - A second tab on a different repo now gets a reload notice instead of mixed data.
 
 **Your two problems**
@@ -99,15 +99,17 @@ Everything is committed and pushed to `main` (latest: `998c723`). 593 automated 
    `prepublishOnly` runs the full test suite first. The package has 114 files and is 730 KB packed. It includes `.env.example` and no secrets.
    Users then run `npx codearch` or `npm i -g codearch`.
 
-2. **Screenshots:** `site/img/` holds only `.gitkeep` and README has no `img/` folder.
-   - The site needs `map.png`, `ideas.png`, `code.png` and `contribute.png`.
-   - README needs `img/home.png`, `img/map.png` and `img/code.png` at the repo root.
-   - Take them from a real repo in dark theme at 1920x1080.
+2. **Screenshots:** done (2026-12-14). Taken from CodeArch reading itself, dark, 1920x1080, local model only, and saved in `site/img/`. README links them with absolute URLs, so they also show on npm.
 
-3. **Website (GitHub Pages):** go to repo Settings > Pages and pick a source.
-   - Pages only serves from `/` or `/docs`.
-   - So either rename `site/` to `docs/`, or add a Pages workflow that publishes `site/`.
-   - The site's install buttons copy the raw GitHub one-liners below.
+3. **Website on Cloudflare Pages** (`wrangler.toml` and `site/_redirects` are in the repo):
+   ```
+   npx wrangler login
+   npm run site:deploy
+   ```
+   - The first deploy creates the Pages project `codearch` at `https://codearch.pages.dev` (or a suffixed name if that is taken).
+   - `/install.ps1` and `/install.sh` on the site redirect to the scripts on main. So `irm https://codearch.pages.dev/install.ps1 | iex` works too.
+   - Optional: add a custom domain in the Cloudflare dashboard, or connect the GitHub repo in the dashboard so every push to main redeploys (build command empty, output folder `site`).
+   - Fix the GitHub repo description: on the repo page, the About gear. It says "A app"; the app shows it on the Understand and Story pages.
 
 4. **Tag the release:**
    ```

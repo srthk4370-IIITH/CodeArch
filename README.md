@@ -2,11 +2,10 @@
 
 Understand any codebase. CodeArch reads a repository, draws how its parts fit together, finds the ideas it implements, and explains functions in plain words. It runs on your machine, in your browser.
 
-![Home](site/img/home.png)
-![Map](site/img/map.png)
-![Code](site/img/code.png)
-
-(Screenshots are placeholders until the images are added.)
+![Home](https://raw.githubusercontent.com/srthk4370-IIITH/CodeArch/main/site/img/home.png)
+![Map: every file on one ring, hover to trace what uses what](https://raw.githubusercontent.com/srthk4370-IIITH/CodeArch/main/site/img/map.png)
+![Calls: who calls a function and what it calls](https://raw.githubusercontent.com/srthk4370-IIITH/CodeArch/main/site/img/calls.png)
+![Code with a brief above each file and notes beside each function](https://raw.githubusercontent.com/srthk4370-IIITH/CodeArch/main/site/img/code.png)
 
 ## Install
 

@@ -1,0 +1,5 @@
+# Cloudflare Pages: the landing site in site/ (static, no build step).
+# First time: npx wrangler login, then npm run site:deploy
+name = "codearch"
+pages_build_output_dir = "site"
+compatibility_date = "2026-12-01"
