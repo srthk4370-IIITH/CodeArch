@@ -136,6 +136,7 @@ async function ollamaInfo() {
   out.models = ids.filter((id) => !isEmbed(id));
   const e = ids.find((id) => /^nomic-embed-text(:|$)/.test(id)) || ids.find(isEmbed);
   out.embed = { ...out.embed, installed: !!e, model: e || out.embed.model };
+  out.engine = require('./engine').status(); // the built-in engine, used when Ollama is not there
   return out;
 }
 
@@ -508,6 +509,23 @@ function startServer({ root: initialRoot = null, port, suggest = null }) {
         send(r.ok ? 'done' : 'fail', r.ok ? r : { error: r.error });
         return res.end();
       }
+      // The built-in engine (src/engine.js): llama.cpp's server and the models, downloaded only after the person's click
+      // (consent: true), each file checked by sha256. Starts the local read when a repository is open and nothing runs.
+      if (p === '/api/firstrun/engine-install' && req.method === 'POST') {
+        if (!isJson(req)) return json(res, 415, { error: 'JSON only' });
+        const b = await body(req), E = require('./engine');
+        if (b.consent !== true) return json(res, 400, { error: 'Consent is needed first.' });
+        if (!E.supported()) return json(res, 400, { error: `The built-in engine is not available for ${process.platform} ${process.arch}. Install Ollama instead.` });
+        const models = [].concat(b.models || []).filter((m) => typeof m === 'string' && E.MODELS[m]).slice(0, 3);
+        const send = sse(res), ac = new AbortController();
+        res.on('close', () => { if (!res.writableEnded) ac.abort(); });
+        try {
+          const r = await E.install(models, (d) => send('progress', { step: d.step, model: d.item, pct: d.pct, done: d.done, total: d.total }), ac.signal);
+          if (r.ok && state.graph && !['running', 'checking'].includes(state.local?.status)) startLocal(state);
+          send('done', r);
+        } catch (e) { send('fail', { error: String(e.message || e) }); }
+        return res.end();
+      }
       if (p === '/api/firstrun/pull' && req.method === 'POST') {
         if (!isJson(req)) return json(res, 415, { error: 'JSON only' });
         const { models = [] } = await body(req), fr = require('./firstrun'), c = local.config();
@@ -644,7 +662,7 @@ function startServer({ root: initialRoot = null, port, suggest = null }) {
         // Memory: what is free, what the model holds, why it waits, and what the pill can offer.
         const T = L.target, gv = T?.gov?.view();
         const mem = gv ? { ...gv, small: local.LIGHT, smallInstalled: (T.models || []).some((m) => m.replace(/:latest$/, '') === local.LIGHT), usingSmall: String(T.model).replace(/:latest$/, '') === local.LIGHT, ctx: local.ctxOf(T), lean: ollama.state().lean ? true : L.lean || null } : null;
-        return json(res, 200, { gpu: L.gpu || null, note: L.note || null, status: L.status, model: L.model, device: L.device || null, speed: L.speed || null, background: L.background ?? null, reason: L.reason, error: L.error, done: L.done, total: L.total, url: local.config().url, now: [...(T?.now || [])], queued: T?.queued || 0, paused: T?.paused || null, mem, seq: L.seq, updates: updatesSince(L, since) });
+        return json(res, 200, { gpu: L.gpu || null, note: L.note || null, status: L.status, model: L.model, device: L.device || null, speed: L.speed || null, background: L.background ?? null, reason: L.reason, error: L.error, done: L.done, total: L.total, url: L.target?.url || local.config().url, engine: !!L.target?.engine, now: [...(T?.now || [])], queued: T?.queued || 0, paused: T?.paused || null, mem, seq: L.seq, updates: updatesSince(L, since) });
       }
       // The pill's answers to a pause: "Run anyway" (memory pauses off for this session) and "Use the smaller
       // model" (installed: switch now; not installed: { install } for /api/firstrun/pull, then ask again).
@@ -955,7 +973,7 @@ function startServer({ root: initialRoot = null, port, suggest = null }) {
     server.on('error', fail);
     // Slow or stalled senders are cut off; responses (answers stream for minutes) have no time limit.
     server.headersTimeout = 20000; server.requestTimeout = 60000; server.keepAliveTimeout = 5000;
-    server.on('close', () => { cloneCtl?.abort(); store.flushAll(); state.local?.abort.abort(); state.ragAbort?.abort(); worker?.terminate(); worker = null; ollama.shutdown(); }); // nothing keeps running (or keeps the process alive) after close
+    server.on('close', () => { cloneCtl?.abort(); store.flushAll(); state.local?.abort.abort(); state.ragAbort?.abort(); worker?.terminate(); worker = null; ollama.shutdown(); require('./engine').stop(); }); // nothing keeps running (or keeps the process alive) after close
     ollama.install();
     store.gc({ current: initialRoot }); // low priority, async: caches of projects unused for 30 days go
     server.listen(port, '127.0.0.1', () => ok({ server, url: `http://127.0.0.1:${server.address().port}` }));

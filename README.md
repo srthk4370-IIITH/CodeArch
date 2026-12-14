@@ -49,8 +49,9 @@ Your browser opens the app. Start with Understand, then look at Map.
 
 ## Models
 
-- Local (recommended): install [Ollama](https://ollama.com), then
+- Local (recommended): with [Ollama](https://ollama.com) installed, run
   `ollama pull qwen3:1.7b` and `ollama pull nomic-embed-text`. CodeArch starts Ollama when needed and stops it on exit if it started it.
+- Local without Ollama: the first-time setup offers CodeArch's built-in engine. One click downloads llama.cpp's server (about 40 MB, Vulkan on Windows and Linux, Metal on a Mac) and the same Qwen model files (about 1.3 GB with the search model) into `~/.codearch`, each checked by sha256. No installer and no admin rights. It runs only on 127.0.0.1, behind a key made at start, and stops a model after a few idle minutes. Ollama is used first whenever it is there; `CODEARCH_ENGINE=off` never uses the engine.
 - Cloud (optional): open Settings in the app, pick Anthropic or OpenAI and paste a key. A token budget keeps costs visible.
 - Without either, the map, search, stack and lessons still work from static analysis.
 
@@ -69,7 +70,7 @@ The interface asks Google Fonts for its typeface. Offline, it falls back to syst
 - `codearch` not found: close and reopen the terminal. If it persists, add the folder printed by `npm config get prefix` to your PATH (on macOS and Linux add its `bin` subfolder).
 - Node too old: check `node -v`, install Node.js 22 or newer.
 - Port busy: `codearch <path> --port 4400`.
-- Local model not answering: run `ollama list` and make sure `qwen3:1.7b` is there. The Models panel in the app shows what is happening.
+- Local model not answering: run `codearch doctor`. With Ollama, `ollama list` should show `qwen3:1.7b`; with the built-in engine, the health check shows what is missing and downloads it. The Models panel in the app shows what is happening.
 - Laptop slow: background reading pauses by itself when memory or the processor is busy. Set `CODEARCH_OLLAMA_MANAGE=off` to stop CodeArch controlling Ollama.
 
 ## Uninstall

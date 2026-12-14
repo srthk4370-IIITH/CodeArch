@@ -1,6 +1,6 @@
 # Status
 
-**State:** v0.1.0 ready to publish (npm package, install scripts, site/, MIT). Home opens first; first-run card on home (also `codearch --setup`); Settings sheet saves to ~/.codearch/settings.json and applies live. Four spaces: Understand, Map, Code, Contribute. ~/.codearch holds settings, recent list, rebuildable caches and personal notes; <repo>/.codearch holds only model answers (local or cloud) and saved answers, created on the first one. Local model runs on a private lean Ollama with a memory governor. 593 automated checks pass. Branch overnight-map-ideas, pushed to main.
+**State:** v0.1.0 ready to publish (npm package, install scripts, site/, MIT). Home opens first; first-run card on home (also `codearch --setup`); Settings sheet saves to ~/.codearch/settings.json and applies live. Four spaces: Understand, Map, Code, Contribute. ~/.codearch holds settings, recent list, rebuildable caches and personal notes; <repo>/.codearch holds only model answers (local or cloud) and saved answers, created on the first one. Local model: Ollama first (a private lean one with a memory governor), else the built-in llama.cpp engine (src/engine.js), set up with one click. 593 automated checks pass. Branch overnight-map-ideas, pushed to main.
 
 ## Run
 ```

@@ -138,10 +138,10 @@ class Governor {
   // The model's memory, refreshed at most every 5 s (Ollama /api/ps; runner RSS when all loaded models are ours).
   async measure(force = false) {
     const t = this.target;
-    if (!t || t.kind !== 'ollama') { this.modelMB = 0; return; }
+    if (!t || (t.kind !== 'ollama' && !t.engine)) { this.modelMB = 0; return; }
     if (!force && Date.now() - this.psAt < 5000) return;
     this.psAt = Date.now();
-    const ms = await ollamaModels(t.url);
+    const ms = t.engine && this.ollama?.models ? await this.ollama.models() : await ollamaModels(t.url); // built-in engine: each model server's own resident memory
     if (!ms) return;
     const ours = new Set([t.model, t.easyModel, t.vote].filter(Boolean).map((x) => String(x).replace(/:latest$/, '')));
     const mine = ms.filter((m) => ours.has(String(m.name).replace(/:latest$/, '')));
@@ -150,8 +150,8 @@ class Governor {
     // On a GPU /api/ps reports no system memory, yet the runner keeps a few hundred MB resident.
     // Counted only when every runner process belongs to a model this server loaded for CodeArch (a runner
     // the person's own Ollama keeps for another app is not ours).
-    const rr = mine.length && mine.length === ms.length ? runnerRss() : null;
-    const rss = rr && rr.count && rr.count <= ms.length ? rr.mb : 0;
+    const rr = !t.engine && mine.length && mine.length === ms.length ? runnerRss() : null;
+    const rss = t.engine ? ram : rr && rr.count && rr.count <= ms.length ? rr.mb : 0;
     this.modelMB = mine.length ? Math.max(ram, rss) : 0;
     this.rssMB = rss;
     if (this.modelMB) this.lastModelMB = this.modelMB;
@@ -209,7 +209,7 @@ class Governor {
   // Unload while paused, so the pause frees what the model held. Only a model CodeArch loaded itself.
   async unload() {
     const t = this.target;
-    if (!t || t.kind !== 'ollama' || !this.ollama) return false;
+    if (!t || (t.kind !== 'ollama' && !t.engine) || !this.ollama) return false;
     await this.measure(true);
     const held = this.modelMB || this.lastModelMB || 0;
     const models = [...new Set([t.model, t.easyModel, t.vote].filter(Boolean))];
@@ -221,7 +221,7 @@ class Governor {
   }
   async recycle() {
     const t = this.target;
-    if (!t || t.kind !== 'ollama' || !this.ollama) return false;
+    if (!t || (t.kind !== 'ollama' && !t.engine) || !this.ollama) return false;
     let any = false;
     for (const m of new Set([t.model, t.easyModel, t.vote].filter(Boolean))) if (await this.ollama.unload(t.url, m)) any = true;
     if (any) { this.baseMB = 0; this.rssMB = 0; this.modelMB = 0; this.psAt = 0; rssAt = 0; rssMB = 0; }

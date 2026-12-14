@@ -77,20 +77,33 @@ function pickModel(ids) {
 async function detect() {
   const c = config();
   if (c.off) return { ok: false, reason: 'off' };
+  if (require('./engine').mode() === 'on') { const t = await engineFallback(c, true); if (t) return t; } // tests and comparisons: the built-in engine first
   c.url = require('./ollama').route(c.url); // CodeArch's own lean Ollama, when it runs one beside the person's (src/ollama.js)
   const get = async (p) => { const r = await fetch(c.url + p, { signal: AbortSignal.timeout(2000) }); if (!r.ok) throw new Error(String(r.status)); return r.json(); };
   let ids, kind = 'openai';
   try { await get('/api/version'); ids = ((await get('/api/tags')).models || []).map((m) => m.name); kind = 'ollama'; }
   catch {
     try { ids = ((await get('/v1/models')).data || []).map((m) => m.id); }
-    catch { return { ok: false, url: c.url, reason: 'no local model server running' }; }
+    catch { return (await engineFallback(c)) || { ok: false, url: c.url, reason: 'no local model server running' }; }
   }
-  if (!ids.length) return { ok: false, url: c.url, kind, reason: 'no models installed' };
+  if (!ids.length) return (await engineFallback(c)) || { ok: false, url: c.url, kind, reason: 'no models installed' };
   const want = c.model && ids.find((id) => id === c.model || id === c.model + ':latest');
   // The chosen model is gone (removed, or never pulled): use an installed one rather than none.
   const model = want || pickModel(ids);
-  if (!model) return { ok: false, url: c.url, kind, models: ids, reason: c.model ? `model ${c.model} not installed` : 'no suitable model' };
+  if (!model) return (await engineFallback(c)) || { ok: false, url: c.url, kind, models: ids, reason: c.model ? `model ${c.model} not installed` : 'no suitable model' };
   return { ok: true, url: c.url, kind, model, models: ids, ...(c.model && !want ? { note: `${c.model} is not installed, using ${model}` } : {}) };
+}
+
+// No Ollama (not installed, not running, or without a usable model): CodeArch's built-in engine, when it is
+// installed (src/engine.js). Not when the person pointed CodeArch at another server (CODEARCH_LOCAL_URL).
+async function engineFallback(c, forced = false) {
+  const E = require('./engine');
+  if (!E.usable() || (!forced && process.env.CODEARCH_LOCAL_URL)) return null;
+  let url; try { url = await E.start(); } catch (e) { return { ok: false, engine: true, reason: e.message }; }
+  const ids = E.installedModels(), want = c.model && ids.find((id) => id === String(c.model).replace(/:latest$/, ''));
+  const model = want || pickModel(ids);
+  if (!model) return { ok: false, url, kind: 'openai', engine: true, models: ids, reason: 'no suitable model' };
+  return { ok: true, url, kind: 'openai', engine: true, model, models: ids, ...(c.model && !want ? { note: `${c.model} is not installed, using ${model}` } : {}) };
 }
 
 // GPU memory the model needs at the job's context: its weights (the download size), the KV cache (about
@@ -107,6 +120,7 @@ async function vramNeedMB(target) {
 
 // Where Ollama placed the model after loading it: all on the GPU, split, or CPU only.
 async function placement(target) {
+  if (target.engine) return require('./engine').adapter.device(target.model);
   if (target.kind !== 'ollama') return null;
   try {
     const ps = await (await fetch(`${target.url}/api/ps`, { signal: AbortSignal.timeout(2000) })).json();
@@ -129,7 +143,7 @@ const unthink = (t) => String(t || '').replace(/<think>[\s\S]*?<\/think>/g, '').
 async function chatRaw(target, system, user, { maxTokens = 120, signal, json = null, think = false, ctx = 0, model: pick = null, stats = null } = {}) {
   const { url, kind } = target, model = pick || target.model;
   needCtx(target, ctx);
-  if (kind === 'ollama') user = fitPrompt(system, user, ctxOf(target), maxTokens + (think ? THINK_ROOM : 0));
+  if (kind === 'ollama' || target.engine) user = fitPrompt(system, user, ctxOf(target), maxTokens + (think ? THINK_ROOM : 0)); // the built-in engine runs a fixed 4096 context
   const messages = [{ role: 'system', content: system }, { role: 'user', content: user }];
   const sig = signal ? AbortSignal.any([signal, AbortSignal.timeout(180000)]) : AbortSignal.timeout(180000);
   const post = (p, body) => fetch(url + p, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: sig });
@@ -145,7 +159,11 @@ async function chatRaw(target, system, user, { maxTokens = 120, signal, json = n
   const r = await post('/v1/chat/completions', { model, messages, temperature: think ? 0.6 : 0, max_tokens: maxTokens + (think ? THINK_ROOM : 0), stream: false, reasoning_effort: think ? 'low' : 'none', chat_template_kwargs: { enable_thinking: !!think },
     ...(json ? { response_format: { type: 'json_schema', json_schema: { name: 'answer', schema: json } } } : {}) });
   if (!r.ok) throw new Error(`local model answered ${r.status}`);
-  const text = unthink((await r.json()).choices?.[0]?.message?.content);
+  const d = await r.json();
+  // llama.cpp's server (the built-in engine) reports its own timings; other servers report usage at most.
+  if (d.timings?.predicted_per_second) target.speed = Math.round(d.timings.predicted_per_second);
+  if (stats) Object.assign(stats, { inTok: d.usage?.prompt_tokens ?? d.timings?.prompt_n, outTok: d.usage?.completion_tokens ?? d.timings?.predicted_n, firstMs: d.timings?.prompt_ms != null ? Math.round(d.timings.prompt_ms) : undefined });
+  const text = unthink(d.choices?.[0]?.message?.content);
   return json ? text : clean(text);
 }
 
@@ -173,7 +191,7 @@ async function chat(target, system, user, opts = {}) {
 async function chatStream(target, system, user, { maxTokens = 400, signal, ctx = 0, onText = () => {}, model: pick = null } = {}) {
   const tel = require('./telemetry'), model = pick || target.model, t = tel.start({ kind: 'ask', tier: 'local', model, stream: true });
   needCtx(target, ctx);
-  if (target.kind === 'ollama') user = fitPrompt(system, user, ctxOf(target), maxTokens);
+  if (target.kind === 'ollama' || target.engine) user = fitPrompt(system, user, ctxOf(target), maxTokens);
   const messages = [{ role: 'system', content: system }, { role: 'user', content: user }];
   const sig = signal ? AbortSignal.any([signal, AbortSignal.timeout(180000)]) : AbortSignal.timeout(180000);
   let all = '', hold = '', inThink = false, inTok, outTok;
@@ -273,7 +291,7 @@ function ladder(target, device, chosen = false) {
   const inst = (target.models || []).map(norm);
   const find = (re) => inst.find((m) => re.test(m));
   const base = target.model, out = { easy: base, mid: base, vote: base };
-  if (chosen || target.kind !== 'ollama') return out;
+  if (chosen || (target.kind !== 'ollama' && !target.engine)) return out;
   if (device === 'CPU') {
     const mid = find(/^qwen3:1\.7b/) || base, tiny = find(/^qwen3:0\.6b/);
     return { easy: tiny && /1\.7b|0\.8b/.test(mid) ? tiny : mid, mid, vote: mid };
@@ -955,7 +973,7 @@ ${x.p.user}`).join('\n\n');
   // Background work waits while the machine is short of memory or busy (src/memory.js: absolute
   // thresholds held for a while, the model unloaded during a long pause, a smaller model first on a CPU).
   // Asked-for work waits only when memory is critically low.
-  const ol = target.kind === 'ollama' ? require('./ollama') : null;
+  const ol = target.kind === 'ollama' ? require('./ollama') : target.engine ? require('./engine').adapter : null;
   const gov = target.gov = new Governor({ target, ollama: ol, small: LIGHT });
   const wakeUp = () => { if (wake) { const w = wake; wake = null; w(); } };
   const ease = async () => {

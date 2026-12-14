@@ -42,10 +42,13 @@ async function run({ cloud = true, appPort = 0 } = {}) {
   const keyProv = ['anthropic', 'openai'].find((p) => providers.keyPresent(p));
   const hasCloud = !!keyProv && !providers.localOnly();
   const binary = require('./ollama').findBinary();
+  const E = require('./engine'), eng = E.status(), useEngine = !ol.off && !ol.up && eng.ready && E.mode() !== 'off';
 
   // Ollama reachable
   if (ol.off) rows.push(row('ollama', 'Ollama reachable', 'warn', 'Local model is switched off in Settings.', hasCloud ? '' : 'Turn the local model on in Settings, or add a cloud key.'));
   else if (ol.up) rows.push(row('ollama', 'Ollama reachable', 'ok', `Version ${ol.version} at ${c.url}`));
+  else if (useEngine) rows.push(row('ollama', 'Local engine', 'ok', `Ollama is not running, so CodeArch uses its built-in engine (llama.cpp ${E.BUILD}).`));
+  else if (!binary && /127.0.0.1|localhost/.test(c.url) && eng.supported) rows.push(row('ollama', 'Local engine', hasCloud ? 'warn' : 'bad', 'No local engine: Ollama is not installed.', 'Set up the built-in engine (no install needed), or install Ollama.', 'install-engine'));
   else if (!binary && /127\.0\.0\.1|localhost/.test(c.url)) rows.push(row('ollama', 'Ollama reachable', hasCloud ? 'warn' : 'bad', 'Ollama is not installed.', 'Install Ollama from ollama.com.', 'install-ollama'));
   else rows.push(row('ollama', 'Ollama reachable', hasCloud ? 'warn' : 'bad', `Nothing answers at ${c.url}.`, 'Start Ollama, then check again.', 'recheck'));
 
@@ -60,13 +63,18 @@ async function run({ cloud = true, appPort = 0 } = {}) {
     else rows.push(row('model', 'Model installed', 'bad', 'No model installed.', `Install ${rec.model}.`, 'pull-model'));
     const emb = ids.find((id) => /^nomic-embed-text(:|$)/.test(id)) || ids.find(isEmbed);
     rows.push(emb ? row('embed', 'Embedding model', 'ok', emb) : row('embed', 'Embedding model', 'warn', 'Not installed. Search by meaning is off.', 'Install nomic-embed-text (270 MB).', 'pull-embed'));
+  } else if (useEngine) {
+    const inst = eng.models, chatE = inst.filter((m) => !E.MODELS[m].embed), haveE = chatE.find((m) => m === rec.model);
+    rows.push(haveE || chatE.length ? row('model', 'Model installed', 'ok', haveE || `${local.pickModel(chatE)} (recommended for this computer: ${rec.model})`) : row('model', 'Model installed', 'bad', 'No model installed.', `Install ${rec.model}.`, 'pull-model'));
+    rows.push(inst.includes('nomic-embed-text') ? row('embed', 'Embedding model', 'ok', 'nomic-embed-text') : row('embed', 'Embedding model', 'warn', 'Not installed. Search by meaning is off.', 'Install nomic-embed-text (146 MB).', 'pull-embed'));
   } else {
     rows.push(row('model', 'Model installed', 'warn', 'Unknown until Ollama is reachable.'));
     rows.push(row('embed', 'Embedding model', 'warn', 'Unknown until Ollama is reachable.'));
   }
 
   // cloud key
-  if (!keyProv) rows.push(row('cloud', 'Cloud key', ol.up && chat.length ? 'ok' : 'warn', 'No key set (optional).', ol.up && chat.length ? '' : 'Add a key in Settings, or install a local model.'));
+  const hasLocal = (ol.up && chat.length) || (useEngine && eng.ready);
+  if (!keyProv) rows.push(row('cloud', 'Cloud key', hasLocal ? 'ok' : 'warn', 'No key set (optional).', hasLocal ? '' : 'Add a key in Settings, or install a local model.'));
   else if (providers.localOnly()) rows.push(row('cloud', 'Cloud key', 'ok', `${providers.PROVIDERS[keyProv].name} key saved, cloud is switched off (local only).`));
   else if (!cloud) rows.push(row('cloud', 'Cloud key', 'ok', `${providers.PROVIDERS[keyProv].name} key saved (not tested).`));
   else {
@@ -97,6 +105,6 @@ async function run({ cloud = true, appPort = 0 } = {}) {
     const up = await fetch(`http://127.0.0.1:${appPort}/api/status`, { signal: AbortSignal.timeout(1500) }).then((r) => r.json()).then((j) => 'phase' in j).catch(() => false);
     rows.push(row('app', 'CodeArch app', 'ok', up ? `Running at http://127.0.0.1:${appPort}` : 'Not running right now. Start it with: codearch'));
   }
-  return { versions, hardware: { ...survey, recommended: rec }, rows, ok: !rows.some((r) => r.status === 'bad'), install: require('./ollamainstall').plan() };
+  return { versions, hardware: { ...survey, recommended: rec }, rows, ok: !rows.some((r) => r.status === 'bad'), install: require('./ollamainstall').plan(), local: ol.up ? 'ollama' : useEngine ? 'engine' : 'none', engine: { ...eng, recommended: rec.model } };
 }
 module.exports = { run };
