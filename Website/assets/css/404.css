@@ -1,0 +1,8 @@
+.nf { position: relative; min-height: 100svh; display: grid; place-content: center; justify-items: center; text-align: center; gap: 20px; padding: 48px 24px; overflow: hidden; }
+.nf .lede { margin-inline: auto; }
+.nf-ring { width: 220px; height: 220px; margin-bottom: 8px; animation: nfspin 60s linear infinite; }
+.nf-miss { animation: nfpulse 2s ease-in-out infinite; transform-origin: 50px 82px; }
+.nf-cta { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; margin-top: 8px; }
+@keyframes nfspin { to { transform: rotate(360deg); } }
+@keyframes nfpulse { 50% { opacity: .25; } }
+@media (prefers-reduced-motion: reduce) { .nf-ring, .nf-miss { animation: none; } }

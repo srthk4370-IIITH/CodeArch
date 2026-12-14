@@ -2,10 +2,10 @@
 
 Understand any codebase. CodeArch reads a repository, draws how its parts fit together, finds the ideas it implements, and explains functions in plain words. It runs on your machine, in your browser.
 
-![Home](https://raw.githubusercontent.com/srthk4370-IIITH/CodeArch/main/site/img/home.png)
-![Map: every file on one ring, hover to trace what uses what](https://raw.githubusercontent.com/srthk4370-IIITH/CodeArch/main/site/img/map.png)
-![Calls: who calls a function and what it calls](https://raw.githubusercontent.com/srthk4370-IIITH/CodeArch/main/site/img/calls.png)
-![Code with a brief above each file and notes beside each function](https://raw.githubusercontent.com/srthk4370-IIITH/CodeArch/main/site/img/code.png)
+![Home](https://raw.githubusercontent.com/srthk4370-IIITH/CodeArch/main/Website/assets/img/home.png)
+![Map: every file on one ring, hover to trace what uses what](https://raw.githubusercontent.com/srthk4370-IIITH/CodeArch/main/Website/assets/img/map.png)
+![Calls: who calls a function and what it calls](https://raw.githubusercontent.com/srthk4370-IIITH/CodeArch/main/Website/assets/img/calls.png)
+![Code with a brief above each file and notes beside each function](https://raw.githubusercontent.com/srthk4370-IIITH/CodeArch/main/Website/assets/img/code.png)
 
 ## Install
 
@@ -83,4 +83,4 @@ Optionally delete `~/.codearch/` (settings and caches) and any `.codearch/` fold
 
 ## License
 
-Not chosen yet. Add a LICENSE file before publishing.
+MIT. See [LICENSE](LICENSE).

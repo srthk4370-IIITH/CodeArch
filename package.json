@@ -13,7 +13,7 @@
     "pack:win": "node scripts/pack.js",
     "prepublishOnly": "npm test",
     "eval": "node bench/eval.js",
-    "site:deploy": "npx wrangler pages deploy site --project-name codearch --branch main"
+    "site:deploy": "wrangler pages deploy Website --project-name codearch --branch main"
   },
   "keywords": [
     "code",

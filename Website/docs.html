@@ -1,0 +1,503 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CodeArch docs</title>
+<meta name="description" content="Install CodeArch, set up a local model, add a cloud key, and learn every view, flag and setting.">
+<meta name="theme-color" content="#050506">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/css/site.css">
+<link rel="stylesheet" href="assets/css/docs.css">
+<script src="assets/js/site.js" defer></script>
+<script src="assets/js/docs.js" defer></script>
+</head>
+<body class="docs">
+<a class="skip" href="#doc">Skip to content</a>
+
+<header class="nav" id="nav">
+  <div class="wrap nav-in">
+    <a class="brand" href="./" aria-label="CodeArch home">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#141418"/><path d="M8 23V16a8 8 0 0 1 16 0v7" fill="none" stroke="#f2f1ee" stroke-width="2.2" stroke-linecap="round"/><circle cx="8" cy="23" r="2.6" fill="#4fb3ff"/><circle cx="24" cy="23" r="2.6" fill="#ffb547"/><circle cx="16" cy="8" r="2.6" fill="#f2f1ee"/></svg>
+      CodeArch <span class="dim mono">docs</span>
+    </a>
+    <nav class="nav-links" aria-label="Main">
+      <button class="btn side-toggle" id="side-toggle" aria-controls="side" aria-expanded="false">Contents</button>
+      <a class="hide-s" href="./">Home</a>
+      <a class="hide-s" href="docs.html" aria-current="page">Docs</a>
+      <a class="btn" href="https://github.com/srthk4370-IIITH/CodeArch" rel="noopener">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<div class="docs-shell">
+  <aside class="side" id="side" aria-label="Documentation contents">
+    <div class="side-search" role="search">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10.5 10.5 14 14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+      <label for="q" class="sr-only">Search the docs</label>
+      <input id="q" type="search" placeholder="Search the docs" autocomplete="off" spellcheck="false" aria-describedby="q-count" aria-controls="toc">
+      <kbd aria-hidden="true">/</kbd>
+    </div>
+    <p class="side-count" id="q-count" aria-live="polite"></p>
+    <ul class="toc" id="toc">
+      <li class="group" aria-hidden="true">Start</li>
+      <li><a href="#quick-start">Quick start</a></li>
+      <li><a href="#install">Install</a></li>
+      <li class="sub"><a href="#install-npx">npx</a></li>
+      <li class="sub"><a href="#install-global">Global install</a></li>
+      <li class="sub"><a href="#install-scripts">Install scripts</a></li>
+      <li class="sub"><a href="#install-standalone">Standalone archive</a></li>
+      <li class="sub"><a href="#install-source">From source</a></li>
+      <li><a href="#first-run">First run</a></li>
+      <li class="group" aria-hidden="true">Models</li>
+      <li><a href="#local-models">Local models</a></li>
+      <li class="sub"><a href="#ollama">Ollama</a></li>
+      <li class="sub"><a href="#engine">Built-in engine</a></li>
+      <li class="sub"><a href="#models">Models and sizes</a></li>
+      <li class="sub"><a href="#gpu-cpu">GPU, CPU and memory</a></li>
+      <li><a href="#cloud">Cloud keys and cost</a></li>
+      <li class="group" aria-hidden="true">Use</li>
+      <li><a href="#views">Views guide</a></li>
+      <li class="sub"><a href="#view-understand">Understand</a></li>
+      <li class="sub"><a href="#view-story">Story</a></li>
+      <li class="sub"><a href="#view-map">Map</a></li>
+      <li class="sub"><a href="#view-code">Code</a></li>
+      <li class="sub"><a href="#view-contribute">Contribute</a></li>
+      <li class="sub"><a href="#view-ask">Ask the map</a></li>
+      <li class="sub"><a href="#view-change">Explain a change</a></li>
+      <li class="sub"><a href="#view-export">Export</a></li>
+      <li><a href="#cli">CLI reference</a></li>
+      <li><a href="#config">Configuration</a></li>
+      <li><a href="#storage">Storage</a></li>
+      <li class="group" aria-hidden="true">More</li>
+      <li><a href="#privacy">Privacy and security</a></li>
+      <li><a href="#troubleshooting">Troubleshooting</a></li>
+      <li><a href="#faq">FAQ</a></li>
+      <li><a href="#contributing">Contributing</a></li>
+    </ul>
+    <p class="side-empty" id="q-empty" hidden>Nothing matches. Try another word.</p>
+  </aside>
+
+  <main class="doc" id="doc">
+    <div class="doc-hero">
+      <p class="eyebrow">Documentation</p>
+      <h1 class="grad">CodeArch docs</h1>
+      <p class="lede">Everything you need to install CodeArch, choose a model, and find your way around a codebase. Press <kbd>/</kbd> to search.</p>
+    </div>
+
+    <!-- ===================== QUICK START ===================== -->
+    <section id="quick-start" data-title="Quick start">
+      <h2>Quick start</h2>
+      <p>You need <strong>Node.js 22 or newer</strong>. Check with <code>node -v</code>.</p>
+      <div class="code"><pre><code>npx codearch .</code></pre></div>
+      <p>That runs CodeArch on the current folder without installing it. Your browser opens the app at <code>http://127.0.0.1:4317</code>. Start with <strong>Understand</strong>, then look at <strong>Map</strong>.</p>
+      <p>Other things you can open:</p>
+      <div class="code"><pre><code>codearch                      <span class="c"># home screen: recent repositories, open by link or path</span>
+codearch .                    <span class="c"># the current folder</span>
+codearch owner/repo           <span class="c"># a GitHub repository</span>
+codearch https://github.com/owner/repo
+codearch &lt;path&gt; --port 4317 --no-open
+codearch &lt;path&gt; --json graph.json   <span class="c"># export the graph, no UI</span></code></pre></div>
+      <p>Without any model, the map, search, stack and lessons work from static analysis. Add a local model for plain word explanations (see <a href="#local-models">Local models</a>).</p>
+    </section>
+
+    <!-- ===================== INSTALL ===================== -->
+    <section id="install" data-title="Install">
+      <h2>Install</h2>
+      <p>Pick one. All of them give you the same <code>codearch</code> command.</p>
+
+      <h3 id="install-npx">npx (no install)</h3>
+      <div class="code"><pre><code>npx codearch .</code></pre></div>
+      <p>npm downloads the package into its cache and runs it. Good for a first look.</p>
+
+      <h3 id="install-global">Global install with npm</h3>
+      <div class="code"><pre><code>npm install -g codearch</code></pre></div>
+      <p>Then run <code>codearch</code> from any terminal. To update, run the same command again. To remove it:</p>
+      <div class="code"><pre><code>npm uninstall -g codearch</code></pre></div>
+
+      <h3 id="install-scripts">Install scripts</h3>
+      <p>The install scripts check Node.js and your PATH, install the npm package, and suggest local models. They ask before installing anything and are safe to run again.</p>
+      <span class="code-lab">Windows (PowerShell)</span>
+      <div class="code"><pre><code>irm https://raw.githubusercontent.com/srthk4370-IIITH/CodeArch/main/install/install.ps1 | iex</code></pre></div>
+      <span class="code-lab">macOS and Linux</span>
+      <div class="code"><pre><code>curl -fsSL https://raw.githubusercontent.com/srthk4370-IIITH/CodeArch/main/install/install.sh | sh</code></pre></div>
+      <p>This website also serves <code>/install.ps1</code> and <code>/install.sh</code>, which redirect to the same scripts on the main branch.</p>
+
+      <h3 id="install-standalone">Standalone archive</h3>
+      <p>A standalone build bundles the official Node.js binary with the app, so the machine needs no Node.js. Prebuilt archives are not published yet; build one for your platform from a checkout:</p>
+      <div class="code"><pre><code>node scripts/pack.js   <span class="c"># dist/codearch-&lt;os&gt;-&lt;arch&gt;.zip on Windows, .tar.gz elsewhere</span></code></pre></div>
+      <p>Then install it with the standalone installer. Nothing is written outside your user folder and no admin rights are needed.</p>
+      <span class="code-lab">Windows</span>
+      <div class="code"><pre><code>.\scripts\install.ps1 -Zip dist\codearch-win-x64.zip</code></pre></div>
+      <p>It installs to <code>%LOCALAPPDATA%\Programs\CodeArch</code>. Options: <code>-InstallDir &lt;path&gt;</code>, <code>-NoPath</code>, <code>-NoShortcut</code>, <code>-NoFolderMenu</code>.</p>
+      <span class="code-lab">macOS and Linux</span>
+      <div class="code"><pre><code>sh scripts/install.sh ./dist/codearch-mac-arm64.tar.gz</code></pre></div>
+      <p>It installs to <code>~/.local/share/codearch</code> and links <code>~/.local/bin/codearch</code>. Add <code>~/.local/bin</code> to your PATH if the script says so.</p>
+
+      <h3 id="install-source">From source</h3>
+      <div class="code"><pre><code>git clone https://github.com/srthk4370-IIITH/CodeArch.git
+cd CodeArch
+npm install
+npm start                 <span class="c"># same as node bin/codearch.js</span>
+npm start -- &lt;path&gt;       <span class="c"># open a repository directly</span>
+npm test</code></pre></div>
+      <p>A source checkout keeps its keys in the git ignored <code>.env</code> beside the code instead of <code>~/.codearch/.env</code>.</p>
+    </section>
+
+    <!-- ===================== FIRST RUN ===================== -->
+    <section id="first-run" data-title="First run">
+      <h2>First run</h2>
+      <p>The first time you start CodeArch, the home screen shows a short setup card with four steps. You can skip it and open it again later from Settings (<em>Run first-time setup again</em>) or with <code>codearch --setup</code>.</p>
+      <ol>
+        <li><strong>How explanations work.</strong> Local only (free and private), Cloud AI (needs a key), or Both (local first, cloud for the hard parts).</li>
+        <li><strong>Your editor.</strong> Which editor opens a file when you click "Open in editor".</li>
+        <li><strong>Health check.</strong> The same checks as <code>codearch doctor</code>. If Ollama is missing it offers to install it (Windows, after you click) or to set up the built-in engine, and downloads a model with one button.</li>
+        <li><strong>Your first repository.</strong> Paste a GitHub link, <code>owner/repo</code> or a folder path.</li>
+      </ol>
+      <p>Settings are saved to <code>~/.codearch/settings.json</code> and apply right away. Keys go to <code>~/.codearch/.env</code>.</p>
+      <p>Opening a GitHub repository clones it (with git) into <code>~/.codearch/repos/&lt;owner&gt;-&lt;repo&gt;</code>. Opening it again pulls the latest changes.</p>
+    </section>
+
+    <!-- ===================== LOCAL MODELS ===================== -->
+    <section id="local-models" data-title="Local models">
+      <h2>Local models</h2>
+      <p>A small model on your computer reads the code and writes one line per function, a brief per file, and notes on links. It costs nothing and nothing leaves the machine. CodeArch looks for a local model in this order:</p>
+      <ol>
+        <li><strong>Ollama</strong>, if it is installed and has a usable model.</li>
+        <li>The <strong>built-in engine</strong>, if you set it up.</li>
+        <li>Otherwise no local model: the map and everything from static analysis still work.</li>
+      </ol>
+
+      <h3 id="ollama">Ollama</h3>
+      <p>Install <a href="https://ollama.com" rel="noopener">Ollama</a>, then pull the reading model and the search model:</p>
+      <div class="code"><pre><code>ollama pull qwen3:1.7b
+ollama pull nomic-embed-text</code></pre></div>
+      <p>CodeArch starts its own private Ollama on port 11435 (or the next free one) when it needs it, with a small prompt cache so it does not fill your memory, and stops it on exit. Your own Ollama on 11434 is left alone. Set <code>CODEARCH_OLLAMA_PRIVATE=off</code> to use your own instead, or <code>CODEARCH_OLLAMA_MANAGE=off</code> to stop CodeArch starting or stopping Ollama at all.</p>
+      <p>On Windows, the health check can download and install Ollama after you click (the installer's signature is checked). On macOS and Linux it shows the official command and link.</p>
+
+      <h3 id="engine">Built-in engine</h3>
+      <p>No Ollama? The first-time setup and Settings, Diagnostics offer <strong>Set up the built-in engine</strong>. One click downloads:</p>
+      <ul>
+        <li>llama.cpp's <code>llama-server</code>, build <code>b13171</code>, about 40 MB: Vulkan on Windows and Linux, Metal on a Mac, CPU builds as a fallback.</li>
+        <li>The Qwen model files and the search model, about 1.3 GB together.</li>
+      </ul>
+      <p>Every file is pinned, resumes if the download is cut, and is checked by size and sha256 before it is used. The sources, sizes and checksums are shown before you click. Nothing is installed system wide and no admin rights are needed.</p>
+      <p>How it runs:</p>
+      <ul>
+        <li>One server per model, started on the first request and stopped after 5 idle minutes (15 at the fast pace).</li>
+        <li>Listens on <code>127.0.0.1</code> only, behind a random key made at each start, and refuses requests that come from a web page.</li>
+        <li>4096 token context, 8 bit KV cache, a 256 MB prompt cache, one slot.</li>
+      </ul>
+      <p>Ollama is used first whenever it is there. <code>CODEARCH_ENGINE=off</code> never uses the engine.</p>
+
+      <h3 id="models">Models and sizes</h3>
+      <div class="tbl"><table>
+        <thead><tr><th>Model</th><th>Used for</th><th>Engine download</th></tr></thead>
+        <tbody>
+          <tr><td><code>qwen3:1.7b</code></td><td>The default reader, on a GPU or a CPU</td><td>1.1 GB</td></tr>
+          <tr><td><code>qwen3:0.6b</code></td><td>Easy functions on a CPU; the smallest option on low memory</td><td>397 MB</td></tr>
+          <tr><td><code>qwen3:4b</code></td><td>Everything, when installed and it fits fully on the GPU</td><td>2.5 GB</td></tr>
+          <tr><td><code>nomic-embed-text</code></td><td>Search by meaning</td><td>146 MB</td></tr>
+        </tbody>
+      </table></div>
+      <p>With Ollama, <code>qwen3.5:0.8b</code> is also offered. A model you pick in Settings is used for everything.</p>
+      <p>By default the background read covers the key functions first (what many others rely on and the hard ones), and reads the rest when you open them. Turn on <em>Read every function</em> in Settings, or set <code>CODEARCH_LOCAL_SWEEP=all</code>, to read everything in the background.</p>
+
+      <h3 id="gpu-cpu">GPU, CPU and memory</h3>
+      <ul>
+        <li><strong>Device.</strong> The model runs on a discrete GPU with room for it, else on the CPU. It is never split across GPUs. The engine skips integrated graphics (it was much slower in testing); <code>CODEARCH_ENGINE_IGPU=on</code> allows it.</li>
+        <li><strong>Busy GPU.</strong> When another program holds the GPU memory, CodeArch keeps reading on the CPU by default. <code>CODEARCH_GPU_BUSY</code> can be <code>cpu</code>, <code>ask</code>, <code>skip</code> or <code>gpu</code>. <code>CODEARCH_LOCAL_DEVICE=cpu</code> always uses the CPU.</li>
+        <li><strong>Pace.</strong> The quiet pace (default) leaves half the processor free and reads one function at a time. <code>CODEARCH_LOCAL_PACE=fast</code> uses the whole machine.</li>
+        <li><strong>Memory.</strong> A governor pauses background reading when free memory stays under 800 MB for 10 seconds, resumes when it stays above 1.8 GB for 30 seconds, and unloads the model after 20 seconds paused. The status pill offers Run anyway, Use a smaller model, or Install <code>qwen3:0.6b</code>.</li>
+      </ul>
+    </section>
+
+    <!-- ===================== CLOUD ===================== -->
+    <section id="cloud" data-title="Cloud keys and cost">
+      <h2>Cloud keys and cost</h2>
+      <p>A cloud model is optional. It writes fuller explanations for the hard parts: steps tied to lines, the trap, an example, and why it matters from the graph.</p>
+      <ol>
+        <li>Open <strong>Settings</strong> in the app.</li>
+        <li>Pick <strong>Anthropic</strong> or <strong>OpenAI</strong> and paste a key. It is checked before it is saved.</li>
+        <li>Choose the main model and the fast model, or keep the defaults.</li>
+      </ol>
+      <div class="tbl"><table>
+        <thead><tr><th>Provider</th><th>Main model</th><th>Fast model (bulk work)</th></tr></thead>
+        <tbody>
+          <tr><td>Anthropic</td><td><code>claude-opus-5-5</code></td><td><code>claude-haiku-5-5</code></td></tr>
+          <tr><td>OpenAI</td><td><code>gpt-5.4-mini</code></td><td><code>gpt-5.4-nano</code></td></tr>
+        </tbody>
+      </table></div>
+      <p>The key is saved in <code>~/.codearch/.env</code> (<code>ANTHROPIC_API_KEY</code> or <code>OPENAI_API_KEY</code>), never in your repository.</p>
+      <h3 id="cost">Keeping cost down</h3>
+      <ul>
+        <li><strong>Token budget.</strong> One explanation run or one session of answers may use at most the budget: 200,000, 600,000 (default), 1,500,000 or 3,000,000 tokens. A token meter shows what was used.</li>
+        <li><strong>Only what matters upfront.</strong> The first cloud pass covers the most important hard functions (about 6 percent of them, at least 25). The rest are explained when you open them.</li>
+        <li><strong>Nothing paid twice.</strong> Answers are saved in the repository's <code>.codearch/</code> folder. Commit it and a teammate starts with them.</li>
+        <li><strong>Caching and routing.</strong> Stable prompt prefixes are cached by the provider, and easy questions go to the fast model. Exact questions (where, who calls, what does X do) are answered from the map with no model at all.</li>
+        <li><strong>Local only switch.</strong> Turn it on in Settings, or <code>CODEARCH_LOCAL_ONLY=1</code>, to never call the cloud.</li>
+      </ul>
+      <p>Measured on real repositories, one question costs about 0.5k to 1.6k cached plus 3k to 5k other tokens. The cost shown in diagnostics uses a rough default price of 3 dollars per million input tokens and 15 per million output; set <code>CODEARCH_PRICE_IN</code> and <code>CODEARCH_PRICE_OUT</code> to your model's price.</p>
+    </section>
+
+    <!-- ===================== VIEWS ===================== -->
+    <section id="views" data-title="Views guide">
+      <h2>Views guide</h2>
+      <p>The floating top bar has five spaces: Understand, Story, Map, Code and Contribute. Search everything with <kbd>Ctrl</kbd> <kbd>K</kbd>. A details panel opens beside the map and the code when you select a file or function.</p>
+
+      <h3 id="view-understand">Understand</h3>
+      <ul>
+        <li><strong>Guide.</strong> Chapters that walk you through the repository, with done marks and Next. Starts with what the project is, what it relies on most, its largest file and where it starts.</li>
+        <li><strong>Ideas.</strong> Groups of functions that work on one thing, each with its files and sections. Pick one to see where it starts and how it flows.</li>
+        <li><strong>Breakdown.</strong> The repository part by part.</li>
+        <li><strong>Stack.</strong> Libraries from manifests and imports (with status: not in a manifest, not imported, used outside imports), versions and docs, settings read from the environment, routes and commands, project files, a glossary, and files that change together.</li>
+        <li><strong>Lessons.</strong> Algorithms, patterns and concepts found in the code, with the line that shows each, steps, cost and checked links.</li>
+      </ul>
+
+      <h3 id="view-story">Story</h3>
+      <ul>
+        <li><strong>How it works.</strong> The program as a sequence of ideas with the files behind each.</li>
+        <li><strong>Idea flows.</strong> A function flowchart for each idea.</li>
+        <li><strong>What happens when.</strong> A call timeline from an entry point.</li>
+      </ul>
+
+      <h3 id="view-map">Map</h3>
+      <div class="tbl"><table>
+        <thead><tr><th>Mode</th><th>Shows</th></tr></thead>
+        <tbody>
+          <tr><td>Parts</td><td>The program in parts. Click one to step inside.</td></tr>
+          <tr><td>Calls</td><td>One function: who calls it and what it calls.</td></tr>
+          <tr><td>Links</td><td>One file: what it uses and what uses it.</td></tr>
+          <tr><td>Flow</td><td>What runs, in order, from where the program starts.</td></tr>
+          <tr><td>All files</td><td>Every file on one ring, grouped by section. Hover a name to trace its links; click a section band to zoom in.</td></tr>
+          <tr><td>All functions</td><td>Every function at once, on a ring.</td></tr>
+        </tbody>
+      </table></div>
+      <p>The map also has a find box, a key card, a guided Tour, the Changes panel, and image export.</p>
+
+      <h3 id="view-code">Code</h3>
+      <p>A code view laid out like VS Code: explorer, outline, tabs and breadcrumbs. Each file has a brief above it and each function a note beside it, with reading hints and gutter markers for algorithms. Select any text to ask about it or add a note. <em>Open in editor</em> opens the file in the editor you chose.</p>
+
+      <h3 id="view-contribute">Contribute</h3>
+      <ul>
+        <li><strong>Start here.</strong> A ten step checklist for a first change, from reading the guide to opening a pull request, with your notes below.</li>
+        <li><strong>Issues.</strong> Issues to start from, with a reading plan. Set <code>GITHUB_TOKEN</code> for higher GitHub rate limits.</li>
+        <li><strong>Your change.</strong> The files your change affects and the tests to run.</li>
+        <li><strong>Health.</strong> Hotspots, complexity, churn and findings.</li>
+      </ul>
+      <p>Around it: a pull request draft, what a change to a function reaches, call path tracing on the function map, file history and TODOs, the house style, and reading a pasted error.</p>
+
+      <h3 id="view-ask">Ask the map</h3>
+      <p>The bar at the bottom of the map takes a question in plain words, like "where are jobs cancelled?". Exact questions are answered from the map at once. Others use hybrid code search and the local model, which streams its answer with cites to the code. With a cloud key, <em>Go deeper</em> reruns the question on the cloud model with the same code.</p>
+
+      <h3 id="view-change">Explain a change</h3>
+      <p>Pick uncommitted work, a branch, a commit range or a pull request. The panel says what the change touches and what reaches it, and the map holds changed items in sky blue and affected ones dimmer. Open it from the search palette, the Map toolbar, the Code explorer, or the command line:</p>
+      <div class="code"><pre><code>codearch . --diff main</code></pre></div>
+
+      <h3 id="view-export">Export</h3>
+      <p>The export menu at the top right saves summaries (Markdown, JSON), the Guide (one self-contained HTML page, or PDF through print), the map (SVG, PNG), idea flows with Mermaid diagrams, answers, the change explanation and data shapes. File names carry the repository and the date. Your folder path is left out unless you tick it.</p>
+    </section>
+
+    <!-- ===================== CLI ===================== -->
+    <section id="cli" data-title="CLI reference">
+      <h2>CLI reference</h2>
+      <div class="code"><pre><code>codearch [github-url | owner/repo | path] [--port 4317] [--no-open] [--json graph.json] [--diff main] [--setup]
+codearch doctor</code></pre></div>
+      <div class="tbl"><table>
+        <thead><tr><th>Argument or flag</th><th>What it does</th></tr></thead>
+        <tbody>
+          <tr><td><em>(none)</em></td><td>Opens the home screen: recent repositories, open by link or path.</td></tr>
+          <tr><td><code>path</code></td><td>A folder on this computer, like <code>.</code></td></tr>
+          <tr><td><code>owner/repo</code>, <code>github-url</code></td><td>A GitHub repository. Cloned into <code>~/.codearch/repos/</code>, updated on later opens. Needs git.</td></tr>
+          <tr><td><code>--port N</code></td><td>Port for the app. Default <code>4317</code>. If CodeArch already runs on that port, the running copy is reused.</td></tr>
+          <tr><td><code>--no-open</code></td><td>Do not open the browser; print the address instead.</td></tr>
+          <tr><td><code>--json out.json</code></td><td>Analyse and write the graph to a file, then exit. No UI. Needs a repository.</td></tr>
+          <tr><td><code>--diff [base]</code></td><td>Open with the change since that branch explained. Without a branch name, the repository's main branch.</td></tr>
+          <tr><td><code>--setup</code></td><td>Open the first-time setup card again.</td></tr>
+          <tr><td><code>-h</code>, <code>--help</code></td><td>Print usage.</td></tr>
+        </tbody>
+      </table></div>
+      <h3 id="doctor">codearch doctor</h3>
+      <p>Checks Ollama, the reading model and the search model, the built-in engine, your cloud key, GPU placement, free memory, disk space and the cache. It prints one line per check (<code>OK</code>, <code>WARN</code> or <code>FAIL</code>) with a fix under each problem, and exits with code 1 when something failed. The same checks appear in the first-time setup and in Settings, Diagnostics.</p>
+      <div class="code"><pre><code>codearch doctor</code></pre></div>
+    </section>
+
+    <!-- ===================== CONFIG ===================== -->
+    <section id="config" data-title="Configuration">
+      <h2>Configuration</h2>
+      <p>Most people never need these: Settings in the app writes the common ones for you. Set them in your shell or in <code>~/.codearch/.env</code>. Values already set in the real environment win over the file.</p>
+      <h3 id="config-keys">Keys and cloud</h3>
+      <div class="tbl"><table>
+        <thead><tr><th>Variable</th><th>Meaning</th></tr></thead>
+        <tbody>
+          <tr><td><code>ANTHROPIC_API_KEY</code></td><td>Anthropic key.</td></tr>
+          <tr><td><code>OPENAI_API_KEY</code></td><td>OpenAI key.</td></tr>
+          <tr><td><code>GITHUB_TOKEN</code></td><td>GitHub token for private repositories, issues and higher rate limits. <code>GH_TOKEN</code> also works.</td></tr>
+          <tr><td><code>CODEARCH_PROVIDER</code></td><td><code>anthropic</code> or <code>openai</code>.</td></tr>
+          <tr><td><code>CODEARCH_MODEL</code></td><td>Main cloud model.</td></tr>
+          <tr><td><code>CODEARCH_FAST_MODEL</code></td><td>Fast cloud model for bulk work.</td></tr>
+          <tr><td><code>CODEARCH_BUDGET</code></td><td>Token budget per explanation run or session of answers. Default <code>600000</code>.</td></tr>
+          <tr><td><code>CODEARCH_LOCAL_ONLY</code></td><td><code>1</code> never calls a cloud model.</td></tr>
+          <tr><td><code>CODEARCH_UPFRONT</code></td><td>How many hard functions the first cloud pass explains. Default: 6 percent of functions, at least 25.</td></tr>
+          <tr><td><code>CODEARCH_ROUTE</code></td><td><code>off</code> sends every question to the main model instead of routing easy ones to the fast model.</td></tr>
+          <tr><td><code>CODEARCH_PRICE_IN</code>, <code>CODEARCH_PRICE_OUT</code></td><td>Dollars per million tokens for the cost estimate. Defaults <code>3</code> and <code>15</code>.</td></tr>
+        </tbody>
+      </table></div>
+      <h3 id="config-local">Local model</h3>
+      <div class="tbl"><table>
+        <thead><tr><th>Variable</th><th>Meaning</th></tr></thead>
+        <tbody>
+          <tr><td><code>CODEARCH_LOCAL</code></td><td><code>0</code> turns the local model off.</td></tr>
+          <tr><td><code>CODEARCH_LOCAL_URL</code></td><td>Any Ollama or OpenAI compatible server. Default <code>http://127.0.0.1:11434</code>. When set, the built-in engine is not used.</td></tr>
+          <tr><td><code>CODEARCH_LOCAL_MODEL</code></td><td>Use this model for everything, like <code>qwen3:1.7b</code>.</td></tr>
+          <tr><td><code>CODEARCH_EMBED_MODEL</code></td><td>Model for search by meaning. Default <code>nomic-embed-text</code> when installed.</td></tr>
+          <tr><td><code>CODEARCH_LOCAL_BACKGROUND</code></td><td><code>off</code> reads only what you open.</td></tr>
+          <tr><td><code>CODEARCH_LOCAL_SWEEP</code></td><td><code>all</code> reads every function in the background, not just the key ones.</td></tr>
+          <tr><td><code>CODEARCH_LOCAL_BATCH</code></td><td><code>off</code> reads small functions one per prompt instead of several together.</td></tr>
+          <tr><td><code>CODEARCH_LOCAL_THINK</code></td><td><code>off</code> skips reasoning on the second read of hard functions; <code>on</code> enables it on servers other than Ollama.</td></tr>
+          <tr><td><code>CODEARCH_LOCAL_PACE</code></td><td><code>fast</code> uses the whole machine. Default quiet.</td></tr>
+          <tr><td><code>CODEARCH_LOCAL_THREADS</code></td><td>CPU threads for the model. Default: half the cores at the quiet pace.</td></tr>
+          <tr><td><code>CODEARCH_LOCAL_CTX</code></td><td>Fixed context size in tokens. Default chosen per job, up to 4096.</td></tr>
+          <tr><td><code>CODEARCH_LOCAL_DEVICE</code></td><td><code>cpu</code> always runs the local model on the CPU.</td></tr>
+          <tr><td><code>CODEARCH_LOCAL_DELAY_MS</code></td><td>Wait before the local read starts after opening, so the page loads first. Default <code>6000</code>; <code>0</code> starts at once.</td></tr>
+          <tr><td><code>CODEARCH_GPU_BUSY</code></td><td>When the GPU is busy: <code>cpu</code> (default), <code>ask</code>, <code>skip</code> or <code>gpu</code>.</td></tr>
+          <tr><td><code>CODEARCH_OLLAMA_PRIVATE</code></td><td><code>off</code> uses your own Ollama instead of CodeArch's private one.</td></tr>
+          <tr><td><code>CODEARCH_OLLAMA_MANAGE</code></td><td><code>off</code> never starts or stops Ollama.</td></tr>
+          <tr><td><code>CODEARCH_ENGINE</code></td><td><code>off</code> never uses the built-in engine. Default <code>auto</code> (only when Ollama is not usable).</td></tr>
+          <tr><td><code>CODEARCH_ENGINE_IGPU</code></td><td><code>on</code> lets the engine use integrated graphics.</td></tr>
+          <tr><td><code>CODEARCH_ENGINE_IDLE_MS</code></td><td>Idle time before an engine server stops. Default 5 minutes, 15 at the fast pace.</td></tr>
+        </tbody>
+      </table></div>
+      <h3 id="config-memory">Memory and system</h3>
+      <div class="tbl"><table>
+        <thead><tr><th>Variable</th><th>Meaning</th></tr></thead>
+        <tbody>
+          <tr><td><code>CODEARCH_MEM_PAUSE_MB</code></td><td>Pause the background read below this much free memory. Default <code>800</code>.</td></tr>
+          <tr><td><code>CODEARCH_MEM_RESUME_MB</code></td><td>Resume above this much free memory. Default <code>1800</code>.</td></tr>
+          <tr><td><code>CODEARCH_EASE</code></td><td><code>off</code> turns all memory and processor waiting off.</td></tr>
+          <tr><td><code>CODEARCH_MEM_DEGRADE</code></td><td><code>off</code> never switches to a smaller model on the CPU under memory pressure.</td></tr>
+          <tr><td><code>CODEARCH_PARSE_WORKERS</code></td><td>Number of parser threads. <code>0</code> parses on the main thread.</td></tr>
+          <tr><td><code>CODEARCH_HOME</code></td><td>Moves the user folder. Default <code>~/.codearch</code>.</td></tr>
+          <tr><td><code>CODEARCH_ENV_FILE</code></td><td>Read and write keys from this file instead.</td></tr>
+          <tr><td><code>CODEARCH_TELEMETRY</code></td><td><code>off</code> stops writing the local measurement file.</td></tr>
+        </tbody>
+      </table></div>
+      <p>A few more variables exist for tests and benchmarks (<code>CODEARCH_TEST</code>, <code>CODEARCH_FAKE_FREE_MB</code>, <code>CODEARCH_ENGINE_BIN</code>, <code>CODEARCH_ENGINE_DEBUG</code> and similar). You do not need them.</p>
+    </section>
+
+    <!-- ===================== STORAGE ===================== -->
+    <section id="storage" data-title="Storage">
+      <h2>Storage</h2>
+      <p>CodeArch keeps two kinds of data in two places.</p>
+      <h3 id="storage-home">~/.codearch (yours)</h3>
+      <div class="code"><pre><code>~/.codearch/                      <span class="c"># or CODEARCH_HOME</span>
+  settings.json  recent.json  usage.json  concepts.json
+  .env                            <span class="c"># keys, for installed copies</span>
+  cache/&lt;name&gt;-&lt;hash&gt;/            <span class="c"># everything rebuildable for one project:</span>
+    graph.json  files.json  knowledge.md  modules/
+    rag-*  embeddings.json        <span class="c"># search index and vectors</span>
+    progress.json  visits.json    <span class="c"># what you studied and opened</span>
+  personal/&lt;name&gt;-&lt;hash&gt;/notes.json   <span class="c"># your own notes, never in the repository</span>
+  repos/&lt;owner&gt;-&lt;repo&gt;/           <span class="c"># GitHub repositories you opened</span>
+  engine/b13171/                  <span class="c"># built-in engine server</span>
+  models/                         <span class="c"># built-in engine models (.gguf)</span></code></pre></div>
+      <p>Unused project caches are removed after 30 days. Settings, Data shows sizes and has clear buttons.</p>
+      <h3 id="storage-repo">&lt;repo&gt;/.codearch (shared)</h3>
+      <p>Only what costs a model call to get again. Nothing personal, nothing tied to a folder path on your computer.</p>
+      <div class="code"><pre><code>.codearch/
+  summaries.json[.gz]   <span class="c"># model answers: one line per function, notes on files, links, areas</span>
+  answers.json[.gz]     <span class="c"># saved answers to questions (the newest 500)</span>
+  notes.json[.gz]       <span class="c"># the cloud concept scan and library notes</span>
+  manifest.json  README.md</code></pre></div>
+      <p>The folder is created when the first explanation or answer is saved. Opening a repository writes nothing into it. If the repository is not writable, the same files go to the cache folder instead.</p>
+      <p>Committing it is your choice: a teammate who opens the repository then starts with these explanations. To keep it private, add <code>.codearch/</code> to your <code>.gitignore</code> (CodeArch never edits it). It is always safe to delete.</p>
+    </section>
+
+    <!-- ===================== PRIVACY ===================== -->
+    <section id="privacy" data-title="Privacy and security">
+      <h2>Privacy and security</h2>
+      <ul>
+        <li><strong>Your code stays on your machine.</strong> Nothing is sent anywhere unless you turn on a cloud model, and then only the pieces you ask about.</li>
+        <li><strong>No account, no tracking.</strong> Measurements (timings, token counts) go to <code>~/.codearch/cache/telemetry.jsonl</code> and nowhere else. <code>CODEARCH_TELEMETRY=off</code> stops even that.</li>
+        <li><strong>Local addresses only.</strong> The app listens on <code>127.0.0.1</code>. The engine also needs a random key and refuses requests from browsers and other host names.</li>
+        <li><strong>Keys are safe from the code you open.</strong> Keys are read only from your own settings file. A <code>.env</code> in the repository you analyse is never loaded, so a cloned repository cannot redirect your key.</li>
+        <li><strong>Secrets masked.</strong> Values that look like secrets are masked in prompts and in exports.</li>
+        <li><strong>Careful with git.</strong> git runs without a shell, with hooks and the ext protocol off. Clones go to a temporary folder first.</li>
+        <li><strong>Verified downloads.</strong> The engine and models are pinned and checked by sha256; the Windows Ollama installer's signature is checked. Nothing is downloaded without a click.</li>
+      </ul>
+      <div class="callout"><p>The app's interface asks Google Fonts for its typeface. Offline it falls back to system fonts and everything else works: the graph libraries and parsers are bundled.</p></div>
+    </section>
+
+    <!-- ===================== TROUBLESHOOTING ===================== -->
+    <section id="troubleshooting" data-title="Troubleshooting">
+      <h2>Troubleshooting</h2>
+      <p>Start with the health check. It names the problem and the fix.</p>
+      <div class="code"><pre><code>codearch doctor</code></pre></div>
+      <h3 id="ts-not-found">codearch: command not found</h3>
+      <p>Close and reopen the terminal. If it persists, add the folder printed by <code>npm config get prefix</code> to your PATH (on macOS and Linux, its <code>bin</code> subfolder).</p>
+      <h3 id="ts-node">Node too old</h3>
+      <p>Check <code>node -v</code> and install Node.js 22 or newer.</p>
+      <h3 id="ts-port">Port busy</h3>
+      <div class="code"><pre><code>codearch &lt;path&gt; --port 4400</code></pre></div>
+      <h3 id="ts-model">The local model does not answer</h3>
+      <p>Run <code>codearch doctor</code>. With Ollama, <code>ollama list</code> should show <code>qwen3:1.7b</code>. With the built-in engine, the health check shows what is missing and downloads it. The Models panel in the app shows what the model is doing.</p>
+      <h3 id="ts-slow">The computer feels slow</h3>
+      <p>Background reading pauses by itself when memory or the processor is busy. Keep the quiet pace, pick <code>qwen3:0.6b</code>, or set <code>CODEARCH_LOCAL_BACKGROUND=off</code> to read only what you open. <code>CODEARCH_OLLAMA_MANAGE=off</code> stops CodeArch controlling Ollama.</p>
+      <h3 id="ts-first">The first analysis takes long</h3>
+      <p>A large repository on a busy computer can take minutes the first time. Later opens are fast: the analysis and each file's parse are cached.</p>
+      <h3 id="ts-github">A GitHub repository will not open</h3>
+      <p>Opening by link needs git on your PATH. For private repositories set <code>GITHUB_TOKEN</code>.</p>
+      <h3 id="ts-uninstall">Uninstall</h3>
+      <div class="code"><pre><code>npm uninstall -g codearch</code></pre></div>
+      <p>Optionally delete <code>~/.codearch/</code> (settings, caches, engine and models) and any <code>.codearch/</code> folders in repositories you opened.</p>
+    </section>
+
+    <!-- ===================== FAQ ===================== -->
+    <section id="faq" data-title="FAQ">
+      <h2>FAQ</h2>
+      <dl class="faq">
+        <dt>Do I need an AI key?</dt>
+        <dd>No. The map, search, stack and lessons come from static analysis. A local model adds plain word explanations for free. A cloud key is only for fuller explanations of hard parts.</dd>
+        <dt>Which languages does it read?</dt>
+        <dd>16: JavaScript and TypeScript, Python, Go, Java, Kotlin, Scala, C#, Rust, C, C++, Ruby, PHP, Swift, Zig, Lua and Dart. Some (Kotlin, Scala, Swift, Zig, Lua, Dart, C++) have been checked less on real repositories.</dd>
+        <dt>Does it change my repository?</dt>
+        <dd>Opening one writes nothing. A <code>.codearch/</code> folder appears only when a model answer is saved, and it never edits your <code>.gitignore</code>.</dd>
+        <dt>Is it really free?</dt>
+        <dd>Yes. It is open source under the MIT licence. Local models cost nothing. If you add a cloud key, you pay your provider for what you use.</dd>
+        <dt>Can I use a model server I already have?</dt>
+        <dd>Yes. Point <code>CODEARCH_LOCAL_URL</code> at any Ollama or OpenAI compatible server and set <code>CODEARCH_LOCAL_MODEL</code>.</dd>
+        <dt>Does it work offline?</dt>
+        <dd>Yes, for folders on your computer with a local model. Opening a GitHub link, cloud models and first downloads need a connection.</dd>
+        <dt>Can my team share explanations?</dt>
+        <dd>Commit the <code>.codearch/</code> folder. It holds no personal data and no folder paths.</dd>
+      </dl>
+    </section>
+
+    <!-- ===================== CONTRIBUTING ===================== -->
+    <section id="contributing" data-title="Contributing">
+      <h2>Contributing</h2>
+      <p>CodeArch is MIT licensed and lives on <a href="https://github.com/srthk4370-IIITH/CodeArch" rel="noopener">GitHub</a>. Issues and pull requests are welcome.</p>
+      <div class="code"><pre><code>git clone https://github.com/srthk4370-IIITH/CodeArch.git
+cd CodeArch
+npm install
+npm test                  <span class="c"># the automated checks</span>
+npm start -- .            <span class="c"># CodeArch on itself</span></code></pre></div>
+      <p>Useful scripts:</p>
+      <div class="code"><pre><code>npm run test:ai -- --fake   <span class="c"># every AI path against a stand-in API</span>
+npm run bench:local         <span class="c"># compare local models on real functions</span>
+npm run eval                <span class="c"># speed and cost measurement</span>
+npm run check:kb            <span class="c"># recheck the concept catalog's links</span>
+node scripts/pack.js        <span class="c"># standalone archive for this platform</span></code></pre></div>
+      <p>The fastest way to learn the codebase is to open it in CodeArch and follow the Contribute space.</p>
+      <p><a class="btn" href="https://github.com/srthk4370-IIITH/CodeArch/issues" rel="noopener">Open an issue</a></p>
+    </section>
+  </main>
+</div>
+
+<footer class="foot">
+  <div class="wrap">
+    <div class="fine"><span>CodeArch. MIT licence.</span><span><a href="./">Home</a> &middot; <a href="https://github.com/srthk4370-IIITH/CodeArch" rel="noopener">GitHub</a> &middot; <a href="https://www.npmjs.com/package/codearch" rel="noopener">npm</a></span></div>
+  </div>
+</footer>
+</body>
+</html>
