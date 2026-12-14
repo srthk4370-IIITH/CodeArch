@@ -16,22 +16,23 @@
 <a class="skip" href="#doc">Skip to content</a>
 
 <header class="nav" id="nav">
-  <div class="wrap nav-in">
+  <div class="nav-in glass">
     <a class="brand" href="./" aria-label="CodeArch home">
-      <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#141418"/><path d="M8 23V16a8 8 0 0 1 16 0v7" fill="none" stroke="#f2f1ee" stroke-width="2.2" stroke-linecap="round"/><circle cx="8" cy="23" r="2.6" fill="#4fb3ff"/><circle cx="24" cy="23" r="2.6" fill="#ffb547"/><circle cx="16" cy="8" r="2.6" fill="#f2f1ee"/></svg>
-      CodeArch <span class="dim mono">docs</span>
+      <svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="bg-chrome" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".48" stop-color="#9aa0a8"/><stop offset=".52" stop-color="#3a3d43"/><stop offset="1" stop-color="#d9dde2"/></linearGradient></defs><path d="M7 24V16a9 9 0 0 1 18 0v8" fill="none" stroke="url(#bg-chrome)" stroke-width="3" stroke-linecap="round"/><circle cx="7" cy="24" r="2.8" fill="#4fb3ff"/><circle cx="25" cy="24" r="2.8" fill="#ffb547"/></svg>
+      <span>CodeArch</span> <span class="brand-sub mono">docs</span>
     </a>
     <nav class="nav-links" aria-label="Main">
-      <button class="btn side-toggle" id="side-toggle" aria-controls="side" aria-expanded="false">Contents</button>
+      <button class="btn btn-s side-toggle" id="side-toggle" aria-controls="side" aria-expanded="false">Contents</button>
       <a class="hide-s" href="./">Home</a>
       <a class="hide-s" href="docs.html" aria-current="page">Docs</a>
-      <a class="btn" href="https://github.com/srthk4370-IIITH/CodeArch" rel="noopener">GitHub</a>
+      <a class="btn btn-s" href="https://github.com/srthk4370-IIITH/CodeArch" rel="noopener">GitHub</a>
     </nav>
   </div>
 </header>
 
 <div class="docs-shell">
   <aside class="side" id="side" aria-label="Documentation contents">
+    <div class="side-in glass">
     <div class="side-search" role="search">
       <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10.5 10.5 14 14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
       <label for="q" class="sr-only">Search the docs</label>
@@ -76,12 +77,14 @@
       <li><a href="#contributing">Contributing</a></li>
     </ul>
     <p class="side-empty" id="q-empty" hidden>Nothing matches. Try another word.</p>
+    </div>
   </aside>
 
   <main class="doc" id="doc">
     <div class="doc-hero">
+      <i class="drop" aria-hidden="true"></i>
       <p class="eyebrow">Documentation</p>
-      <h1 class="grad">CodeArch docs</h1>
+      <h1 class="chrome-text">CodeArch docs</h1>
       <p class="lede">Everything you need to install CodeArch, choose a model, and find your way around a codebase. Press <kbd>/</kbd> to search.</p>
     </div>
 

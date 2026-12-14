@@ -1,8 +1,16 @@
-.nf { position: relative; min-height: 100svh; display: grid; place-content: center; justify-items: center; text-align: center; gap: 20px; padding: 48px 24px; overflow: hidden; }
+/* 404: a small chrome drop above one line */
+.nf { min-height: 100vh; min-height: 100svh; display: grid; place-content: center; justify-items: center; gap: 20px; padding: 48px 24px; text-align: center; }
+.nf h1 { font-size: clamp(40px, 6vw, 84px); letter-spacing: -.05em; }
 .nf .lede { margin-inline: auto; }
-.nf-ring { width: 220px; height: 220px; margin-bottom: 8px; animation: nfspin 60s linear infinite; }
-.nf-miss { animation: nfpulse 2s ease-in-out infinite; transform-origin: 50px 82px; }
-.nf-cta { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; margin-top: 8px; }
-@keyframes nfspin { to { transform: rotate(360deg); } }
-@keyframes nfpulse { 50% { opacity: .25; } }
-@media (prefers-reduced-motion: reduce) { .nf-ring, .nf-miss { animation: none; } }
+.nf-cta { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; margin-top: 10px; }
+.nf-stage { position: relative; width: min(280px, 60vw); aspect-ratio: 1; margin-bottom: -8px; }
+.nf-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 1s; }
+.nf-gl .nf-stage canvas { opacity: 1; }
+.nf-gl .nf-stage .drop { display: none; }
+.drop {
+  position: absolute; left: 50%; top: 50%; width: 46%; aspect-ratio: 1; translate: -50% -50%; border-radius: 48% 52% 50% 50% / 53% 47% 53% 47%;
+  background:
+    radial-gradient(55% 32% at 40% 22%, rgba(255, 255, 255, .95), rgba(255, 255, 255, 0) 70%),
+    linear-gradient(180deg, #0d0e10 0%, #3b3f46 30%, #c9cdd3 47%, #0b0b0d 52%, #17181b 75%, #5d6168 100%);
+  box-shadow: inset 0 -16px 40px rgba(0, 0, 0, .6), inset 8px 8px 30px rgba(255, 255, 255, .2), 0 0 0 1px rgba(255, 255, 255, .08);
+}

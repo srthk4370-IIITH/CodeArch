@@ -106,8 +106,8 @@ Everything is committed and pushed to `main` (latest: `998c723`). 593 automated 
    npx wrangler login
    npm run site:deploy
    ```
-   - The first deploy creates the Pages project `codearch` at `https://codearch.pages.dev` (or a suffixed name if that is taken).
-   - `/install.ps1` and `/install.sh` on the site redirect to the scripts on main. So `irm https://codearch.pages.dev/install.ps1 | iex` works too.
+   - The first deploy creates the Pages project `getcodearch` at `https://getcodearch.pages.dev` (or a suffixed name if that is taken).
+   - `/install.ps1` and `/install.sh` on the site redirect to the scripts on main. So `irm https://getcodearch.pages.dev/install.ps1 | iex` works too.
    - Optional: add a custom domain in the Cloudflare dashboard, or connect the GitHub repo in the dashboard so every push to main redeploys (build command empty, output folder `site`).
    - Fix the GitHub repo description: on the repo page, the About gear. It says "A app"; the app shows it on the Understand and Story pages.
 

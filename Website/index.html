@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CodeArch: understand any codebase, on your machine</title>
-<meta name="description" content="CodeArch reads a repository, maps how its parts fit together, and explains the code with a local model. Open source, no account, your code stays on your machine.">
+<title>CodeArch: code, made legible</title>
+<meta name="description" content="CodeArch reads a repository, maps how its parts fit together, and explains the code with a model on your own computer. Open source, no account, your code stays on your machine.">
 <meta name="theme-color" content="#050506">
-<meta property="og:title" content="CodeArch: understand any codebase">
+<meta property="og:title" content="CodeArch: code, made legible">
 <meta property="og:description" content="A map of any repository and a local model that explains it. Open source, runs on your machine.">
 <meta property="og:type" content="website">
 <meta property="og:image" content="assets/img/map.png">
@@ -15,71 +15,203 @@
 <link rel="stylesheet" href="assets/css/site.css">
 <link rel="stylesheet" href="assets/css/home.css">
 <script src="assets/js/site.js" defer></script>
-<script src="assets/js/hero.js" defer></script>
+<script src="assets/js/chrome.js" defer></script>
 <script src="assets/js/home.js" defer></script>
 </head>
-<body class="home">
+<body class="home is-loading">
 <a class="skip" href="#main">Skip to content</a>
 
+<canvas id="chrome" class="chrome" aria-hidden="true"></canvas>
+<div class="chrome-fallback" id="chrome-fallback" aria-hidden="true"><i></i></div>
+<div class="labels" id="labels" aria-hidden="true"></div>
+<div class="tip glass" id="tip" role="status" aria-live="polite" hidden></div>
+
+<div class="intro" id="intro" aria-hidden="true">
+  <div class="intro-in">
+    <span class="intro-k mono">Reading CodeArch</span>
+    <span class="intro-pct" id="intro-pct">0</span>
+    <span class="intro-bar"><i id="intro-bar"></i></span>
+  </div>
+</div>
+
 <header class="nav" id="nav">
-  <div class="wrap nav-in">
-    <a class="brand" href="./" aria-label="CodeArch home">
-      <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#141418"/><path d="M8 23V16a8 8 0 0 1 16 0v7" fill="none" stroke="#f2f1ee" stroke-width="2.2" stroke-linecap="round"/><circle cx="8" cy="23" r="2.6" fill="#4fb3ff"/><circle cx="24" cy="23" r="2.6" fill="#ffb547"/><circle cx="16" cy="8" r="2.6" fill="#f2f1ee"/></svg>
-      CodeArch
+  <div class="nav-in glass">
+    <a class="brand" href="#top" aria-label="CodeArch, back to top">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="bg-chrome" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".48" stop-color="#9aa0a8"/><stop offset=".52" stop-color="#3a3d43"/><stop offset="1" stop-color="#d9dde2"/></linearGradient></defs><path d="M7 24V16a9 9 0 0 1 18 0v8" fill="none" stroke="url(#bg-chrome)" stroke-width="3" stroke-linecap="round"/><circle cx="7" cy="24" r="2.8" fill="#4fb3ff"/><circle cx="25" cy="24" r="2.8" fill="#ffb547"/></svg>
+      <span>CodeArch</span>
     </a>
     <nav class="nav-links" aria-label="Main">
-      <a class="hide-s" href="#tour">Tour</a>
-      <a class="hide-s" href="#map">Live map</a>
+      <a class="hide-s" href="#views">Views</a>
       <a class="hide-s" href="#how">How it works</a>
+      <a class="hide-s" href="#privacy">Privacy</a>
       <a href="docs.html">Docs</a>
-      <a class="btn" href="https://github.com/srthk4370-IIITH/CodeArch" rel="noopener">
+      <a class="btn btn-s" href="https://github.com/srthk4370-IIITH/CodeArch" rel="noopener">
         <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
-        GitHub
+        <span>GitHub</span>
       </a>
+      <a class="btn btn-s solid hide-s" href="#install">Install</a>
     </nav>
   </div>
 </header>
 
+<nav class="rail" id="rail" aria-label="Chapters">
+  <ol>
+    <li><a href="#top"><span>Intro</span></a></li>
+    <li><a href="#what"><span>Files</span></a></li>
+    <li><a href="#calls"><span>Calls</span></a></li>
+    <li><a href="#river"><span>Callers</span></a></li>
+    <li><a href="#views"><span>Views</span></a></li>
+    <li><a href="#how"><span>How it works</span></a></li>
+    <li><a href="#privacy"><span>Privacy</span></a></li>
+    <li><a href="#install"><span>Install</span></a></li>
+  </ol>
+</nav>
+
 <main id="main">
 
-<!-- ============ HERO ============ -->
-<section class="hero" id="top" aria-labelledby="hero-title">
-  <canvas id="hero-canvas" class="hero-canvas" aria-hidden="true"></canvas>
-  <div class="hero-vignette" aria-hidden="true"></div>
-  <div class="hero-load" id="hero-load" aria-hidden="true">
-    <span class="mono">Reading CodeArch</span>
-    <span class="hero-pct mono" id="hero-pct">0%</span>
-    <span class="hero-bar"><i id="hero-bar"></i></span>
-  </div>
-  <div class="hero-tip mono" id="hero-tip" role="status" aria-live="polite"></div>
-
-  <div class="wrap hero-copy">
-    <p class="eyebrow reveal">Open source. Runs on your machine.</p>
-    <h1 class="h-xl grad reveal d1" id="hero-title">Understand<br>any codebase.</h1>
-    <p class="lede reveal d2">CodeArch reads a repository, maps how its parts fit together, and explains the code in plain words with a model that runs on your computer. No account. Your code stays where it is.</p>
-    <div class="hero-cta reveal d3">
-      <a class="btn solid" href="#install">Install</a>
-      <a class="btn" href="docs.html#quick-start">Read the docs</a>
+<!-- 0. The molten drop -->
+<section class="ch ch-hero" id="top" data-ch="0" aria-labelledby="hero-title">
+  <div class="pin">
+    <div class="hero-copy">
+      <h1 class="display chrome-text rise" id="hero-title">Code, made legible.</h1>
+      <p class="lede rise">CodeArch reads any repository, maps how its parts fit together, and explains it in plain words with a model on your own computer.</p>
+      <div class="hero-cta rise">
+        <button class="pill copy" type="button" data-copy="npx codearch ." aria-label="Copy the command npx codearch dot">
+          <span class="pill-p mono">$</span><span class="mono">npx codearch .</span>
+          <span class="pill-i" aria-hidden="true"><svg viewBox="0 0 16 16"><rect x="5" y="5" width="8.5" height="8.5" rx="2" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M3.5 10.5h-.5a1.5 1.5 0 0 1-1.5-1.5V3a1.5 1.5 0 0 1 1.5-1.5h6A1.5 1.5 0 0 1 10.5 3v.5" fill="none" stroke="currentColor" stroke-width="1.3"/></svg></span>
+          <span class="pill-ok" aria-hidden="true">Copied</span>
+        </button>
+        <a class="link-arrow" href="docs.html#quick-start">Quick start <span aria-hidden="true">&#8594;</span></a>
+      </div>
     </div>
-  </div>
-  <div class="hero-caption mono reveal d4" id="hero-caption">
-    <span>What you are looking at: CodeArch, read by CodeArch.</span>
-    <span class="dim" id="hero-stats">Every point is a function, every thread a call.</span>
-    <span class="dim hero-hint">Move to turn it. Point at a dot to read its name.</span>
+    <p class="hero-note mono rise">Open source. Runs on your machine. The chrome is CodeArch itself, read by CodeArch.</p>
   </div>
 </section>
 
-<!-- ============ INSTALL ============ -->
-<section class="sec install" id="install" aria-labelledby="install-title">
-  <div class="gridbg" aria-hidden="true"></div>
-  <div class="wrap">
-    <div class="sec-head">
-      <p class="eyebrow reveal">Install</p>
-      <h2 class="h-l reveal d1" id="install-title">One line. Then point it at code.</h2>
-      <p class="lede reveal d2">Needs Node.js 22 or newer. Your browser opens the app on <span class="mono">127.0.0.1</span>.</p>
+<!-- 1. Drops on a ring -->
+<section class="ch" id="what" data-ch="1" aria-labelledby="what-title">
+  <div class="pin pin-left">
+    <div class="txt">
+      <p class="eyebrow"><span class="ix">01</span> What it is</p>
+      <h2 class="headline chrome-text" id="what-title">One drop for every file.</h2>
+      <p class="lede">Point CodeArch at a folder, a GitHub link or <span class="mono">owner/repo</span>. It parses the code, finds every file and function, and lays them out so you see the shape of a project before you read a line.</p>
+      <dl class="stats">
+        <div><dt>files</dt><dd data-count="files">101</dd></div>
+        <div><dt>functions</dt><dd data-count="functions">1,334</dd></div>
+        <div><dt>lines</dt><dd data-count="loc">22,750</dd></div>
+        <div><dt>sections</dt><dd data-count="sections">7</dd></div>
+      </dl>
+      <p class="fine-note mono">Real numbers. This is CodeArch's own repository.</p>
     </div>
+  </div>
+</section>
 
-    <div class="tabs reveal d2" data-tabs>
+<!-- 2. Threads -->
+<section class="ch" id="calls" data-ch="2" aria-labelledby="calls-title">
+  <div class="pin pin-left">
+    <div class="txt">
+      <p class="eyebrow"><span class="ix">02</span> Calls</p>
+      <h2 class="headline chrome-text" id="calls-title">Then every call, as a thread.</h2>
+      <p class="lede">Imports and calls come from parsing, not guessing: <b class="num" data-count="calls">2,307</b> calls between functions, <b class="num" data-count="edges">166</b> links between files. Threads bundle through the middle, the way the Map view draws them.</p>
+      <p class="hint mono"><span class="hint-fine">Point at a drop to read what that file does.</span><span class="hint-touch">Tap a drop to read what that file does.</span></p>
+    </div>
+  </div>
+</section>
+
+<!-- 3. The river -->
+<section class="ch ch-river" id="river" data-ch="3" aria-labelledby="river-title">
+  <div class="pin pin-top">
+    <div class="txt">
+      <p class="eyebrow"><span class="ix">03</span> Callers and calls</p>
+      <h2 class="headline chrome-text" id="river-title">Who calls it. What it calls.</h2>
+      <p class="lede">Pick anything and the rest pours into place: what uses it on the left, what it uses on the right. Here, <span class="mono">src/analyze.js</span>. <b class="num">8</b> files use it and it uses <b class="num">17</b>.</p>
+    </div>
+    <figure class="shot shot-s glass tilt wipe" aria-label="The Calls view in CodeArch">
+      <picture><source srcset="assets/img/calls.webp" type="image/webp"><img src="assets/img/calls.png" alt="Calls view: one function in the middle, its callers on one side and its calls on the other" width="1920" height="1080" loading="lazy" decoding="async"></picture>
+      <figcaption class="mono">In the app: the Calls view, one function at a time.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- 4. Views -->
+<section class="ch ch-views" id="views" data-ch="4" aria-labelledby="views-title">
+  <div class="pin">
+    <div class="views">
+      <div class="views-copy">
+        <p class="eyebrow"><span class="ix">04</span> Views</p>
+        <h2 class="headline chrome-text" id="views-title">Six ways in.</h2>
+        <ol class="vlist" id="vlist">
+          <li><button type="button" data-step="0" aria-controls="vpanel"><span class="vn mono">01</span><span class="vt">Understand</span></button><p>The big picture first. What the project is, what it relies on most, where it starts, and a guided path through it.</p></li>
+          <li><button type="button" data-step="1" aria-controls="vpanel"><span class="vn mono">02</span><span class="vt">Story</span></button><p>Read it like a story. The program as a sequence of ideas, idea flows, and what happens when.</p></li>
+          <li><button type="button" data-step="2" aria-controls="vpanel"><span class="vn mono">03</span><span class="vt">Map</span></button><p>Every file on one ring. Parts, Calls, Links, Flow, All files and All functions. Hover to trace what uses what.</p></li>
+          <li><button type="button" data-step="3" aria-controls="vpanel"><span class="vn mono">04</span><span class="vt">Code</span></button><p>A brief above each file and a note beside each function. Open any file in your own editor.</p></li>
+          <li><button type="button" data-step="4" aria-controls="vpanel"><span class="vn mono">05</span><span class="vt">Contribute</span></button><p>Make your first change: a ten step checklist, issues to start from, what your change reaches and which tests to run.</p></li>
+          <li><button type="button" data-step="5" aria-controls="vpanel"><span class="vn mono">06</span><span class="vt">Ask</span></button><p>Ask the map in plain words, like "where are jobs cancelled?". Exact questions are answered from the map at once, the rest by the local model with cites to the code.</p></li>
+        </ol>
+      </div>
+      <div class="vstage">
+        <div class="vpanel glass pane tilt" id="vpanel" aria-live="polite">
+          <div class="vbar" aria-hidden="true"><i></i><i></i><i></i><span class="mono" id="vlabel">Understand</span></div>
+          <div class="vshots">
+            <picture class="vshot on"><source srcset="assets/img/understand.webp" type="image/webp"><img src="assets/img/understand.png" alt="Understand: an overview of the repository with a bar per file" width="1920" height="1080" decoding="async"></picture>
+            <picture class="vshot"><source srcset="assets/img/story.webp" type="image/webp"><img src="assets/img/story.png" alt="Story: a numbered idea and a flowchart of ideas" width="1920" height="1080" loading="lazy" decoding="async"></picture>
+            <picture class="vshot"><source srcset="assets/img/map.webp" type="image/webp"><img src="assets/img/map.png" alt="Map: files around a ring with links traced through the middle" width="1920" height="1080" loading="lazy" decoding="async"></picture>
+            <picture class="vshot"><source srcset="assets/img/code.webp" type="image/webp"><img src="assets/img/code.png" alt="Code: a brief above the file and notes beside functions" width="1920" height="1080" loading="lazy" decoding="async"></picture>
+            <picture class="vshot"><source srcset="assets/img/contribute.webp" type="image/webp"><img src="assets/img/contribute.png" alt="Contribute: a checklist for a first change" width="1920" height="1080" loading="lazy" decoding="async"></picture>
+            <picture class="vshot ask"><source srcset="assets/img/map.webp" type="image/webp"><img src="assets/img/map.png" alt="Ask: the question bar at the bottom of the map" width="1920" height="1080" loading="lazy" decoding="async"></picture>
+          </div>
+          <i class="glare" aria-hidden="true"></i>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 5. The city -->
+<section class="ch ch-how" id="how" data-ch="5" aria-labelledby="how-title">
+  <div class="pin pin-top">
+    <div class="txt">
+      <p class="eyebrow"><span class="ix">05</span> How it works</p>
+      <h2 class="headline chrome-text" id="how-title">Facts first. Words second.</h2>
+    </div>
+    <ol class="steps" id="steps">
+      <li><span class="sn mono">01</span><h3>Parse</h3><p>Tree-sitter and the TypeScript compiler read 16 languages into functions, imports and calls.</p></li>
+      <li><span class="sn mono">02</span><h3>Graph</h3><p>Files and calls become a graph: sections, layers, entry points, the reach of a change, the tests for each file.</p></li>
+      <li><span class="sn mono">03</span><h3>Local model</h3><p>A small model on your machine puts the facts into words. Ollama if you have it, else the <a href="docs.html#engine">built-in engine</a>, one click, no admin rights.</p></li>
+      <li><span class="sn mono">04 optional</span><h3>Cloud</h3><p>Add an Anthropic or OpenAI key for the hard parts. Only the pieces you ask about are sent, inside a token budget. Off by default.</p></li>
+    </ol>
+    <p class="city-note mono">The app draws this city while it reads: one tower per file, height from its lines, lights on as files are explained.</p>
+  </div>
+</section>
+
+<!-- 6. Privacy -->
+<section class="ch ch-privacy" id="privacy" data-ch="6" aria-labelledby="privacy-title">
+  <div class="pin pin-top">
+    <div class="txt center">
+      <p class="eyebrow"><span class="ix">06</span> Local by default</p>
+      <h2 class="headline chrome-text" id="privacy-title">Your code stays on your machine.</h2>
+      <p class="lede">Nothing leaves your computer unless you turn on a cloud model, and then only the pieces you ask about.</p>
+    </div>
+    <ul class="cards">
+      <li class="glass card"><h3>No account</h3><p>No sign up, no login, no server of ours in the loop.</p></li>
+      <li class="glass card"><h3>Listens on 127.0.0.1</h3><p>The app and the local engine bind to your own machine only.</p></li>
+      <li class="glass card"><h3>Keys in one file</h3><p>Cloud keys live in <span class="mono">~/.codearch/.env</span>, never in your repository.</p></li>
+      <li class="glass card"><h3>Secrets masked</h3><p>Anything that looks like a secret is masked before a prompt is sent and in every export.</p></li>
+      <li class="glass card"><h3>Repo stays clean</h3><p>Opening a repository writes nothing into it until the first explanation is saved.</p></li>
+      <li class="glass card"><h3>Nothing reported</h3><p>Timing and token counts stay in a local file. <span class="mono">CODEARCH_TELEMETRY=off</span> stops even that.</p></li>
+    </ul>
+  </div>
+</section>
+
+<!-- 7. Install -->
+<section class="ch ch-install" id="install" data-ch="7" aria-labelledby="install-title">
+  <div class="pin pin-install">
+    <div class="txt center">
+      <p class="eyebrow"><span class="ix">07</span> Install</p>
+      <h2 class="headline chrome-text" id="install-title">One line. Then point it at code.</h2>
+      <p class="lede">Needs Node.js 22 or newer. Your browser opens the app on <span class="mono">127.0.0.1</span>.</p>
+    </div>
+    <div class="tabs glass pane" data-tabs>
       <div class="tablist" role="tablist" aria-label="Install method">
         <button role="tab" id="t-npx" aria-controls="p-npx" aria-selected="true">npx</button>
         <button role="tab" id="t-npm" aria-controls="p-npm" aria-selected="false" tabindex="-1">npm</button>
@@ -87,260 +219,30 @@
         <button role="tab" id="t-nix" aria-controls="p-nix" aria-selected="false" tabindex="-1">macOS and Linux</button>
       </div>
       <div role="tabpanel" id="p-npx" aria-labelledby="t-npx" class="tabpanel">
-        <div class="cmd"><code><span class="p">$</span>npx codearch .</code><button class="copy" data-copy="npx codearch ." aria-label="Copy command">Copy</button></div>
+        <div class="cmd"><code><span class="p">$</span>npx codearch .</code><button class="copy" type="button" data-copy="npx codearch ." aria-label="Copy command">Copy</button></div>
         <p class="note">Try it without installing. Use a folder path, a GitHub link or <span class="mono">owner/repo</span> instead of the dot.</p>
       </div>
       <div role="tabpanel" id="p-npm" aria-labelledby="t-npm" class="tabpanel" hidden>
-        <div class="cmd"><code><span class="p">$</span>npm install -g codearch</code><button class="copy" data-copy="npm install -g codearch" aria-label="Copy command">Copy</button></div>
+        <div class="cmd"><code><span class="p">$</span>npm install -g codearch</code><button class="copy" type="button" data-copy="npm install -g codearch" aria-label="Copy command">Copy</button></div>
         <p class="note">Install for good, then run <span class="mono">codearch</span> from any terminal.</p>
       </div>
       <div role="tabpanel" id="p-win" aria-labelledby="t-win" class="tabpanel" hidden>
-        <div class="cmd"><code><span class="p">PS&gt;</span>irm https://raw.githubusercontent.com/srthk4370-IIITH/CodeArch/main/install/install.ps1 | iex</code><button class="copy" data-copy="irm https://raw.githubusercontent.com/srthk4370-IIITH/CodeArch/main/install/install.ps1 | iex" aria-label="Copy command">Copy</button></div>
+        <div class="cmd"><code><span class="p">PS&gt;</span>irm https://raw.githubusercontent.com/srthk4370-IIITH/CodeArch/main/install/install.ps1 | iex</code><button class="copy" type="button" data-copy="irm https://raw.githubusercontent.com/srthk4370-IIITH/CodeArch/main/install/install.ps1 | iex" aria-label="Copy command">Copy</button></div>
         <p class="note">PowerShell. Checks Node.js and your PATH, and asks before installing anything.</p>
       </div>
       <div role="tabpanel" id="p-nix" aria-labelledby="t-nix" class="tabpanel" hidden>
-        <div class="cmd"><code><span class="p">$</span>curl -fsSL https://raw.githubusercontent.com/srthk4370-IIITH/CodeArch/main/install/install.sh | sh</code><button class="copy" data-copy="curl -fsSL https://raw.githubusercontent.com/srthk4370-IIITH/CodeArch/main/install/install.sh | sh" aria-label="Copy command">Copy</button></div>
+        <div class="cmd"><code><span class="p">$</span>curl -fsSL https://raw.githubusercontent.com/srthk4370-IIITH/CodeArch/main/install/install.sh | sh</code><button class="copy" type="button" data-copy="curl -fsSL https://raw.githubusercontent.com/srthk4370-IIITH/CodeArch/main/install/install.sh | sh" aria-label="Copy command">Copy</button></div>
         <p class="note">Checks Node.js and your PATH, and asks before installing anything.</p>
       </div>
     </div>
-
-    <ul class="facts reveal d3">
+    <ul class="facts">
       <li><b>16</b><span>languages parsed</span></li>
       <li><b>0</b><span>accounts needed</span></li>
       <li><b>127.0.0.1</b><span>where it listens</span></li>
       <li><b>MIT</b><span>licence</span></li>
     </ul>
-  </div>
-</section>
-
-<!-- ============ TOUR ============ -->
-<section class="sec tour" id="tour" aria-labelledby="tour-title">
-  <div class="wrap">
-    <div class="sec-head">
-      <p class="eyebrow amber reveal">A tour</p>
-      <h2 class="h-l reveal d1" id="tour-title">From a folder to a mental model.</h2>
-      <p class="lede reveal d2">These are real screens of CodeArch reading its own repository with a local model and no cloud key.</p>
-    </div>
-
-    <div class="tour-grid">
-      <div class="tour-steps">
-        <article class="step" data-shot="home">
-          <p class="step-n mono">01 / Home</p>
-          <h3>Open anything.</h3>
-          <p>Paste a GitHub link, <span class="mono">owner/repo</span> or a folder path. Recent repositories stay one click away.</p>
-          <picture class="step-img"><source srcset="assets/img/home.webp" type="image/webp"><img src="assets/img/home.png" alt="CodeArch home screen with a box for a link or folder and a recent list" width="1920" height="1080" loading="lazy" decoding="async"></picture>
-        </article>
-        <article class="step" data-shot="setup">
-          <p class="step-n mono">02 / First run</p>
-          <h3>Set up once, in four steps.</h3>
-          <p>Choose local only, cloud, or both. Pick your editor. A health check finds Ollama or offers the built-in engine, then you open your first repository.</p>
-          <picture class="step-img"><source srcset="assets/img/setup.webp" type="image/webp"><img src="assets/img/setup.png" alt="First time setup card asking how explanations should work" width="1920" height="1080" loading="lazy" decoding="async"></picture>
-        </article>
-        <article class="step" data-shot="understand">
-          <p class="step-n mono">03 / Understand</p>
-          <h3>Start with the big picture.</h3>
-          <p>Guide, Ideas, Breakdown, Stack and Lessons. What the project is, what it relies on most, where it starts, and a guided path through it.</p>
-          <picture class="step-img"><source srcset="assets/img/understand.webp" type="image/webp"><img src="assets/img/understand.png" alt="Understand page with an overview of the repository and a bar per file" width="1920" height="1080" loading="lazy" decoding="async"></picture>
-        </article>
-        <article class="step" data-shot="ideas">
-          <p class="step-n mono">04 / Ideas</p>
-          <h3>See what the code is made of.</h3>
-          <p>Functions that work on one thing are grouped into ideas, each with its files and the sections it spans. Pick one to see where it starts and how it flows.</p>
-          <picture class="step-img"><source srcset="assets/img/ideas.webp" type="image/webp"><img src="assets/img/ideas.png" alt="Ideas page with cards for groups of functions" width="1920" height="1080" loading="lazy" decoding="async"></picture>
-        </article>
-        <article class="step" data-shot="story">
-          <p class="step-n mono">05 / Story</p>
-          <h3>Read it like a story.</h3>
-          <p>How it works, Idea flows and What happens when: the program as a sequence of ideas, with the files behind each one.</p>
-          <picture class="step-img"><source srcset="assets/img/story.webp" type="image/webp"><img src="assets/img/story.png" alt="Story view with a numbered idea and a flowchart of ideas" width="1920" height="1080" loading="lazy" decoding="async"></picture>
-        </article>
-        <article class="step" data-shot="map">
-          <p class="step-n mono">06 / Map</p>
-          <h3>Every file on one ring.</h3>
-          <p>Parts, Calls, Links, Flow, All files and All functions. Hover to trace what uses what. Ask the map a question in plain words.</p>
-          <picture class="step-img"><source srcset="assets/img/map.webp" type="image/webp"><img src="assets/img/map.png" alt="Map view with files around a ring and links traced through the middle" width="1920" height="1080" loading="lazy" decoding="async"></picture>
-        </article>
-        <article class="step" data-shot="calls">
-          <p class="step-n mono">07 / Calls</p>
-          <h3>Who calls it, and what it calls.</h3>
-          <p>One function in the middle, its callers on one side and its calls on the other, each with a line on how it is used.</p>
-          <picture class="step-img"><source srcset="assets/img/calls.webp" type="image/webp"><img src="assets/img/calls.png" alt="Calls view showing callers and callees of one function" width="1920" height="1080" loading="lazy" decoding="async"></picture>
-        </article>
-        <article class="step" data-shot="code">
-          <p class="step-n mono">08 / Code</p>
-          <h3>Code with notes beside it.</h3>
-          <p>A brief above each file and a note beside each function, in an editor you already know how to use. Open any file in your own editor.</p>
-          <picture class="step-img"><source srcset="assets/img/code.webp" type="image/webp"><img src="assets/img/code.png" alt="Code view with a brief above the file and notes beside functions" width="1920" height="1080" loading="lazy" decoding="async"></picture>
-        </article>
-        <article class="step" data-shot="contribute">
-          <p class="step-n mono">09 / Contribute</p>
-          <h3>Make your first change.</h3>
-          <p>A ten step checklist, issues to start from, what your change reaches and which tests to run, and a health view of the code.</p>
-          <picture class="step-img"><source srcset="assets/img/contribute.webp" type="image/webp"><img src="assets/img/contribute.png" alt="Contribute page with a checklist for a first change" width="1920" height="1080" loading="lazy" decoding="async"></picture>
-        </article>
-      </div>
-
-      <div class="tour-stage" aria-hidden="true">
-        <div class="stage-sticky">
-          <div class="stage" id="stage">
-            <div class="stage-card back2"></div>
-            <div class="stage-card back1"></div>
-            <div class="stage-card front" id="stage-front">
-              <div class="stage-bar"><i></i><i></i><i></i><span class="mono" id="stage-label">home</span></div>
-              <div class="stage-shots" id="stage-shots"></div>
-            </div>
-            <div class="stage-glare" id="stage-glare"></div>
-          </div>
-          <ol class="stage-dots" id="stage-dots"></ol>
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- ============ LIVE MAP ============ -->
-<section class="sec live" id="map" aria-labelledby="map-title">
-  <div class="glow glow-sky" aria-hidden="true"></div>
-  <div class="wrap">
-    <div class="sec-head">
-      <p class="eyebrow reveal">Live map</p>
-      <h2 class="h-l reveal d1" id="map-title">This is CodeArch, mapped by CodeArch.</h2>
-      <p class="lede reveal d2">Every file of this project around one ring, grouped by section. Links bundle through the middle. Point at a file to trace what it uses and what uses it.</p>
-    </div>
-
-    <div class="live-grid">
-      <div class="ring-wrap reveal" id="ring-wrap">
-        <svg id="ring" class="ring" viewBox="-500 -500 1000 1000" role="application" aria-label="Ring map of CodeArch's files. Use the arrow keys to move between files." tabindex="0"></svg>
-        <p class="ring-loading mono" id="ring-loading">Loading the map</p>
-      </div>
-      <aside class="live-side">
-        <label class="find glass">
-          <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10.5 10.5 14 14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
-          <span class="sr-only">Find a file</span>
-          <input id="ring-find" type="search" placeholder="Find a file, like server.js" autocomplete="off" spellcheck="false" list="ring-files">
-          <datalist id="ring-files"></datalist>
-        </label>
-        <div class="info glass" id="ring-info" aria-live="polite">
-          <p class="info-k mono">Hover a file</p>
-          <h3 class="info-t">The whole repository</h3>
-          <p class="info-d" id="ring-default">Loading...</p>
-        </div>
-        <ul class="legend mono" id="ring-legend"></ul>
-        <p class="keyline mono"><i class="k-out"></i>uses <i class="k-in"></i>used by</p>
-      </aside>
-    </div>
-  </div>
-</section>
-
-<!-- ============ HOW IT WORKS ============ -->
-<section class="sec how" id="how" aria-labelledby="how-title">
-  <div class="wrap">
-    <div class="sec-head">
-      <p class="eyebrow reveal">How it works</p>
-      <h2 class="h-l reveal d1" id="how-title">Facts first. Words second.</h2>
-      <p class="lede reveal d2">The map comes from parsing, not guessing. A model only puts the facts into words, and a cloud model is only asked when you want it.</p>
-    </div>
-
-    <div class="pipe" id="pipe">
-      <svg class="pipe-line" viewBox="0 0 1000 20" preserveAspectRatio="none" aria-hidden="true">
-        <line x1="0" y1="10" x2="1000" y2="10" class="pl-base"/>
-        <line x1="0" y1="10" x2="1000" y2="10" class="pl-fill" id="pipe-fill"/>
-        <line x1="750" y1="10" x2="1000" y2="10" class="pl-dash"/>
-      </svg>
-      <ol class="pipe-stages">
-        <li class="stage-box" data-i="0">
-          <span class="sb-n mono">01</span>
-          <h3>Parse</h3>
-          <p>Tree-sitter and the TypeScript compiler read 16 languages into functions, imports and calls.</p>
-          <p class="sb-num mono"><b data-count="files">101</b> files</p>
-        </li>
-        <li class="stage-box" data-i="1">
-          <span class="sb-n mono">02</span>
-          <h3>Graph</h3>
-          <p>Files and calls become a graph: sections, layers, entry points, impact of a change, and the tests for each file.</p>
-          <p class="sb-num mono"><b data-count="calls">2,307</b> calls</p>
-        </li>
-        <li class="stage-box mintish" data-i="2">
-          <span class="sb-n mono">03</span>
-          <h3>Local model</h3>
-          <p>A small model on your machine explains functions, files and links. Ollama first, else the built-in engine.</p>
-          <p class="sb-num mono"><b data-count="functions">1,334</b> functions</p>
-        </li>
-        <li class="stage-box optional" data-i="3">
-          <span class="sb-n mono">04 / optional</span>
-          <h3>Cloud</h3>
-          <p>Add an Anthropic or OpenAI key for the hard parts. Only the pieces you ask about are sent, inside a token budget.</p>
-          <p class="sb-num mono"><b>off</b> by default</p>
-        </li>
-      </ol>
-    </div>
-    <p class="pipe-foot dim reveal">Numbers above are this repository. Without any model the map, search, stack and lessons still work from static analysis.</p>
-  </div>
-</section>
-
-<!-- ============ PRIVACY ============ -->
-<section class="sec privacy" id="privacy" aria-labelledby="privacy-title">
-  <div class="gridbg" aria-hidden="true"></div>
-  <div class="wrap priv-grid">
-    <div class="sec-head">
-      <p class="eyebrow mint reveal">Local by default</p>
-      <h2 class="h-l reveal d1" id="privacy-title">Your code stays on your machine.</h2>
-      <p class="lede reveal d2">Nothing leaves your computer unless you turn on a cloud model, and then only the pieces you ask about.</p>
-    </div>
-    <ul class="priv-list">
-      <li class="glass reveal"><h3>No account</h3><p>No sign up, no login, no server of ours in the loop. It is a program on your computer that opens a page in your browser.</p></li>
-      <li class="glass reveal d1"><h3>Keys stay in one file</h3><p>Cloud keys live in <span class="mono">~/.codearch/.env</span>, never in your repository. A <span class="mono">.env</span> inside the code you open is never read.</p></li>
-      <li class="glass reveal d2"><h3>Secrets masked</h3><p>Things that look like secrets are masked before a prompt is sent and in every export. Exports leave out your folder paths unless you tick it.</p></li>
-      <li class="glass reveal d3"><h3>Measurement stays local</h3><p>Timing and token counts go to a small file in <span class="mono">~/.codearch/cache</span>. Nothing is reported anywhere. <span class="mono">CODEARCH_TELEMETRY=off</span> stops even that.</p></li>
-      <li class="glass reveal"><h3>Your repo stays clean</h3><p>Opening a repository writes nothing into it. A <span class="mono">.codearch/</span> folder appears only when the first explanation is saved, so nobody pays for it twice.</p></li>
-      <li class="glass reveal d1"><h3>Listens on 127.0.0.1</h3><p>The app and the local engine bind to your own machine only. The engine needs a key made at start and refuses requests from web pages.</p></li>
-    </ul>
-  </div>
-</section>
-
-<!-- ============ ENGINE ============ -->
-<section class="sec engine" id="engine" aria-labelledby="engine-title">
-  <div class="glow glow-amber" aria-hidden="true"></div>
-  <div class="wrap eng-grid">
-    <div>
-      <p class="eyebrow amber reveal">Built-in local engine</p>
-      <h2 class="h-l reveal d1" id="engine-title">No Ollama? One click.</h2>
-      <p class="lede reveal d2">If Ollama is not there, the first-time setup offers CodeArch's own engine: llama.cpp's server and the same Qwen models, downloaded once and checked by sha256. No installer, no admin rights.</p>
-      <ul class="eng-points reveal d3">
-        <li><b>Pinned</b> llama.cpp build b13171, Vulkan on Windows and Linux, Metal on a Mac, CPU builds as fallback.</li>
-        <li><b>Verified</b> every download resumes if cut, is checked by size and sha256, then moved into place.</li>
-        <li><b>Quiet</b> one server per model, started on first use, stopped after five idle minutes. A memory governor pauses reading when RAM runs low.</li>
-        <li><b>Ollama first</b> whenever it is installed. <span class="mono">CODEARCH_ENGINE=off</span> never uses the engine.</li>
-      </ul>
-    </div>
-    <div class="eng-card glass reveal d2" id="eng-card">
-      <p class="mono eng-k">~/.codearch/models</p>
-      <table class="eng-table">
-        <caption class="sr-only">Models the built-in engine can download</caption>
-        <thead><tr><th scope="col">Model</th><th scope="col">Role</th><th scope="col">Size</th></tr></thead>
-        <tbody>
-          <tr><td class="mono">qwen3:1.7b</td><td>Default reader</td><td class="mono">1.1 GB</td></tr>
-          <tr><td class="mono">qwen3:0.6b</td><td>Easy functions on CPU</td><td class="mono">397 MB</td></tr>
-          <tr><td class="mono">qwen3:4b</td><td>When a GPU has room</td><td class="mono">2.5 GB</td></tr>
-          <tr><td class="mono">nomic-embed-text</td><td>Search by meaning</td><td class="mono">146 MB</td></tr>
-        </tbody>
-      </table>
-      <p class="mono eng-k">~/.codearch/engine/b13171</p>
-      <div class="eng-bars" aria-hidden="true">
-        <div><span>llama-server, Vulkan, Windows x64</span><i data-w="39"></i><em>39 MB</em></div>
-      </div>
-      <p class="eng-note dim">Measured on a laptop RTX 4050: about 52 to 68 tokens a second with qwen3:1.7b. Your speed will differ.</p>
-    </div>
-  </div>
-</section>
-
-<!-- ============ CTA ============ -->
-<section class="sec cta" aria-labelledby="cta-title">
-  <div class="wrap cta-in">
-    <h2 class="h-l grad reveal" id="cta-title">Open a repository.<br>See how it fits.</h2>
-    <div class="cmd cta-cmd reveal d1"><code><span class="p">$</span>npx codearch owner/repo</code><button class="copy" data-copy="npx codearch owner/repo" aria-label="Copy command">Copy</button></div>
-    <div class="hero-cta reveal d2">
-      <a class="btn solid" href="docs.html#quick-start">Quick start</a>
+    <div class="end-cta">
+      <a class="btn solid" href="docs.html#quick-start">Read the docs</a>
       <a class="btn" href="https://github.com/srthk4370-IIITH/CodeArch" rel="noopener">Star on GitHub</a>
     </div>
   </div>
@@ -349,18 +251,16 @@
 </main>
 
 <footer class="foot">
-  <div class="wrap">
-    <div class="foot-in">
-      <div>
-        <a class="brand" href="./"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#141418"/><path d="M8 23V16a8 8 0 0 1 16 0v7" fill="none" stroke="#f2f1ee" stroke-width="2.2" stroke-linecap="round"/><circle cx="8" cy="23" r="2.6" fill="#4fb3ff"/><circle cx="24" cy="23" r="2.6" fill="#ffb547"/><circle cx="16" cy="8" r="2.6" fill="#f2f1ee"/></svg>CodeArch</a>
-        <p>Understand any codebase, on your machine.</p>
-      </div>
-      <div><h4>Product</h4><ul><li><a href="#tour">Tour</a></li><li><a href="#map">Live map</a></li><li><a href="#engine">Local engine</a></li></ul></div>
-      <div><h4>Docs</h4><ul><li><a href="docs.html#quick-start">Quick start</a></li><li><a href="docs.html#cli">CLI reference</a></li><li><a href="docs.html#troubleshooting">Troubleshooting</a></li></ul></div>
-      <div><h4>Project</h4><ul><li><a href="https://github.com/srthk4370-IIITH/CodeArch" rel="noopener">GitHub</a></li><li><a href="https://www.npmjs.com/package/codearch" rel="noopener">npm</a></li><li><a href="https://github.com/srthk4370-IIITH/CodeArch/issues" rel="noopener">Issues</a></li></ul></div>
+  <div class="wrap foot-in">
+    <div class="foot-brand">
+      <p class="foot-word chrome-text" aria-hidden="true">CodeArch</p>
+      <p>Code, made legible. On your machine.</p>
     </div>
-    <div class="fine"><span>MIT licence. Open source.</span><span>No cookies. No trackers.</span></div>
+    <div><h2>Product</h2><ul><li><a href="#views">Views</a></li><li><a href="#how">How it works</a></li><li><a href="#install">Install</a></li></ul></div>
+    <div><h2>Docs</h2><ul><li><a href="docs.html#quick-start">Quick start</a></li><li><a href="docs.html#cli">CLI reference</a></li><li><a href="docs.html#troubleshooting">Troubleshooting</a></li></ul></div>
+    <div><h2>Project</h2><ul><li><a href="https://github.com/srthk4370-IIITH/CodeArch" rel="noopener">GitHub</a></li><li><a href="https://www.npmjs.com/package/codearch" rel="noopener">npm</a></li><li><a href="https://github.com/srthk4370-IIITH/CodeArch/issues" rel="noopener">Issues</a></li></ul></div>
   </div>
+  <div class="wrap fine"><span>MIT licence. Open source.</span><span>No cookies. No trackers.</span></div>
 </footer>
 </body>
 </html>
