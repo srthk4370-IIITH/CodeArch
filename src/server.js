@@ -380,6 +380,7 @@ function startServer({ root: initialRoot = null, port, suggest = null }) {
   if (initialRoot) loadRepo(initialRoot);
 
   // Large answers (the graph is megabytes on big repos) are compressed: much faster to load.
+  const staticGz = new Map(); // web file -> { etag, gzipped body }
   const gzipOk = (res) => /\bgzip\b/.test(res.req?.headers['accept-encoding'] || '');
   // What the browser does not use is left out of the graph it receives (search and AI keep it all
   // on the server): user facing strings, full behaviour facts (only the API names are shown).
@@ -495,7 +496,7 @@ function startServer({ root: initialRoot = null, port, suggest = null }) {
       }
 
       // Settings sheet: reachable with or without an open repository. Keys are only ever sent back masked.
-      if (p === '/api/editor' && req.method === 'GET') return json(res, 200, { found: require('./editor').detect(), schemes: require('./editor').schemes(), platform: process.platform });
+      if (p === '/api/editor' && req.method === 'GET') return json(res, 200, { found: await require('./editor').detectAsync(), schemes: require('./editor').schemes(), platform: process.platform });
       if (p === '/api/doctor' && req.method === 'GET') return json(res, 200, await require('./doctor').run({ cloud: url.searchParams.get('cloud') !== '0' }));
       // Install Ollama (Windows): only after the person's click, which sends consent: true.
       if (p === '/api/firstrun/ollama-install' && req.method === 'POST') {
@@ -956,9 +957,15 @@ function startServer({ root: initialRoot = null, port, suggest = null }) {
       const file = path.join(WEB, p === '/' ? 'index.html' : path.normalize(p).replace(/^([\\/])+/, '') + (p.endsWith('/') ? 'index.html' : ''));
       if (file.startsWith(WEB + path.sep) && fs.existsSync(file) && fs.statSync(file).isFile()) {
         const type = TYPES[path.extname(file)] || 'application/octet-stream';
+        // The app's own files: checked on every load (no-cache) but answered 304 when unchanged, and compressed
+        // once per version instead of on every request (a page load asks for about forty of them at once).
+        const st = fs.statSync(file), etag = `"${st.size.toString(36)}-${Math.round(st.mtimeMs).toString(36)}"`;
+        if (req.headers['if-none-match'] === etag) { res.writeHead(304, { ETag: etag, 'Cache-Control': 'no-cache' }); return res.end(); }
         if (/text|javascript|json|svg/.test(type) && gzipOk(res)) {
-          res.writeHead(200, { 'Content-Type': type, 'Content-Encoding': 'gzip', Vary: 'Accept-Encoding', 'Cache-Control': 'no-cache' });
-          return fs.createReadStream(file).on('error', () => res.end()).pipe(zlib.createGzip({ level: 6 })).pipe(res);
+          let c = staticGz.get(file);
+          if (!c || c.etag !== etag) { c = { etag, body: zlib.gzipSync(fs.readFileSync(file), { level: 6 }) }; staticGz.set(file, c); }
+          res.writeHead(200, { 'Content-Type': type, 'Content-Encoding': 'gzip', Vary: 'Accept-Encoding', 'Cache-Control': 'no-cache', ETag: etag });
+          return res.end(c.body);
         }
         res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'no-cache' });
         return fs.createReadStream(file).on('error', () => res.end()).pipe(res);
@@ -976,7 +983,7 @@ function startServer({ root: initialRoot = null, port, suggest = null }) {
     server.on('close', () => { cloneCtl?.abort(); store.flushAll(); state.local?.abort.abort(); state.ragAbort?.abort(); worker?.terminate(); worker = null; ollama.shutdown(); require('./engine').stop(); }); // nothing keeps running (or keeps the process alive) after close
     ollama.install();
     store.gc({ current: initialRoot }); // low priority, async: caches of projects unused for 30 days go
-    server.listen(port, '127.0.0.1', () => ok({ server, url: `http://127.0.0.1:${server.address().port}` }));
+    server.listen(port, '127.0.0.1', () => { require('./editor').detectAsync(); return ok({ server, url: `http://127.0.0.1:${server.address().port}` }); });
   });
 }
 

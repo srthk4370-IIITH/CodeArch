@@ -716,3 +716,12 @@ Done:
 - `src/ollama.js`: a private lean `ollama serve` is recorded and reused by other CodeArch processes; an Ollama started by another CodeArch counts as already running (no second private one). If the owner quits, the next check starts a new one.
 - Tests: `test/share.js`; the engine idle test uses an 8 s idle time so a busy machine does not trip it. 627 passed.
 Next: publish to npm.
+
+## 2026-12-14 New user pass before npm publish
+Plan: walk a brand new user (empty CodeArch home, no keys) through home, first-run card, settings, opening a repo, cleaning and quitting; fix real bugs only.
+Done:
+- `/api/editor` looked for 14 editor commands with synchronous file checks over every PATH folder: 7.7 s with the whole server frozen, so the home screen hung on load. Now `editor.detectAsync()` (non-blocking, cached ten minutes, warmed when the server starts).
+- Home: `app.js` started `boot()` before `firstrun.js` had loaded, so a quick server answer reached the home screen with no first-run card for a new user. Boot now waits for DOMContentLoaded.
+- Static web files: gzipped once per version and answered 304 by ETag (were re-compressed for all ~40 files on every load). Google Fonts load without blocking the page (offline or slow networks).
+- Progress sync sent empty notes and created `.codearch/` in the repository; notes are now written only when they change, so a repository stays untouched until a note or explanation is saved.
+- Checked fine: fresh setup state, settings save and validation, key removal, settings file 0600, cache/recent/repo clearing (unknown folders refused), Ollama start and stop (this machine's Ollama GPU discovery times out after the reboot: Ollama's problem; CodeArch reports it down and stops what it started). 627 tests pass.

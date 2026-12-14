@@ -238,7 +238,9 @@ function writeProgress(root, patch) {
     if (!(k in (patch || {}))) continue;
     const v = patch[k];
     if (kind === 'list' && Array.isArray(v)) personal[k] = v.filter((x) => typeof x === 'string').slice(0, 20000);
-    else if (kind === 'map' && v && typeof v === 'object' && !Array.isArray(v)) { cur.notes = v; notesChanged = true; }
+    // notes live in the repository (.codearch): written only when they really change, so syncing reading
+    // progress never creates that folder for an empty set of notes
+    else if (kind === 'map' && v && typeof v === 'object' && !Array.isArray(v) && JSON.stringify(v) !== JSON.stringify(cur.notes || {})) { cur.notes = v; notesChanged = true; }
   }
   const text = JSON.stringify(personal);
   if (text.length > MAX_PROGRESS) throw new Error('progress too large');

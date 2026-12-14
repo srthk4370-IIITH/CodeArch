@@ -32,6 +32,25 @@ const onPath = (names) => resolveCmd(names)?.name || null;
 function detect() {
   return Object.entries(EDITORS).map(([id, [label, names]]) => ({ id, label, cli: onPath(names) })).filter((e) => e.cli);
 }
+// The same, without blocking the server: a long PATH on a slow disk took seconds with the checks above,
+// and every other request waited. Looked up once in the background and kept for ten minutes.
+async function resolveCmdAsync(names, env = process.env) {
+  const dirs = String(env.PATH || env.Path || "").split(path.delimiter).filter(Boolean);
+  const exts = WIN ? [".exe", ".cmd", ".bat", ""] : [""];
+  for (const n of names) {
+    const hits = await Promise.all(dirs.flatMap((d) => exts.map((e) => { const p = path.join(d.replace(/^"|"$/g, ""), n + e); return fs.promises.stat(p).then((st) => (st.isFile() ? p : null), () => null); })));
+    if (hits.some(Boolean)) return n;
+  }
+  return null;
+}
+let found = null, foundAt = 0;
+function detectAsync() {
+  if (!found || Date.now() - foundAt > 600000) {
+    foundAt = Date.now();
+    found = Promise.all(Object.entries(EDITORS).map(async ([id, [label, names]]) => ({ id, label, cli: await resolveCmdAsync(names) }))).then((l) => l.filter((e) => e.cli)).catch(() => []);
+  }
+  return found;
+}
 const schemes = () => ({ ...URL_SCHEMES });
 
 // VS Code, Cursor and Windsurf put a .cmd shim in an install's bin folder. The real program is a few
@@ -97,4 +116,4 @@ function open(root, spec) {
   return { ok: true, opened: p.abs === root ? '' : p.rel, ...(p.revealed ? { revealed: true } : {}) };
 }
 
-module.exports = { detect, open, plan, schemes, EDITORS, isText };
+module.exports = { detect, detectAsync, open, plan, schemes, EDITORS, isText };
