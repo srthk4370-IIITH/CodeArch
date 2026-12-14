@@ -20,11 +20,18 @@ const store = require('./store');
 const settings = require('./settings');
 
 const WEB = path.join(__dirname, '..', 'web');
-const NM = path.join(__dirname, '..', 'node_modules');
+// Where a dependency lives: beside the code in a checkout, one folder up (hoisted by npm) when CodeArch itself is installed under node_modules.
+function nmFile(rel) {
+  for (let d = path.join(__dirname, '..'); d !== path.dirname(d); d = path.dirname(d)) {
+    const p = path.join(d, 'node_modules', rel);
+    if (fs.existsSync(p)) return p;
+  }
+  return path.join(__dirname, '..', 'node_modules', rel);
+}
 const VENDOR = {
-  'cytoscape.js': path.join(NM, 'cytoscape/dist/cytoscape.min.js'),
-  'dagre.js': path.join(NM, 'dagre/dist/dagre.min.js'),
-  'cytoscape-dagre.js': path.join(NM, 'cytoscape-dagre/dist/cytoscape-dagre.js'),
+  'cytoscape.js': nmFile('cytoscape/dist/cytoscape.min.js'),
+  'dagre.js': nmFile('dagre/dist/dagre.min.js'),
+  'cytoscape-dagre.js': nmFile('cytoscape-dagre/dist/cytoscape-dagre.js'),
 };
 // Cytoscape keeps two frame loops running for as long as a graph exists, even while the map is hidden.
 // Its frames go through window.cyRaf (web/cygate.js), which holds them while no graph is on screen.
@@ -137,7 +144,8 @@ async function ollamaInfo() {
 function clearRepoData(root, what = 'repo') { return store.clear(root, what); }
 
 function startServer({ root: initialRoot = null, port, suggest = null }) {
-  require('./settings').apply(); // choices saved in the Settings sheet
+  require('./settings').apply();
+  try { repo.prune(); } catch {} // drop test and agent folders in the temp directory that are gone
   const suggestion = suggest ? { target: String(suggest), name: path.basename(String(suggest).replace(/[\\/]+$/, '')) || String(suggest) } : null;
   // One repo at a time. Without one the UI shows the home screen; opening another replaces this state.
   let root = null, rootAbs = null, cacheDir = null, dataDir = null, knowledgeFile = null, graphFile = null, hasRemote = false, worker = null;
@@ -389,7 +397,7 @@ function startServer({ root: initialRoot = null, port, suggest = null }) {
     res.writeHead(code, { 'Content-Type': 'application/json', ...rid() }); res.end(body);
   };
   // Requests that do not belong to one repository: they never carry or need a sid.
-  const SID_FREE = ['/api/status', '/api/open', '/api/editor', '/api/pick-folder'], SID_FREE_PREFIX = ['/api/setup', '/api/settings', '/api/recent', '/api/firstrun', '/api/diag'];
+  const SID_FREE = ['/api/status', '/api/open', '/api/editor', '/api/pick-folder'], SID_FREE_PREFIX = ['/api/setup', '/api/settings', '/api/recent', '/api/firstrun', '/api/diag', '/api/doctor'];
   const sidFree = (p) => SID_FREE.includes(p) || SID_FREE_PREFIX.some((x) => p.startsWith(x));
   // The map's graph is serialized and compressed once per version of it (not once per request) and kept; the
   // browser revalidates with If-None-Match and gets a 304. The lean form leaves out the heavy per function
@@ -487,6 +495,19 @@ function startServer({ root: initialRoot = null, port, suggest = null }) {
 
       // Settings sheet: reachable with or without an open repository. Keys are only ever sent back masked.
       if (p === '/api/editor' && req.method === 'GET') return json(res, 200, { found: require('./editor').detect(), schemes: require('./editor').schemes(), platform: process.platform });
+      if (p === '/api/doctor' && req.method === 'GET') return json(res, 200, await require('./doctor').run({ cloud: url.searchParams.get('cloud') !== '0' }));
+      // Install Ollama (Windows): only after the person's click, which sends consent: true.
+      if (p === '/api/firstrun/ollama-install' && req.method === 'POST') {
+        if (!isJson(req)) return json(res, 415, { error: 'JSON only' });
+        const b = await body(req);
+        if (b.consent !== true) return json(res, 400, { error: 'Consent is needed first.' });
+        if (process.platform !== 'win32') return json(res, 400, { error: 'Install Ollama with the official command shown on the page.' });
+        const send = sse(res), ac = new AbortController();
+        res.on('close', () => { if (!res.writableEnded) ac.abort(); });
+        const r = await require('./ollamainstall').installWindows(send, ac.signal);
+        send(r.ok ? 'done' : 'fail', r.ok ? r : { error: r.error });
+        return res.end();
+      }
       if (p === '/api/firstrun/pull' && req.method === 'POST') {
         if (!isJson(req)) return json(res, 415, { error: 'JSON only' });
         const { models = [] } = await body(req), fr = require('./firstrun'), c = local.config();
@@ -526,7 +547,8 @@ function startServer({ root: initialRoot = null, port, suggest = null }) {
         }
         if (p === '/api/settings/ollama') return json(res, 200, await ollamaInfo());
         if (p === '/api/settings/clear') {
-          if (b.what === 'recent') { for (const r of repo.recent()) repo.forget(r.root); return json(res, 200, { ok: true, recent: repo.recent() }); }
+          if (b.what === 'missing') { const n = repo.clearMissing(); return json(res, 200, { ok: true, removed: n, recent: repo.recentAll() }); }
+          if (b.what === 'recent') { for (const r of repo.recentAll()) repo.forget(r.root); return json(res, 200, { ok: true, recent: repo.recent() }); }
           if (b.what === 'telemetry') { require('./telemetry').clear(); return json(res, 200, { ok: true, storage: storageView() }); }
           if (b.what === 'all-cache') { const r = store.clear(null, 'all-cache'); return json(res, 200, { ok: true, ...r, storage: storageView() }); }
           if (['cache', 'saved', 'answers'].includes(b.what)) {
@@ -555,7 +577,12 @@ function startServer({ root: initialRoot = null, port, suggest = null }) {
         }
         return json(res, 200, store.readProgress(root));
       }
-      if (p === '/api/recent') return json(res, 200, repo.recent());
+      if (p === '/api/recent') return json(res, 200, url.searchParams.get('all') ? repo.recentAll() : repo.recent());
+      if (p === '/api/recent/remove' && req.method === 'POST') {
+        if (!isJson(req)) return json(res, 415, { error: 'JSON only' });
+        repo.removeId(String((await body(req)).id || ''));
+        return json(res, 200, repo.recentAll());
+      }
       if (p === '/api/recent/forget' && req.method === 'POST') {
         if (!isJson(req)) return json(res, 415, { error: 'JSON only' });
         repo.forget(String((await body(req)).root || ''));

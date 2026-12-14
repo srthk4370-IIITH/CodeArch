@@ -5,7 +5,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-const dir = () => process.env.CODEARCH_HOME || path.join(os.homedir(), '.codearch');
+const dir = () => require('./home').home();
 const file = () => path.join(dir(), 'settings.json');
 const KEY_ENV = { anthropic: 'ANTHROPIC_API_KEY', openai: 'OPENAI_API_KEY', github: 'GITHUB_TOKEN' };
 const PROVIDERS = Object.keys(KEY_ENV); // two cloud providers, plus the GitHub token

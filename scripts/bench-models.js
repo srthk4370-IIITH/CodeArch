@@ -7,6 +7,7 @@
 // With no lists: every installed chat model, every installed embedding model. --chat "" skips chat models.
 // Results merge into scripts/bench-results.json (by model) and scripts/bench-results.md.
 const fs = require('fs');
+if (!process.env.CODEARCH_HOME) process.env.CODEARCH_HOME = require('fs').mkdtempSync(require('path').join(require('os').tmpdir(), 'ca-bench-')); // never the real ~/.codearch
 const os = require('os');
 const path = require('path');
 const local = require('../src/local');

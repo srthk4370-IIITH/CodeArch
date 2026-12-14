@@ -5,6 +5,7 @@
 // it agrees with the first model on easy or hard. Then every answer side by side.
 //   node scripts/bench-local.js [repo path] [model ...]     (default: installed ladder models)
 const fs = require('fs');
+if (!process.env.CODEARCH_HOME) process.env.CODEARCH_HOME = require('fs').mkdtempSync(require('path').join(require('os').tmpdir(), 'ca-bench-')); // never the real ~/.codearch
 const path = require('path');
 const { analyze } = require('../src/analyze');
 const { summarizeAll } = require('../src/summarize');

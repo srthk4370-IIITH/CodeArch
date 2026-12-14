@@ -55,6 +55,10 @@ Your browser opens the app. Start with Understand, then look at Map.
 - Cloud (optional): open Settings in the app, pick Anthropic or OpenAI and paste a key. A token budget keeps costs visible.
 - Without either, the map, search, stack and lessons still work from static analysis.
 
+## Health check
+
+`codearch doctor` checks Ollama, the model and embedding model, your cloud key, GPU placement, free memory, disk space and the cache, then prints one line per check with a fix. It exits with code 1 when something is red. The same checks appear in the first-time setup and in Settings, Diagnostics, where a missing Ollama can be installed (Windows, after you click) and a model downloaded with one button.
+
 ## Privacy
 
 Your code stays on your machine. Nothing is sent anywhere unless you turn on a cloud model, and then only the pieces you ask about are sent. Keys are saved in a `.env` file (`~/.codearch/.env` for installed copies), never in your repository. Notes and progress for a repository are saved in its `.codearch/` folder as plain JSON. You can delete it any time.

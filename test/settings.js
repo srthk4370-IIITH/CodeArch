@@ -77,7 +77,7 @@ module.exports = async function settingsTests(check) {
     await new Promise((r) => server.close(r));
     for (const k of Object.keys(process.env)) if (!(k in saved)) delete process.env[k];
     Object.assign(process.env, saved);
-    delete process.env.CODEARCH_HOME;
+    if (saved.CODEARCH_HOME === undefined) delete process.env.CODEARCH_HOME; // restored above, never left unset for later suites
     fs.rmSync(home, { recursive: true, force: true });
   }
 };

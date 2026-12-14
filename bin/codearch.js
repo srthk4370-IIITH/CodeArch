@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// codearch doctor                 health checks for this computer (exit code 1 when something is red)
 // codearch [github-url | owner/repo | path] [--port N] [--no-open] [--json out.json] [--setup]
 // First-time setup (models, keys, editor) is a card on the home screen. --setup opens it again.
 const fs = require('fs');
@@ -31,11 +32,32 @@ const diffQ = diffBase ? `&diff=${encodeURIComponent(diffBase)}` : '';
 const noOpen = args.includes('--no-open') && args.splice(args.indexOf('--no-open'), 1);
 const forceSetup = args.includes('--setup') && args.splice(args.indexOf('--setup'), 1);
 const setupQ = forceSetup ? '&setup=1' : ''; // --setup opens the first-time setup card on the home screen
-const target = args[0] || null; // no argument: home screen in the browser
+const doctorCmd = args[0] === 'doctor';
+const target = doctorCmd ? null : args[0] || null; // no argument: home screen in the browser
 
 if (target === '-h' || target === '--help') {
-  console.log('Usage: codearch [github-url | owner/repo | path] [--port 4317] [--no-open] [--json graph.json] [--diff main] [--setup]');
+  console.log('Usage: codearch [github-url | owner/repo | path] [--port 4317] [--no-open] [--json graph.json] [--diff main] [--setup]\n       codearch doctor   check Ollama, models, memory, disk and keys; exit code 1 on a red row');
   process.exit(0);
+}
+
+if (doctorCmd) {
+  (async () => {
+    const r = await require('../src/doctor').run({ appPort: port });
+    const mark = { ok: 'OK  ', warn: 'WARN', bad: 'FAIL' }, w = Math.max(...r.rows.map((x) => x.label.length));
+    const tty = process.stdout.isTTY && !process.env.NO_COLOR, col = { ok: 32, warn: 33, bad: 31 };
+    console.log(`CodeArch ${r.versions.codearch}   Node ${r.versions.node}   Ollama ${r.versions.ollama || 'not running'}`);
+    console.log(r.hardware.recommended.text + '\n');
+    for (const x of r.rows) {
+      const m = tty ? `[${col[x.status]}m${mark[x.status]}[0m` : mark[x.status];
+      console.log(`${m}  ${x.label.padEnd(w)}  ${x.detail}`);
+      if (x.fix && x.status !== 'ok') console.log(`      ${' '.repeat(w)}  Fix: ${x.fix}`);
+    }
+    const bad = r.rows.filter((x) => x.status === 'bad').length, warn = r.rows.filter((x) => x.status === 'warn').length;
+    console.log(`
+${bad ? `${bad} problem${bad > 1 ? 's' : ''} to fix` : 'Everything needed works'}${warn ? `, ${warn} note${warn > 1 ? 's' : ''}` : ''}.`);
+    process.exit(bad ? 1 : 0);
+  })().catch((e) => { console.error(e.message || e); process.exit(1); });
+  return;
 }
 
 const open = (url) => {

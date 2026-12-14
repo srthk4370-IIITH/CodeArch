@@ -13,7 +13,7 @@ const RING = 500, ROTATE = 256 * 1024, FLUSH_MS = 4000;
 const ring = [];
 let queue = [], timer = null, hooked = false, writes = 0;
 
-const home = () => process.env.CODEARCH_HOME || path.join(os.homedir(), '.codearch');
+const home = () => require('./home').home();
 const fileOf = () => path.join(home(), 'cache', 'telemetry.jsonl');
 const now = () => Date.now();
 

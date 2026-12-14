@@ -3,3 +3,6 @@ node_modules/
 .env
 dist/
 bench/results-*.json
+
+# stray output from a test run with an unset home
+undefined/

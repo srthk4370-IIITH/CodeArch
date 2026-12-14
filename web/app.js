@@ -345,13 +345,17 @@ function ago(iso) {
   if (min < 1440) return plural(Math.round(min / 60), 'hour') + ' ago';
   return plural(Math.round(min / 1440), 'day') + ' ago';
 }
+// Cytoscape warns once about a custom wheel sensitivity (ours is deliberate, a gentler zoom): keep that out of the console.
+function cytoscapeQuiet(o) { const w = console.warn; console.warn = () => {}; try { return cytoscape(o); } finally { console.warn = w; } }
+let HOME_GONE = false; // show the moved or deleted entries
 async function showHome(error, suggest) {
   $('#loading').classList.add('hidden');
   $('#home').classList.remove('hidden');
   document.body.classList.add('at-home');
   const err = $('#homeError');
   err.textContent = error || ''; err.classList.toggle('hidden', !error);
-  const recent = (await (await fetch('/api/recent')).json()).filter((r) => !/[\\/](temp|tmp)[\\/]/i.test(r.root || ''));
+  const all = (await (await fetch('/api/recent?all=1')).json()).filter((r) => r.missing || !/[\\/](temp|tmp)[\\/]/i.test(r.root || ''));
+  const recent = all.filter((r) => !r.missing), gone = all.filter((r) => r.missing); // folders that moved or were deleted wait behind a quiet toggle
   // The repository passed on the command line (or in ?repo=) comes first and is highlighted; opening it is your choice.
   if (!suggest) { try { suggest = (await (await fetch('/api/status')).json()).suggest?.target || null; } catch {} }
   let sug = null;
@@ -363,9 +367,10 @@ async function showHome(error, suggest) {
   // Each recent repository as a card: where it lives, when it was opened, how far the guide got.
   const progress = (r) => { try { const d = JSON.parse(localStorage.getItem(`ca-chapters:${r.id || r.name}`) || '[]'); return d.length; } catch { return 0; } };
   const host = (r) => (r.url ? r.url.replace(/^https?:\/\/(www\.)?/, '') : r.root.replace(/\\/g, '/').split('/').slice(-3, -1).join('/'));
-  $('#homeRecent').innerHTML = recent.length ? `<div class="home-sec"><span>Recent</span></div><div class="recent-grid">${recent.map((r) => { const n = progress(r);
+  const goneHtml = (list) => `<div class="rc-gone"><button class="link-btn" data-gone="toggle" aria-expanded="${HOME_GONE}">${list.length} moved or deleted, ${HOME_GONE ? 'hide' : 'show'}</button></div>${HOME_GONE ? `<div class="recent-grid">${list.map((r) => `<div class="recent missing"><div class="rc-top"><span class="rc-kind">Not found</span><button class="r-x" data-remove="${esc(r.id)}" title="Remove from recent" aria-label="Remove ${esc(r.name)} from recent">×</button></div><b>${esc(r.name)}</b><span class="rc-path">${esc(r.root.replace(/\\/g, '/'))}</span></div>`).join('')}</div>` : ''}`;
+  $('#homeRecent').innerHTML = recent.length || gone.length ? `<div class="home-sec"><span>Recent</span></div>${recent.length ? `<div class="recent-grid">${recent.map((r) => { const n = progress(r);
     const isSug = r === sug;
-    return `<div class="recent${isSug ? ' sug' : ''}" data-target="${esc(r.url || r.root)}" role="button" tabindex="0"><div class="rc-top"><span class="rc-kind">${isSug ? '<span class="sug-tag">Suggested</span>' : r.url ? 'GitHub' : 'Folder'}</span><button class="r-x" data-forget="${esc(r.root)}" title="Remove from recent">×</button></div><b>${esc(r.name)}</b><span class="rc-path">${esc(host(r))}</span><div class="rc-foot"><span>${isSug ? 'Open ' + esc(r.name) : r.opened ? ago(r.opened) : ''}</span>${n ? `<span class="rc-prog"><i style="width:${Math.min(100, Math.round(100 * n / 7))}%"></i></span>` : ''}</div></div>`; }).join('')}</div>` : '';
+    return `<div class="recent${isSug ? ' sug' : ''}" data-target="${esc(r.url || r.root)}" role="button" tabindex="0"><div class="rc-top"><span class="rc-kind">${isSug ? '<span class="sug-tag">Suggested</span>' : r.url ? 'GitHub' : 'Folder'}</span><button class="r-x" data-remove="${esc(r.id)}" title="Remove from recent" aria-label="Remove ${esc(r.name)} from recent">×</button></div><b>${esc(r.name)}</b><span class="rc-path">${esc(host(r))}</span><div class="rc-foot"><span>${isSug ? 'Open ' + esc(r.name) : r.opened ? ago(r.opened) : ''}</span>${n ? `<span class="rc-prog"><i style="width:${Math.min(100, Math.round(100 * n / 7))}%"></i></span>` : ''}</div></div>`; }).join('')}</div>` : ''}${gone.length ? goneHtml(gone) : ''}` : '';
   if (typeof renderModels === 'function') renderModels();
   if (S.firstRun && typeof frShow === 'function') frShow();
   if (sug && !$('#homeInput').value) $('#homeInput').value = suggest;
@@ -379,8 +384,9 @@ async function openTarget(target) {
 }
 $('#homeForm').addEventListener('submit', (e) => { e.preventDefault(); const t = $('#homeInput').value.trim(); if (t) openTarget(t); });
 $('#homeRecent').addEventListener('click', async (e) => {
-  const x = e.target.closest('[data-forget]');
-  if (x) { await fetch('/api/recent/forget', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ root: x.dataset.forget }) }); return showHome(); }
+  const x = e.target.closest('[data-remove]');
+  if (x) { await fetch('/api/recent/remove', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: x.dataset.remove }) }); return showHome(); }
+  if (e.target.closest('[data-gone]')) { HOME_GONE = !HOME_GONE; return showHome(); }
   const r = e.target.closest('[data-target]'); if (r) openTarget(r.dataset.target);
 });
 $('#homeRecent').addEventListener('keydown', (e) => { const r = e.target.closest('[data-target]'); if (r && e.key === 'Enter') openTarget(r.dataset.target); });
@@ -523,7 +529,7 @@ function renderTree() {
   $('#tree').innerHTML = out.join('') || '<div class="empty">No source files</div>';
 }
 // File type badge, coloured like the usual editor icons.
-const FILE_ICONS = { js: ['JS', '#e8c547'], mjs: ['JS', '#e8c547'], cjs: ['JS', '#e8c547'], jsx: ['JSX', '#4fc1e9'], ts: ['TS', '#3b8eea'], tsx: ['TSX', '#3b8eea'], mts: ['TS', '#3b8eea'], py: ['PY', '#4b8bbe'], go: ['GO', '#00add8'], rs: ['RS', '#dea584'], java: ['JV', '#e76f00'], kt: ['KT', '#a97bff'], rb: ['RB', '#e0115f'], php: ['PHP', '#8892bf'], cs: ['C#', '#68217a'], c: ['C', '#659ad2'], h: ['H', '#a074c4'], cpp: ['C++', '#659ad2'], swift: ['SW', '#f05138'], md: ['MD', '#7aa7ff'], json: ['{}', '#cbcb41'], yml: ['YML', '#cb4b16'], yaml: ['YML', '#cb4b16'], html: ['<>', '#e44d26'], css: ['#', '#42a5f5'], sh: ['$', '#89e051'], toml: ['TML', '#9c4221'], lua: ['LUA', '#6c78ff'], dart: ['DT', '#40c4ff'] };
+const FILE_ICONS = { js: ['JS', '#e8c547'], mjs: ['JS', '#e8c547'], cjs: ['JS', '#e8c547'], jsx: ['JSX', '#4fc1e9'], ts: ['TS', '#3b8eea'], tsx: ['TSX', '#3b8eea'], mts: ['TS', '#3b8eea'], py: ['PY', '#4b8bbe'], go: ['GO', '#00add8'], rs: ['RS', '#dea584'], java: ['JV', '#e76f00'], kt: ['KT', '#e8833a'], rb: ['RB', '#e0115f'], php: ['PHP', '#8892bf'], cs: ['C#', '#4caf7d'], c: ['C', '#659ad2'], h: ['H', '#6fa8dc'], cpp: ['C++', '#659ad2'], swift: ['SW', '#f05138'], md: ['MD', '#7aa7ff'], json: ['{}', '#cbcb41'], yml: ['YML', '#cb4b16'], yaml: ['YML', '#cb4b16'], html: ['<>', '#e44d26'], css: ['#', '#42a5f5'], sh: ['$', '#89e051'], toml: ['TML', '#9c4221'], lua: ['LUA', '#6c78ff'], dart: ['DT', '#40c4ff'] };
 function fileIcon(name) { const [t, c] = FILE_ICONS[name.split('.').pop().toLowerCase()] || ['·', 'var(--text3)']; return `<span class="fi" style="color:${c}">${esc(t)}</span>`; }
 $('#tree').addEventListener('click', (e) => {
   const n = e.target.closest('.node'); if (!n) return;
@@ -1390,8 +1396,9 @@ function renderGraph() {
   const text = css('--text'), text2 = css('--text2'), accent = css('--accent'), bad = css('--bad'), warn = css('--warn'), good = css('--good');
   const sky = accent, rose = roseC(), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const prevPos = S.cy && S.cy.nodes ? Object.fromEntries(S.cy.nodes().not(':parent').map((n) => [n.id(), { ...n.position() }])) : null;
+
   S.cy?.destroy();
-  S.cy = cytoscape({
+  S.cy = cytoscapeQuiet({
     container: $('#cy'), elements: els, minZoom: 0.05, maxZoom: 3, wheelSensitivity: 0.25,
     style: [
       // Nodes: soft glass cards. A solid tinted fill (data.fill) so lines never show through, a hair border, glow only on hover or pick.
@@ -2754,7 +2761,7 @@ function mindMap() {
   for (const s of steps) for (const d of s.m.deps) if (shown.has(d.to)) {
     els.push({ data: { id: `f${s.m.id}>f${d.to}`, source: 'f' + s.m.id, target: 'f' + d.to, color: modColor(s.m.id), label: via(s.m.id, d.to).map((x) => x + '()').join('\n'), w: Math.min(5, 1.2 + Math.log2(1 + d.weight)) } });
   }
-  const fcy = cytoscape({
+  const fcy = cytoscapeQuiet({
     container: $('#flowCy'), elements: els, minZoom: 0.2, maxZoom: 1.25, wheelSensitivity: 0.25,
     style: [
       { selector: 'node', style: { shape: 'round-rectangle', width: 230, height: 'data(h)', 'background-color': 'data(bg)', 'background-opacity': 'data(bga)', 'border-width': 2, 'border-color': 'data(color)', label: 'data(label)', 'text-wrap': 'wrap', 'text-max-width': 206, 'text-valign': 'center', 'text-halign': 'center', color: text, 'font-size': 12, 'line-height': 1.4, 'font-family': 'Geist, Inter, sans-serif' } },

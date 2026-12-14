@@ -73,6 +73,8 @@ const postSse = async (url, data) => {
 module.exports = { fakeAnthropic };
 if (require.main === module) (async () => {
   let fake;
+  // Never the real ~/.codearch: usage, memory and caches of this run go to a temp folder (keys still come from the environment or the repo .env).
+  if (!process.env.CODEARCH_HOME) process.env.CODEARCH_HOME = fs.mkdtempSync(path.join(require('os').tmpdir(), 'ca-ai-run-'));
   if (FAKE) {
     fake = await fakeAnthropic();
     // An empty home folder: the run must not touch the real memory, usage or caches.

@@ -1,7 +1,8 @@
 /* Map views (Parts, Calls, section drilldown, Flow): same glass language as the ring map. */
 
 /* ---------- Flow: a quiet timeline ---------- */
-#flow { overflow: auto; }
+#flow { overflow: auto; -webkit-mask-image: linear-gradient(to bottom, transparent 0, transparent 44px, #000 80px, #000 calc(100% - 64px), transparent calc(100% - 10px)); mask-image: linear-gradient(to bottom, transparent 0, transparent 44px, #000 80px, #000 calc(100% - 64px), transparent calc(100% - 10px)); } /* rows scroll under the floating toolbar and key: fade them out instead of colliding */
+#map:has(#flow:not(.hidden)) .map-key { background: var(--glass-solid); }
 .fl-bar { padding: 8px 12px; border: 1px solid var(--hair); border-radius: 14px; background: var(--fill); backdrop-filter: blur(10px); width: fit-content; max-width: 100%; }
 .fl-tree { position: relative; padding-bottom: 40px; }
 .fl-row { padding: 3px 0 3px calc(var(--d) * 30px); }

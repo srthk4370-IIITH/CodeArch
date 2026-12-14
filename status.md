@@ -1,22 +1,23 @@
 # Status
 
-**State:** Home opens first (CLI repo is suggested there); Settings sheet saves to ~/.codearch/settings.json and applies live. Branch overnight-map-ideas. Four spaces in a glass top bar (Understand: Guide, Ideas, Breakdown, Stack, Lessons, Share menu with Present; Map: Parts, Calls, Links, Flow, All files, All functions; Code; Contribute). Landing with a dot horizon and metallic wordmark; boot screen with real progress. All files and All functions are a ring (sections as bands, bundled lines, hover traces); Links shows every link of one file with a grouped list. Ideas finds what the code is made of and the local model names each one. Ollama is started when needed and stopped on exit only if CodeArch started it. Per-repo memory lives in <repo>/.codearch. Background reading pauses when the laptop is short of memory or busy. Install: scripts/pack.js builds a package (official Node + app), scripts/install.ps1 / install.sh install it; nothing published yet. /lab/ measures the browser-only path (WebGPU models, folder access, parsing). 346 automated checks pass.
+**State:** v0.1.0 ready to publish (npm package, install scripts, site/, MIT). Home opens first; first-run card on home (also `codearch --setup`); Settings sheet saves to ~/.codearch/settings.json and applies live. Four spaces: Understand, Map, Code, Contribute. ~/.codearch holds settings, recent list, rebuildable caches and personal notes; <repo>/.codearch holds only paid explanations, created on first save. Local model runs on a private lean Ollama with a memory governor. 593 automated checks pass. Branch overnight-map-ideas, pushed to main.
 
 ## Run
 ```
-python onboarding/onboard.py                       # setup window: machine, local model, keys, verify, launch
+node bin/codearch.js doctor                      # health checks, exit 1 on red
 node bin/codearch.js                               # home screen: recent repos, open by URL or path
 node bin/codearch.js <github-url | owner/repo | path> [--port 4317] [--no-open]
 node bin/codearch.js <path> --json graph.json      # headless export
-npm test                                           # 482 checks
+npm test                                           # 593 checks
 node scripts/pack.js                               # dist/codearch-<os>-<arch>.zip|tar.gz
 .\scripts\install.ps1 -Zip dist\codearch-win-x64.zip  # install a local build (Windows)
 npm run test:ai [repo] [--fake] [--full]           # every AI feature end to end, tokens per step
 npm run bench:local [repo] [models]                # compare local models on real functions
 ```
-Settings live in the git ignored `.env` (written by the onboarder or the in-app Settings).
+Settings live in ~/.codearch/settings.json and keys in ~/.codearch/.env when installed, the git ignored `.env` in a source checkout (written by the first-run card or the Settings sheet). `CODEARCH_HOME` moves that folder.
 
 ## Built
+- **Final pre-release pass (2026-12-14)**: a fresh `npm install` of the package now serves the map libraries (they were looked up in the wrong node_modules); favicon, purple removed, Settings sheet no longer scrolls sideways, Flow rows no longer collide with the toolbar, local date in export names.
 - **Storage safety (2026-12-14)**: unreadable store files are moved aside and newer ones kept read only; writes retry and merge with another running copy; .codearch is created on the first saved explanation; personal notes live in ~/.codearch/personal; case-insensitive folder identity; search patches changed chunks instead of rebuilding; vectors file is checksummed; browser progress keyed by repo id.
 - **Round 9 (2026-12-14)**: embeddings start right after parsing (BM25 at once, vectors in the background, re-embedded when a summary lands); small functions read 3 to 7 per local prompt; hardware model ladder and key-functions-first sweep (setting: read every function); cloud prompt caching with cached tokens in telemetry; first questions answered from the map at analysis time (`src/precomputed.js`); local answers stream with a Go deeper button; lean cached map payload (brotli, ETag, per file detail); saving, hashing and change tracking moved into the analysis worker. Numbers in HANDBOOK.md.
 - **Round 7 (2026-12-13)**: ring hover on names only, river pickers, home first, settings sheet, wider Guide, quiet local model pace, test watchdog, npm/installer/site ready. Pushed to GitHub.

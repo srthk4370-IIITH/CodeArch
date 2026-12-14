@@ -55,7 +55,8 @@
     "!web/lab/",
     ".env.example",
     "README.md",
-    "CHANGELOG.md"
+    "CHANGELOG.md",
+    "!web/vendor/"
   ],
   "preferGlobal": true,
   "repository": {

@@ -81,6 +81,9 @@ body.cx-on #map .map-zoom, body.cx-on #map .map-key, body.cx-on #mxAns { margin-
 #exMenu { position: fixed; z-index: 75; width: 300px; max-height: calc(100vh - 90px); overflow: auto; padding: 10px; border-radius: 14px; border: 1px solid var(--hair-strong); background: var(--glass-solid); backdrop-filter: var(--blur); box-shadow: 0 18px 50px rgba(0, 0, 0, .35); animation: cxIn .18s ease both; }
 #exMenu.hidden { display: none; }
 .ex-h { font: 500 11px var(--mono); text-transform: uppercase; letter-spacing: .12em; color: var(--text3); padding: 4px 8px 8px; }
+#explorer .ex-h .switch { white-space: nowrap; flex: none; }
+#explorer .ex-h { flex-wrap: nowrap; gap: 6px; padding-left: 12px; padding-right: 10px; letter-spacing: .08em; }
+#explorer .ex-h .switch { gap: 5px; font: 400 11px var(--mono); }
 .ex-g { padding: 2px 0 6px; }
 .ex-gh { font-size: 11.5px; color: var(--text3); padding: 6px 8px 2px; }
 #exMenu button { display: grid; width: 100%; text-align: left; gap: 1px; padding: 7px 8px; border-radius: 8px; background: none; border: 0; color: var(--text); cursor: pointer; font: inherit; }
@@ -131,3 +134,8 @@ body.fr-on #home .home-title { font-size: clamp(40px, 7vh, 72px); margin-bottom:
 .cx-pickd > summary::after { content: ' ▾'; color: var(--text3); }
 .cx-pickd[open] > summary::after { content: ' ▴'; }
 .cx-pickd > summary::-webkit-details-marker { display: none; }
+
+/* First run: model pickers after a key works */
+.fr-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+.fr-pick label { display: grid; gap: 4px; font-size: 12px; color: var(--text3); }
+@media (max-width: 520px) { .fr-pick { grid-template-columns: 1fr; } }

@@ -5,6 +5,8 @@ const fs = require('fs');
 const os = require('os');
 // Each run gets its own home, so two runs at once (or a run beside the real app) share no files,
 // and no saved settings or real local model server leak into the checks.
+process.env.CODEARCH_TEST = '1';
+process.env.CODEARCH_REAL_HOME = path.join(os.homedir(), '.codearch'); // the guard in src/home.js refuses this folder
 const RUN_HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'ca-run-'));
 process.env.USERPROFILE = process.env.HOME = RUN_HOME; // os.homedir(), read when src/repo.js loads
 process.env.CODEARCH_HOME = path.join(RUN_HOME, '.codearch');
@@ -91,6 +93,7 @@ const suites = [
   ['local-cascade', () => require('./local-cascade')(check)], ['ai', () => require('./ai')(check)], ['anthropic', () => require('./anthropic')(check)],
   ['ollama', () => require('./ollama')(check)], ['store', () => require('./store')(check)], ['server', () => require('./server')(check)],
   ['settings', () => require('./settings')(check)], ['change', () => require('./change')(check)], ['hardening', () => require('./hardening')(check)], ['memory', () => require('./memory')(check)],
+  ['setup', () => require('./setup')(check)],
 ];
 const only = (process.env.CODEARCH_ONLY || '').split(',').filter(Boolean); // e.g. CODEARCH_ONLY=store,rag runs just those suites
 for (const [name, run] of suites) {

@@ -106,7 +106,10 @@
         <div class="st-acts">${s.storage.repo ? `<button class="link-btn ${W.confirm === 'cache' ? 'bad' : ''}" data-a="clear-kind" data-k="cache">${W.confirm === 'cache' ? 'Click again: clear this repo cache' : 'Clear this repo cache'}</button> <button class="link-btn ${W.confirm === 'answers' ? 'bad' : ''}" data-a="clear-kind" data-k="answers">${W.confirm === 'answers' ? 'Click again: clear saved answers' : 'Clear saved answers'}</button> ` : ''}<button class="link-btn ${W.confirm === 'all-cache' ? 'bad' : ''}" data-a="clear-kind" data-k="all-cache">${W.confirm === 'all-cache' ? 'Click again: clear every cache' : 'Clear every project cache'}</button></div>` : ''}
         ${repos.length ? `<label class="sh-l" for="stRepo">Clear saved analysis and answers for</label><div class="sh-row"><select class="sh-in" id="stRepo">${repos.map((r) => `<option value="${esc(r.root)}" ${r.root === W.clearRepo ? 'selected' : ''}>${esc(r.name)}</option>`).join('')}</select><button class="btn ${W.confirm === 'repo' ? 'danger' : ''}" data-a="clear-repo">${W.confirm === 'repo' ? 'Click again to clear' : 'Clear'}</button></div>
         ${W.freed != null ? `<div class="setup-msg good">${W.freed ? `Removed ${plural(W.freed, 'saved file')}. It is rebuilt next time you open it.` : 'Nothing was saved for it.'}</div>` : ''}` : '<div class="sh-hint">No repositories opened yet.</div>'}
-        <div class="st-acts"><button class="link-btn ${W.confirm === 'recent' ? 'bad' : ''}" data-a="clear-recent" ${repos.length ? '' : 'disabled'}>${W.confirm === 'recent' ? 'Click again to clear the list' : 'Clear the recent list'}</button></div>
+        <div class="st-acts">${W.missing ? `<button class="link-btn" data-a="clear-missing">Clear ${W.missing} moved or deleted</button> ` : ''}<button class="link-btn ${W.confirm === 'recent' ? 'bad' : ''}" data-a="clear-recent" ${repos.length ? '' : 'disabled'}>${W.confirm === 'recent' ? 'Click again to clear the list' : 'Clear the recent list'}</button></div>
+      </section>
+      <section class="sh-sec"><div class="sh-t"><b>Diagnostics</b><span>Checks Ollama, models, keys, memory, disk and the cache. The same checks run with <span class="mono">codearch doctor</span>.</span></div>
+        ${DOC.r || DOC.loading ? docHtml() : '<div class="st-acts"><button class="btn" data-doc="reload">Run the health check</button></div>'}
       </section>
       <section class="sh-sec"><div class="sh-t"><b>About</b></div>
         <div class="st-about"><span>CodeArch <b class="mono">${esc(s.version)}</b></span> <button class="link-btn" data-fr-open>Run first-time setup again</button> <a class="link-btn" href="/diag.html" target="_blank" rel="noopener">Diagnostics</a><p>Your code is read on this computer. It goes to a cloud provider only when a key is saved, local only is off, and you ask for an AI explanation or answer. Keys are kept in your user folder and are never shown in full.</p></div>
@@ -141,6 +144,7 @@
         if (name === 'motion') { setMotion(v); return paint(); }
         if (name === 'provider') { if (await save({ provider: v })) { W.msg.top = null; paint(); loadModels(v); } return; }
       }
+      const dc = e.target.closest('[data-doc]'); if (dc) { DOC.paint = paint; await docClick(dc); return; }
       const a = e.target.closest('[data-a]'); if (!a) return;
       const act = a.dataset.a, p = a.dataset.p;
       if (act === 'close') return close();
@@ -169,6 +173,11 @@
         const r = await postJson('/api/settings/clear', { what: k }).catch(() => ({ error: 'Could not reach CodeArch' }));
         if (r.error) W.msg.top = { bad: true, text: r.error }; else { if (r.storage) W.s.storage = r.storage; W.msg.top = { text: `Removed ${plural(r.files || 0, 'file')} (${kb(r.bytes || 0)}).` }; }
         return paint();
+      }
+      if (act === 'clear-missing') {
+        const r = await postJson('/api/settings/clear', { what: 'missing' }).catch(() => ({}));
+        W.missing = 0; W.msg.top = { text: r.removed ? 'Removed ' + plural(r.removed, 'entry') + ' from the recent list.' : 'Nothing to clear.' }; paint();
+        if (!S.G) showHome(); return;
       }
       if (act === 'clear-recent') {
         if (W.confirm !== 'recent') { W.confirm = 'recent'; paint(); return; }
@@ -202,7 +211,8 @@
     sheet.onclick = (e) => { if (e.target === sheet) close(); };
     sheet.classList.remove('hidden');
     paint();
-    try { W.recent = (await (await fetch('/api/recent')).json()); } catch {}
+    DOC.paint = paint;
+    try { const all = await (await fetch('/api/recent?all=1')).json(); W.recent = all.filter((r) => !r.missing); W.missing = all.length - W.recent.length; } catch {}
     await load();
     loadOllama();
     if (!W.s.localOnly) loadModels(W.s.provider || W.s.active);

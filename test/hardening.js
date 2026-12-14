@@ -117,7 +117,7 @@ module.exports = async function hardeningTests(check) {
       for (const u of ['http://127.0.0.1:11434', 'http://localhost:1234', 'http://[::1]:11434', 'http://127.1.2.3']) assert(!settings.isRemoteUrl(u), u);
       for (const u of ['http://192.168.1.20:11434', 'http://gpu-box.lan:11434', 'https://models.example.com']) assert(settings.isRemoteUrl(u), u);
     });
-    process.env.CODEARCH_HOME = saved;
+    if (saved === undefined) delete process.env.CODEARCH_HOME; else process.env.CODEARCH_HOME = saved; // never assign undefined (it becomes the string "undefined")
   }
 
   // ---- keys never leave in error text ----

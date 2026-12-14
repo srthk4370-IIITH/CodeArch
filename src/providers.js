@@ -155,7 +155,7 @@ function track(u, model = '') {
   add(usage.session);
   try {
     const fs = require('fs'), path = require('path'), os = require('os');
-    const file = path.join(process.env.CODEARCH_HOME || path.join(os.homedir(), '.codearch'), 'usage.json');
+    const file = path.join(require('./home').home(), 'usage.json');
     let d = {}; try { d = JSON.parse(fs.readFileSync(file, 'utf8')); } catch {}
     const day = new Date().toISOString().slice(0, 10);
     const t = (d[day] ||= { input: 0, output: 0, cached: 0, calls: 0, models: {} });

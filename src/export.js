@@ -5,7 +5,7 @@ const path = require('path');
 const clean = (s) => String(s ?? '').replace(/\s+/g, ' ').trim();
 const cell = (s) => clean(s).replace(/\|/g, '\\|');
 const first = (s, n = 220) => { const t = clean(s); const m = /^(.+?[.!?])(\s|$)/.exec(t); const f = m ? m[1] : t; return f.length > n ? f.slice(0, n - 1) + '...' : f; };
-const stamp = (d = new Date()) => d.toISOString().slice(0, 10);
+const stamp = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; // local date
 const slug = (s) => String(s || 'repo').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'repo';
 const filename = (name, what, ext, d) => `${slug(name)}-${what}-${stamp(d)}.${ext}`;
 // Anything that looks like an absolute path loses its directory part.

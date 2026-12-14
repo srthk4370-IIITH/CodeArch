@@ -10,7 +10,7 @@ const home = path.join(__dirname, '..');
 const envFile = () => {
   if (process.env.CODEARCH_ENV_FILE) return process.env.CODEARCH_ENV_FILE;
   if (fs.existsSync(path.join(home, '.env')) || fs.existsSync(path.join(home, '.git'))) return path.join(home, '.env');
-  const dir = process.env.CODEARCH_HOME || path.join(os.homedir(), '.codearch');
+  const dir = require('./home').home();
   try { fs.mkdirSync(dir, { recursive: true }); } catch {}
   return path.join(dir, '.env');
 };

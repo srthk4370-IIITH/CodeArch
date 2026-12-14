@@ -26,6 +26,8 @@
 .st-key { margin-left: 8px; font-weight: 400; color: var(--text2); display: inline-flex; align-items: center; gap: 6px; }
 .st-key em { font-style: normal; color: var(--text3); }
 .st-acts { display: flex; gap: 16px; margin-top: 10px; align-items: center; font-size: 12.5px; }
+.st-acts .link-btn { text-decoration: underline; text-decoration-color: var(--hair-strong); text-underline-offset: 3px; }
+.st-acts .link-btn:disabled { text-decoration: none; }
 .link-btn.bad, .st-acts .bad { color: var(--bad); }
 .st-cmd { display: flex; align-items: center; gap: 10px; margin-top: 8px; padding: 8px 12px; border-radius: 10px; background: var(--fill); border: 1px solid var(--hair); }
 .st-cmd code { flex: 1; font: 12.5px var(--mono, 'Geist Mono', monospace); overflow-wrap: anywhere; }
@@ -46,3 +48,17 @@
 #home .hv-copy .recent.sug { grid-template-columns: minmax(0, 1fr) auto 24px; }
 #home .hv-copy .recent.sug .rc-foot { color: var(--accent); }
 #home .recent.sug:nth-child(n) { display: grid; }
+
+/* Health check rows (web/doctor.js) */
+.doc-hw { font-size: 13px; color: var(--text2); margin: 4px 0 10px; }
+.doc-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.doc-row { display: flex; align-items: flex-start; gap: 10px; padding: 7px 0; border-top: 1px solid var(--hair); }
+.doc-row:first-child { border-top: 0; }
+.doc-row .m-dot { margin-top: 6px; }
+.doc-t { flex: 1; min-width: 0; display: grid; gap: 1px; font-size: 13px; }
+.doc-t b { font-weight: 600; color: var(--text); }
+.doc-t span { color: var(--text2); overflow-wrap: anywhere; }
+.doc-t em { font-style: normal; color: var(--text3); }
+.doc-row .link-btn { flex: none; }
+.doc-inst { margin-top: 10px; padding: 10px 12px; border: 1px solid var(--hair); border-radius: 12px; }
+.doc-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 10px; font-size: 12px; color: var(--text3); }

@@ -2,7 +2,8 @@
 // Builds a ready to run CodeArch for this machine's platform: the official Node binary (signed by its
 // publisher, so Windows does not flag it), the app and its dependencies, and a `codearch` launcher.
 //   node scripts/pack.js            -> dist/codearch-<platform>-<arch>.zip (Windows) or .tar.gz
-// The installers (scripts/install.ps1, scripts/install.sh) download and unpack these archives.
+// The standalone installers (scripts/install.ps1, scripts/install.sh) download and unpack these archives;
+// the npm-based installers for most users live in install/.
 const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');

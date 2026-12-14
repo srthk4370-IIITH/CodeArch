@@ -625,3 +625,33 @@ Done:
 - `web/app.js`: browser keys use the repo id (old name keys move once, only when the server confirms the name and what it saved overlaps; first repo of a name claims them); boot starts on DOMContentLoaded after every script; `x-repo-id` mismatch drops the answer and shows a reload notice; slide keys and pan listeners no longer pile up. `web/explore.js`, `web/links.js` use `repoKey()`.
 Not done: server.js changes (see report): graph `repoId` and `x-repo-id` header, `ragFor`/`meaningFor` bound to the state's own root and cache folder, `close()` on repo switch, `sameRoot` in the clear/open comparisons, showing `store.notices()`.
 Next: surface notices in Settings; per repository id in telemetry.
+
+## 2026-12-14 Memory governor, lean private Ollama, audit fixes
+Plan: stop the frequent memory full pauses at the cause, then fix every critical, high, medium and low item from the repository audit.
+Done:
+- Cause found: the Ollama runner keeps its prompt cache in RAM (up to about 8 GB), not the model weights.
+- `src/ollama.js` / `src/memory.js`: CodeArch starts its own Ollama on port 11435 and up with a 256 MB prompt cache, flash attention and q8_0 KV cache; `CODEARCH_OLLAMA_PRIVATE=off` uses the person's own Ollama. Context chosen per job (max 4096); GPU fit judged by free VRAM.
+- Governor: pause below 800 MB free for 10 s, resume above 1.8 GB for 30 s, unload the model after 20 s paused, only urgent work below 400 MB. The status pill offers Run anyway, Use a smaller model, Install qwen3:0.6b.
+- Local start waits `CODEARCH_LOCAL_DELAY_MS` (default 6000) so the loading scene is not competing with the model load.
+- Security: `.env` read only from the user folder; editor opened without a shell; git run through `src/git.js` (execFile, fsmonitor off, hooks off, ext protocol off, -z parsing); request bodies capped at 1 MB; ask and knowledge requests abort with the client; secrets masked in prompts and exports (`src/redact.js`); clones go to `.part-*` first.
+- Onboarding folder removed; `codearch --setup` opens the web first-run card (`?setup=1`).
+Measured (m26, qwen3:1.7b): 10.2 to 28 functions per minute, 6 pauses to 0, runner memory 4.4 GB to 1.0 GB.
+
+## Recent list, test isolation, setup health (overnight)
+- `src/repo.js`: the recent list keeps folders that are gone (flagged `missing`) until removed; `recentAll()`, `removeId()`, `clearMissing()`, `prune()` (on server start, drops missing entries inside the temp folder only). Home hides missing ones behind "N moved or deleted, show"; each card has a remove action (POST `/api/recent/remove`); Settings > Data has "Clear N moved or deleted".
+- `src/home.js`: one place resolves the user folder. With `CODEARCH_TEST` set it throws if that is the real `~/.codearch`; the strings "undefined" and "null" are ignored. Cause of the stray `./undefined` folder: `test/hardening.js` restored a saved `CODEARCH_HOME` that `test/settings.js` had deleted (assigning undefined makes the string). Both fixed. Scripts (test-ai, bench-*) use a temp home.
+- `src/hardware.js` (RAM, GPU, recommendation), `src/doctor.js` (health rows), `src/ollamainstall.js` (Windows installer download, signature check, consent only), `codearch doctor`, `/api/doctor`, `/api/firstrun/ollama-install`, `web/doctor.js` (shared rows), first-run step 3 "Health check", model pickers after a key works, Settings > Diagnostics.
+- Next: a real Ollama install has not been run on this machine (unit-tested with fakes only); macOS/Linux show command and link and poll.
+
+## 2026-12-14 Final pre-release pass (UI walk, fresh install)
+Plan: walk every flow in dark and light at 1536x860 and 1920x1080, check console and network, idle CPU, heap, loading scene, and a fresh install from the packed tarball.
+Done:
+- `src/server.js`: the map libraries (cytoscape, dagre, cytoscape-dagre) are found by walking up `node_modules` (`nmFile`). Before, an installed copy looked only in `<package>/node_modules`, npm hoists dependencies one level up, so the page got an empty `/vendor/cytoscape.js` and the map was blank after `npm install`. Checked against the packed tarball.
+- `web/index.html`: inline favicon (the only 404 on every page load).
+- `src/doctor.js`: the row "Cloud key valid" is now "Cloud key" (it also said "No key set").
+- `web/app.js`: Cytoscape's one-time wheel sensitivity warning is kept out of the console (`cytoscapeQuiet`); file icon colours for H, KT and C# are no longer purple.
+- `web/style.css`: long paths in the Settings Data text wrap (no sideways scroll in the sheet); the "Hover a name" hint on the rings sits above the Ask the map bar; keyword colour in the code view and the outline tick are no longer purple; the study path row in the details panel no longer breaks its labels into two lines.
+- `web/settings.css`, `web/tools.css`, `web/mapviews.css`: clear actions in Settings are underlined so they read as buttons; Explorer header (Changes, All files) stays on one line; Flow rows fade out under the floating toolbar and the key instead of overlapping them.
+- `web/export.js`, `src/export.js`: export file names use the local date (they used the UTC date).
+Checked clean: first run card (4 steps, health check, fake key rejected, skip), recent list (missing toggle, remove), Settings sheet, `codearch doctor`, every map mode, Ask the map, tour, Changes panel, Open in editor (intercepted), export menu (no absolute paths), search palette, 409 banner for a second tab, reload, `?repo=`, `?setup=1`, idle CPU about zero on every view after the home animation stops at 60 s, heap flat over 40 view switches.
+Not done: the All functions ring at 1536x860 cuts a few outer labels at the top and bottom edges; the first long task while the loading scene starts is 60 to 150 ms (WebGL set up); a cold first analysis can take minutes when the computer is busy.

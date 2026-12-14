@@ -7,7 +7,7 @@ const { spawn } = require('child_process');
 const { gitAuthArgs } = require('./github');
 
 // The user level folder: settings, recent repositories, usage, and cache/ (everything rebuildable, per project).
-const home = () => process.env.CODEARCH_HOME || path.join(os.homedir(), '.codearch');
+const home = () => require('./home').home();
 const recentFile = () => path.join(home(), 'recent.json');
 
 function parseTarget(t) {
@@ -92,16 +92,40 @@ const cacheDirFor = (root) => {
   return d;
 };
 
-function recent() {
-  try { return JSON.parse(fs.readFileSync(recentFile(), 'utf8')).filter((r) => fs.existsSync(r.root)).map((r) => ({ ...r, id: repoId(r.root) })); } catch { return []; }
+// The saved list as written. Folders that no longer exist stay in it until the person removes them (or they are temp folders, see prune).
+function readRaw() {
+  try { const l = JSON.parse(fs.readFileSync(recentFile(), 'utf8')); return Array.isArray(l) ? l.filter((r) => r && typeof r.root === 'string') : []; } catch { return []; }
 }
+function writeRaw(list) { try { fs.mkdirSync(home(), { recursive: true }); fs.writeFileSync(recentFile(), JSON.stringify(list, null, 2)); } catch {} }
+// A GitHub entry is never "missing": opening it clones it again.
+const isMissing = (r) => !r.url && !fs.existsSync(r.root);
+// Every entry with its id and a missing flag (the Home screen hides the missing ones behind a toggle).
+function recentAll() { return readRaw().map((r) => ({ ...r, id: repoId(r.root), missing: isMissing(r) })); }
+// Entries that can be opened now.
+function recent() { return recentAll().filter((r) => !r.missing).map(({ missing, ...r }) => r); }
 function remember(entry) {
-  const list = [{ ...entry, opened: new Date().toISOString() }, ...recent().filter((r) => !sameRoot(r.root, entry.root))].slice(0, 12);
-  try { fs.mkdirSync(home(), { recursive: true }); fs.writeFileSync(recentFile(), JSON.stringify(list, null, 2)); } catch {}
+  writeRaw([{ ...entry, opened: new Date().toISOString() }, ...readRaw().filter((r) => !sameRoot(r.root, entry.root))].slice(0, 12));
 }
-
-function forget(root) {
-  try { fs.writeFileSync(recentFile(), JSON.stringify(recent().filter((r) => !sameRoot(r.root, root)), null, 2)); } catch {}
+function forget(root) { writeRaw(readRaw().filter((r) => !sameRoot(r.root, root))); }
+// Remove one entry by its id; returns how many were removed.
+function removeId(id) {
+  const raw = readRaw(), keep = raw.filter((r) => repoId(r.root) !== String(id));
+  if (keep.length !== raw.length) writeRaw(keep);
+  return raw.length - keep.length;
+}
+// Remove every entry whose folder is gone. Returns how many.
+function clearMissing() {
+  const raw = readRaw(), keep = raw.filter((r) => !isMissing(r));
+  if (keep.length !== raw.length) writeRaw(keep);
+  return raw.length - keep.length;
+}
+// On start: drop entries inside the system temp folder whose folder no longer exists (test and agent folders).
+// A folder that exists is never dropped, wherever it is.
+function prune() {
+  const tmp = realRoot(os.tmpdir()), under = (p) => { const r = path.relative(tmp, path.resolve(p)); return !!r && !r.startsWith('..') && !path.isAbsolute(r); };
+  const raw = readRaw(), keep = raw.filter((r) => r.url || fs.existsSync(r.root) || !(under(r.root) || under(realRoot(r.root))));
+  if (keep.length !== raw.length) writeRaw(keep);
+  return raw.length - keep.length;
 }
 
 // The system folder dialog. Resolves to a path, or null when cancelled or no dialog exists here.
@@ -117,5 +141,5 @@ function pickFolder() {
   }));
 }
 
-module.exports = { parseTarget, openTarget, cacheDirFor, cacheRoot, cacheName, normRoot, sameRoot, repoId, recent, remember, forget, pickFolder, home };
+module.exports = { parseTarget, openTarget, cacheDirFor, cacheRoot, cacheName, normRoot, sameRoot, repoId, recent, recentAll, removeId, clearMissing, prune, remember, forget, pickFolder, home };
 Object.defineProperty(module.exports, 'HOME', { get: home, enumerable: true });

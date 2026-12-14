@@ -3,7 +3,7 @@
    explanation, data shapes. File names carry the repository and the date. No folder path is written unless
    it is ticked in the menu. Prefix: ex. */
 const EX = { open: false, full: false };
-const exDate = () => new Date().toISOString().slice(0, 10);
+const exDate = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }; // the user's own date, not UTC
 const exSlug = (s) => String(s || 'repo').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'repo';
 const exFile = (what, ext) => `${exSlug(S.G?.root)}-${what}-${exDate()}.${ext}`;
 function exDownload(name, text, mime = 'text/plain') {

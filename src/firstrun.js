@@ -1,6 +1,6 @@
 // First run helpers: install the two small local models through Ollama's own API, streaming progress.
 // Only the models listed here can be pulled; the page asks the user first.
-const MODELS = { 'qwen3:1.7b': 'Reads and explains functions (about 1.4 GB)', 'nomic-embed-text': 'Search by meaning (about 270 MB)' };
+const MODELS = { 'qwen3:0.6b': 'Small and quick on a CPU (about 0.5 GB)', 'qwen3:4b': 'Stronger, for GPUs with 8 GB or more (about 2.5 GB)', 'qwen3:1.7b': 'Reads and explains functions (about 1.4 GB)', 'nomic-embed-text': 'Search by meaning (about 270 MB)' };
 
 // Calls on(event, data) with { model, status, pct, done, total }; resolves to { ok, failed: [...] }.
 async function pull(baseUrl, models, on, signal) {
